@@ -36,3 +36,15 @@
 .pow-header .pow-label { color: #FFFFFF; }
 .pow-header .pow-knob-track { background: #FFFFFF; }
 .pow-header .pow-knob { background: #2A5390; }
+
+/* 底部积雪：整体从下往上「长」出来，各个雪包再错开时间鼓起，30 秒左右长满后停住 */
+.snowbank { position: fixed; left: 0; right: 0; bottom: 0; height: 96rpx; pointer-events: none; z-index: 40; overflow: hidden; animation: bank-rise 30s cubic-bezier(0.2, 0.6, 0.3, 1) forwards; transform: translateY(100%); }
+.bank-base { position: absolute; left: 0; right: 0; bottom: 0; height: 36rpx; background: #FFFFFF; }
+.mound { position: absolute; bottom: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; background: #FFFFFF; box-shadow: 0 -4rpx 10rpx rgba(90, 130, 190, 0.18); transform-origin: bottom center; transform: scaleY(0.2); animation: mound-swell 18s ease-out forwards; }
+@keyframes bank-rise { to { transform: translateY(0); } }
+@keyframes mound-swell { to { transform: scaleY(1); } }
+.bank-spacer { height: 96rpx; }
+/* 卡片顶上的积雪：一圈不规则的白边，从无到有慢慢变厚 */
+.capped { position: relative; padding-top: 6rpx; }
+.snow-cap { position: absolute; left: 44rpx; right: 44rpx; top: 0; height: 32rpx; z-index: 2; pointer-events: none; }
+.cap-lump { position: absolute; bottom: -6rpx; border-radius: 50% 50% 0 0 / 100% 100% 0 0; background: #FFFFFF; box-shadow: 0 -2rpx 6rpx rgba(90, 130, 190, 0.25); transform-origin: bottom center; transform: scaleY(0); animation: mound-swell 22s ease-out forwards; }

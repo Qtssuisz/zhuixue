@@ -9,6 +9,12 @@
   ></view>
 </view>
 
+<!-- 底部积雪：打开后慢慢长高，雪包大小不一 -->
+<view wx:if="{{pow}}" class="snowbank" aria-hidden="true">
+  <view wx:for="{{mounds}}" wx:key="index" class="mound" style="left: {{item.left}}%; width: {{item.width}}rpx; height: {{item.height}}rpx; animation-delay: {{item.delay}}s"></view>
+  <view class="bank-base"></view>
+</view>
+
 <view class="page-header {{pow ? 'pow-header' : ''}}">
   <view class="header-row">
     <text class="page-kicker">{{dateText}} · Open-Meteo 模型预报</text>
@@ -24,7 +30,14 @@
 <view wx:if="{{loading}}" class="empty">加载中…</view>
 <view wx:elif="{{errorText}}" class="empty">{{errorText}}</view>
 <block wx:elif="{{pow}}">
-  <template wx:if="{{powRows.length}}" is="powRows" data="{{rows: powRows, days}}" />
+  <view wx:if="{{powRows.length}}" class="capped">
+    <!-- 卡片顶上的积雪 -->
+    <view class="snow-cap" aria-hidden="true">
+      <view wx:for="{{caps}}" wx:key="index" class="cap-lump" style="left: {{item.left}}%; width: {{item.width}}rpx; height: {{item.height}}rpx; animation-delay: {{item.delay}}s"></view>
+    </view>
+    <template is="powRows" data="{{rows: powRows, days}}" />
+  </view>
+  <view wx:if="{{powRows.length}}" class="bank-spacer"></view>
   <view wx:else class="empty">未来 7 天各地都没有明显降雪，先关注几家，有雪了再来</view>
 </block>
 <block wx:else>

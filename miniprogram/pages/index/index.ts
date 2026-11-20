@@ -38,6 +38,29 @@ function makeFlakes(): Flake[] {
   });
 }
 
+interface Lump { left: number; width: number; height: number; delay: number }
+
+/**
+ * 积雪的雪包：沿宽度排开、互相重叠，宽高和出现时间各不相同，长出来的顶边就是起伏的。
+ * span 为整条的高度基准（rpx）。
+ */
+function makeLumps(count: number, span: number, maxDelay: number): Lump[] {
+  return Array.from({ length: count }, (_, i) => {
+    const width = Math.round(span * (2.4 + Math.random() * 2.2));
+    return {
+      left: Math.round(((i + 0.5) / count) * 1000) / 10 - (width / 7.5) / 2,
+      width,
+      height: Math.round(span * (0.6 + Math.random() * 0.8)),
+      delay: Math.round(Math.random() * maxDelay * 10) / 10,
+    };
+  });
+}
+
+/** 一次打开追 POW 的雪景：飘雪 + 底部雪包 + 卡片顶上的积雪 */
+function snowScene(): { flakes: Flake[]; mounds: Lump[]; caps: Lump[] } {
+  return { flakes: makeFlakes(), mounds: makeLumps(11, 40, 6), caps: makeLumps(14, 16, 10) };
+}
+
 /** 导航栏跟着天空变色；关掉时恢复 app.json 里的默认样式 */
 function paintNavBar(pow: boolean): void {
   wx.setNavigationBarColor({
@@ -62,6 +85,8 @@ Page({
     powRows: [] as PowRow[],
     powHeadline: '',
     flakes: [] as Flake[],
+    mounds: [] as Lump[],
+    caps: [] as Lump[],
     days: [] as string[],
     totalCount: 0,
     dateText: '',
@@ -72,7 +97,7 @@ Page({
 
   onLoad() {
     if (this.data.pow) {
-      this.setData({ flakes: makeFlakes() });
+      this.setData(snowScene());
       paintNavBar(true);
     }
     this.load(false);
@@ -86,7 +111,7 @@ Page({
       console.warn('[pow] save failed', error);
     }
     wx.vibrateShort({ type: 'light' });
-    this.setData({ pow, flakes: pow ? makeFlakes() : [] });
+    this.setData({ pow, ...(pow ? snowScene() : { flakes: [], mounds: [], caps: [] }) });
     paintNavBar(pow);
     if (pow) wx.pageScrollTo({ scrollTop: 0, duration: 200 });
   },
