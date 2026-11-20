@@ -1,0 +1,21 @@
+{
+  "description": "追雪 - 国内滑雪雪况与预报小程序",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "miniprogram/",
+  "appid": "wx09088b0920da3e14",
+  "projectname": "zhuixue",
+  "libVersion": "3.6.0",
+  "setting": {
+    "es6": true,
+    "enhance": true,
+    "minified": true,
+    "postcss": true,
+    "useCompilerPlugins": [
+      "typescript"
+    ]
+  },
+  "packOptions": {
+    "ignore": []
+  },
+  "cloudfunctionRoot": "cloudfunctions/"
+}

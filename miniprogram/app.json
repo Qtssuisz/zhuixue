@@ -1,0 +1,28 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/map/map",
+    "pages/resort/resort",
+    "pages/admin/admin"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#0b1d3a",
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "追雪",
+    "backgroundColor": "#0b1d3a",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "color": "#8aa0c2",
+    "selectedColor": "#ffffff",
+    "backgroundColor": "#0b1d3a",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "pages/index/index", "text": "雪场" },
+      { "pagePath": "pages/map/map", "text": "地图" }
+    ]
+  },
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents",
+  "sitemapLocation": "sitemap.json"
+}

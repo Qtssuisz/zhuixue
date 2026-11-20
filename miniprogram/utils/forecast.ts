@@ -1,0 +1,66 @@
+import { ForecastResponse, ForecastResult } from '../models/forecast';
+import { DailyForecast, Resort } from '../models/types';
+
+export class ForecastResponseError extends Error {
+  constructor(reason: string) {
+    super(`forecast response invalid: ${reason}`);
+    this.name = 'ForecastResponseError';
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseDay(raw: unknown, path: string): DailyForecast {
+  if (!isRecord(raw)) throw new ForecastResponseError(`${path} not an object`);
+  const { date, snowfallCm, tempMinC, tempMaxC, windKmh } = raw;
+  const numbers = { snowfallCm, tempMinC, tempMaxC, windKmh };
+  for (const [key, value] of Object.entries(numbers)) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) throw new ForecastResponseError(`${path}.${key} not a number`);
+  }
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new ForecastResponseError(`${path}.date invalid`);
+  return {
+    date,
+    snowfallCm: snowfallCm as number,
+    tempMinC: tempMinC as number,
+    tempMaxC: tempMaxC as number,
+    windKmh: windKmh as number,
+  };
+}
+
+function parseResult(raw: unknown, index: number): ForecastResult {
+  const path = `results[${index}]`;
+  if (!isRecord(raw) || typeof raw.id !== 'string') throw new ForecastResponseError(`${path}.id missing`);
+  if (raw.ok === true) {
+    if (!Array.isArray(raw.days)) throw new ForecastResponseError(`${path}.days not an array`);
+    return { id: raw.id, ok: true, days: raw.days.map((day: unknown, i: number) => parseDay(day, `${path}.days[${i}]`)) };
+  }
+  return { id: raw.id, ok: false, error: typeof raw.error === 'string' ? raw.error : 'unknown error' };
+}
+
+/** 校验云函数返回值；结构不符时抛错，不做静默兜底。 */
+export function parseForecastResponse(raw: unknown): ForecastResponse {
+  if (!isRecord(raw)) throw new ForecastResponseError('not an object');
+  if (raw.provider !== 'qweather') throw new ForecastResponseError(`unknown provider ${String(raw.provider)}`);
+  if (typeof raw.attribution !== 'string') throw new ForecastResponseError('attribution missing');
+  if (!Array.isArray(raw.results)) throw new ForecastResponseError('results not an array');
+  return { provider: 'qweather', attribution: raw.attribution, results: raw.results.map(parseResult) };
+}
+
+/** 用实时预报替换雪场的演示预报；单个雪场失败时标记 unavailable 并清空预报。 */
+export function mergeForecasts(resorts: readonly Resort[], response: ForecastResponse): Resort[] {
+  const byId = new Map(response.results.map((result) => [result.id, result]));
+  return resorts.map((resort): Resort => {
+    const result = byId.get(resort.id);
+    if (result && result.ok) {
+      return { ...resort, forecast: result.days, forecastSource: 'qweather', forecastAttribution: response.attribution };
+    }
+    return { ...resort, forecast: [], forecastSource: 'unavailable', forecastAttribution: null };
+  });
+}
+
+/** 整体调用失败（网络、云函数异常）时，所有雪场标记 unavailable。 */
+export function markForecastUnavailable(resorts: readonly Resort[]): Resort[] {
+  return resorts.map((resort) => ({ ...resort, forecast: [], forecastSource: 'unavailable', forecastAttribution: null }));
+}

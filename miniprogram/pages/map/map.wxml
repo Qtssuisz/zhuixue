@@ -1,0 +1,56 @@
+<map
+  id="map"
+  class="map"
+  latitude="{{latitude}}"
+  longitude="{{longitude}}"
+  scale="{{scale}}"
+  markers="{{markers}}"
+  bindmarkertap="onMarkerTap"
+></map>
+
+<scroll-view class="chips" scroll-x enhanced show-scrollbar="{{false}}">
+  <view
+    wx:for="{{regions}}" wx:key="*this"
+    class="chip {{item === activeRegion ? 'chip-active' : ''}}"
+    data-region="{{item}}" bindtap="onRegionTap"
+  >{{item}}</view>
+</scroll-view>
+
+<view wx:if="{{errorText}}" class="error">{{errorText}}</view>
+
+<view wx:if="{{!selected}}" class="legend">
+  <view class="legend-title">未来 {{windowDays}} 天降雪</view>
+  <view wx:for="{{legend}}" wx:key="level" class="legend-row">
+    <view class="legend-dot" style="background: {{item.color}}"></view>
+    <text>{{item.label}}</text>
+  </view>
+</view>
+
+<view wx:if="{{selected}}" class="sheet">
+  <view class="sheet-head">
+    <view>
+      <view class="sheet-name">{{selected.name}}</view>
+      <view class="muted small">{{selected.subtitle}}</view>
+    </view>
+    <view class="close" bindtap="onCloseCard">✕</view>
+  </view>
+  <view class="sheet-stats">
+    <view class="sheet-stat">
+      <view class="big accent">{{selected.forecastAvailable ? selected.snowWindowCm : '—'}}<text wx:if="{{selected.forecastAvailable}}" class="unit">cm</text></view>
+      <view class="muted small">{{windowDays}}天降雪</view>
+    </view>
+    <view class="sheet-stat">
+      <view class="big">{{selected.forecastAvailable ? selected.snowShortCm : '—'}}<text wx:if="{{selected.forecastAvailable}}" class="unit">cm</text></view>
+      <view class="muted small">{{shortDays}}天降雪</view>
+    </view>
+    <view class="sheet-stat">
+      <view class="big">{{selected.todayTempText}}</view>
+      <view class="muted small">今日气温</view>
+    </view>
+  </view>
+  <view class="muted tiny source">{{selected.sourceText}}</view>
+  <view class="sheet-actions">
+    <view class="btn btn-ghost" bindtap="onNavigateTap">导航</view>
+    <view class="btn btn-primary" bindtap="onDetailTap">查看详情</view>
+  </view>
+</view>

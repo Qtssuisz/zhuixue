@@ -1,0 +1,19 @@
+{
+  "name": "zhuixue",
+  "version": "1.0.0",
+  "description": "追雪 - 国内滑雪雪况小程序",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "rm -rf .test-dist && tsc -p tsconfig.test.json && node --test \".test-dist/tests/**/*.test.js\"",
+    "check": "npm run typecheck && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.conditions.json --noEmit && npm test",
+    "build:cloud": "tsc -p tsconfig.server.json && tsc -p tsconfig.conditions.json"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "miniprogram-api-typings": "^3.12.3",
+    "miniprogram-automator": "^0.12.1",
+    "typescript": "^5.6.3",
+    "wx-server-sdk": "^4.0.2"
+  },
+  "private": true
+}

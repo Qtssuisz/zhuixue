@@ -1,0 +1,33 @@
+page { padding-bottom: 180rpx; }
+.title { font-size: 34rpx; font-weight: 600; margin-bottom: 16rpx; }
+.small { font-size: 24rpx; }
+.para { line-height: 1.6; }
+.openid { margin: 24rpx 0; padding: 20rpx; background: var(--card-alt); border-radius: 12rpx; font-family: Menlo, monospace; font-size: 24rpx; word-break: break-all; }
+.btn { text-align: center; padding: 20rpx; border-radius: 12rpx; background: var(--accent); color: #0b1d3a; font-weight: 600; }
+.hint { padding: 24rpx 32rpx 16rpx; }
+.pick { display: flex; justify-content: space-between; align-items: center; }
+.section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8rpx; }
+.section-title { font-weight: 600; margin-bottom: 12rpx; }
+.bulk .link { color: var(--accent); font-size: 24rpx; margin-left: 24rpx; }
+.field { display: flex; justify-content: space-between; align-items: center; padding: 16rpx 0; }
+.input { width: 200rpx; text-align: right; padding: 12rpx 16rpx; background: var(--card-alt); border-radius: 10rpx; color: var(--text); }
+/* 设施名单：每条两行——名称+删除 / 难度+状态+排序 */
+.item { padding: 20rpx 0; border-bottom: 1rpx solid rgba(255,255,255,0.06); }
+.item-top, .item-bottom { display: flex; align-items: center; }
+.item-bottom { margin-top: 14rpx; justify-content: space-between; }
+.name-input { flex: 1; padding: 12rpx 16rpx; background: var(--card-alt); border-radius: 10rpx; color: var(--text); margin-right: 16rpx; }
+.diff { margin-right: 12rpx; }
+.diff-value { padding: 10rpx 16rpx; font-size: 24rpx; background: var(--card-alt); border-radius: 8rpx; color: var(--text); }
+.order { display: flex; }
+.icon-btn { padding: 8rpx 16rpx; font-size: 26rpx; color: var(--accent); }
+.icon-btn.disabled { color: var(--muted); opacity: 0.4; pointer-events: none; }
+.icon-btn.danger { color: var(--closed); }
+.add-btn { margin-top: 20rpx; padding: 18rpx; text-align: center; border: 1rpx dashed var(--muted); border-radius: 12rpx; color: var(--accent); }
+.empty-list { padding: 24rpx 0; }
+.seg { display: flex; background: var(--card-alt); border-radius: 10rpx; padding: 4rpx; }
+.seg-item { padding: 10rpx 18rpx; font-size: 24rpx; color: var(--muted); border-radius: 8rpx; }
+.seg-open { background: var(--open); color: #0b1d3a; font-weight: 600; }
+.seg-hold { background: var(--hold); color: #0b1d3a; font-weight: 600; }
+.seg-closed { background: var(--closed); color: #fff; font-weight: 600; }
+.save-bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 20rpx 24rpx calc(20rpx + env(safe-area-inset-bottom)); background: var(--bg); }
+.save { background: var(--accent); color: #0b1d3a; font-weight: 600; border-radius: 16rpx; }
