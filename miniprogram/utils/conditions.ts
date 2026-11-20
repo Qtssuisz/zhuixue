@@ -102,3 +102,14 @@ export function mergeConditions(resorts: readonly Resort[], items: readonly Reso
     };
   });
 }
+
+export interface VisibleConditions {
+  snowDepthCm: number;
+  snowfall24hCm: number;
+}
+
+/** 只有运营真实录入的雪况才对用户展示；演示数据一律不显示（返回 null），而不是显示成 0。 */
+export function visibleConditions(resort: Resort): VisibleConditions | null {
+  if (resort.conditionsSource !== 'live') return null;
+  return { snowDepthCm: resort.snowDepthCm, snowfall24hCm: resort.snowfall24hCm };
+}

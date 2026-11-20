@@ -38,12 +38,12 @@
       <view wx:else class="stat-value muted">—</view>
       <view class="muted small">{{windowDays}}天预报</view>
     </view>
-    <view class="stat">
-      <view class="stat-value">{{item.snowfall24hCm}}<text class="unit">cm</text></view>
+    <view wx:if="{{item.conditions}}" class="stat">
+      <view class="stat-value">{{item.conditions.snowfall24hCm}}<text class="unit">cm</text></view>
       <view class="muted small">24h 新雪</view>
     </view>
-    <view class="stat">
-      <view class="stat-value">{{item.snowDepthCm}}<text class="unit">cm</text></view>
+    <view wx:if="{{item.conditions}}" class="stat">
+      <view class="stat-value">{{item.conditions.snowDepthCm}}<text class="unit">cm</text></view>
       <view class="muted small">雪深</view>
     </view>
     <view wx:if="{{showFacilityStatus}}" class="stat">

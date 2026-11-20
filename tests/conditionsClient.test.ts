@@ -61,3 +61,13 @@ describe('formatUpdatedAt', () => {
     assert.throws(() => formatUpdatedAt('nope', now));
   });
 });
+
+describe('visibleConditions', () => {
+  it('hides demo conditions and exposes live ones', async () => {
+    const { visibleConditions } = await import('../miniprogram/utils/conditions');
+    const [demo] = buildMockResorts(new Date(2026, 10, 20));
+    assert.equal(visibleConditions(demo), null);
+    const [live] = mergeConditions([demo], [parseConditions(item, 'i')]);
+    assert.deepEqual(visibleConditions(live), { snowDepthCm: 120, snowfall24hCm: 6 });
+  });
+});

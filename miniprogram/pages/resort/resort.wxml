@@ -4,7 +4,7 @@
   <view class="header">
     <view class="title">{{view.name}}</view>
     <view class="muted small">{{view.subtitle}}</view>
-    <view class="muted small">{{view.conditionsText}}</view>
+    <view wx:if="{{view.conditionsText}}" class="muted small">{{view.conditionsText}}</view>
     <view class="actions">
       <view wx:if="{{isAdmin}}" class="nav-btn" bindtap="onEditTap">编辑雪况</view>
       <view class="nav-btn" bindtap="onNavigateTap">导航前往</view>
@@ -14,8 +14,8 @@
   <view class="card grid">
     <view class="cell"><view class="big accent">{{view.forecastAvailable ? view.snow7dCm : '—'}}<text wx:if="{{view.forecastAvailable}}" class="unit">cm</text></view><view class="muted small">7天预报</view></view>
     <view class="cell"><view class="big">{{view.forecastAvailable ? view.snow3dCm : '—'}}<text wx:if="{{view.forecastAvailable}}" class="unit">cm</text></view><view class="muted small">3天预报</view></view>
-    <view class="cell"><view class="big">{{view.snowfall24hCm}}<text class="unit">cm</text></view><view class="muted small">24h 新雪</view></view>
-    <view class="cell"><view class="big">{{view.snowDepthCm}}<text class="unit">cm</text></view><view class="muted small">雪深</view></view>
+    <view wx:if="{{view.conditions}}" class="cell"><view class="big">{{view.conditions.snowfall24hCm}}<text class="unit">cm</text></view><view class="muted small">24h 新雪</view></view>
+    <view wx:if="{{view.conditions}}" class="cell"><view class="big">{{view.conditions.snowDepthCm}}<text class="unit">cm</text></view><view class="muted small">雪深</view></view>
     <view wx:if="{{showFacilityStatus}}" class="cell"><view class="big">{{view.liftsText}}</view><view class="muted small">缆车开放</view></view>
     <view wx:if="{{showFacilityStatus}}" class="cell"><view class="big">{{view.trailsText}}</view><view class="muted small">雪道开放</view></view>
   </view>
