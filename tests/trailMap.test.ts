@@ -143,6 +143,29 @@ describe('legend and bounds', () => {
     assert.deepEqual(legendFor(trails).map((l) => l.label), ['初级', '中级', '高级', '缆车']);
     assert.equal(boundsPoints(trails).length, 8);
   });
+  it('frames only the main cluster when a few lines sit kilometres away', async () => {
+    const { fitCenter, mainClusterFeatures } = await import('../miniprogram/utils/trailMap');
+    const far = { ...trails.lifts[0], id: 99, name: '观光索道', points: [[40.05, 115.05], [40.06, 115.06]] as [number, number][] };
+    const withOutlier = { ...trails, lifts: [...trails.lifts, far] };
+    const main = mainClusterFeatures(withOutlier);
+    assert.equal(main.length, trails.pistes.length + trails.lifts.length);
+    assert.ok(!main.includes(far));
+    assert.ok(boundsPoints(withOutlier).every((p) => p.latitude < 40.04));
+    const c = fitCenter(withOutlier);
+    assert.ok(c.latitude < 40.01 && c.longitude < 115.01, JSON.stringify(c));
+  });
+  it('keeps every line in frame when there is no dominant cluster', async () => {
+    const { mainClusterFeatures } = await import('../miniprogram/utils/trailMap');
+    const spread = [0, 0.05, 0.1].map((d, i) => ({ ...trails.lifts[0], id: 50 + i, points: [[40 + d, 115], [40 + d, 115.001]] as [number, number][] }));
+    assert.equal(mainClusterFeatures({ ...trails, pistes: [], lifts: spread }).length, 3);
+  });
+  it('drops the far-off lines at real resorts with outliers', async () => {
+    const { mainClusterFeatures } = await import('../miniprogram/utils/trailMap');
+    const all = (id: string) => TRAILS[id].pistes.length + TRAILS[id].lifts.length;
+    assert.equal(mainClusterFeatures(TRAILS.thaiwoo).length, all('thaiwoo') - 5);
+    assert.equal(mainClusterFeatures(TRAILS.genting).length, all('genting') - 3);
+    assert.equal(mainClusterFeatures(TRAILS.beidahu).length, all('beidahu'));
+  });
 });
 
 describe('exported trail data', () => {

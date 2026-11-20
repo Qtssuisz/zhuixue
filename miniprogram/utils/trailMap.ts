@@ -268,9 +268,63 @@ export function featurePoints(trails: ResortTrails, selection: Selection): MapPo
 }
 
 /** 视野范围：每条线取首尾点，足够框住整个雪场 */
+/** 聚类格子边长（米）：相距约一格以内的线路算连在一起 */
+const CLUSTER_CELL_M = 1000;
+/** 最大的一群至少占这么多线路，才只框它；否则（如几条分散的观光索道）全部框进去 */
+const MAIN_CLUSTER_SHARE = 0.6;
+
+/**
+ * 进场取景用的线路：OSM 里常把几公里外的零散线路（观光索道、别的小片区）也算进雪场，
+ * 全框进去主雪场就被挤到屏幕一角。按网格把相连的线路聚成群，只取最大的那群；线路本身照常全部画出来。
+ */
+export function mainClusterFeatures(trails: ResortTrails): { points: LatLngTuple[] }[] {
+  const features: { points: LatLngTuple[] }[] = [...trails.pistes, ...trails.lifts];
+  if (features.length < 3) return features;
+  const lat0 = features[0].points[0][0];
+  const cellLat = CLUSTER_CELL_M / 111_320;
+  const cellLng = cellLat / Math.cos((lat0 * Math.PI) / 180);
+  const parent = features.map((_, i) => i);
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const union = (a: number, b: number) => { parent[find(a)] = find(b); };
+  const cells = new Map<string, number>();
+  features.forEach((f, i) => {
+    for (const [lat, lng] of f.points) {
+      const key = `${Math.floor(lat / cellLat)},${Math.floor(lng / cellLng)}`;
+      const owner = cells.get(key);
+      if (owner === undefined) cells.set(key, i);
+      else union(i, owner);
+    }
+  });
+  // 相邻格子也算相连
+  for (const [key, owner] of cells) {
+    const [r, c] = key.split(',').map(Number);
+    for (let dr = -1; dr <= 1; dr += 1) {
+      for (let dc = -1; dc <= 1; dc += 1) {
+        const other = cells.get(`${r + dr},${c + dc}`);
+        if (other !== undefined) union(owner, other);
+      }
+    }
+  }
+  const groups = new Map<number, { points: LatLngTuple[] }[]>();
+  features.forEach((f, i) => {
+    const root = find(i);
+    groups.set(root, [...(groups.get(root) ?? []), f]);
+  });
+  const largest = [...groups.values()].reduce((a, b) => (b.length > a.length ? b : a));
+  return largest.length >= features.length * MAIN_CLUSTER_SHARE ? largest : features;
+}
+
+/** 进场取景的点：主雪场各线路的起止点 */
 export function boundsPoints(trails: ResortTrails): MapPoint[] {
-  const ends = [...trails.pistes, ...trails.lifts].flatMap((f) => [f.points[0], f.points[f.points.length - 1]]);
-  return toPoints(ends);
+  return toPoints(mainClusterFeatures(trails).flatMap((f) => [f.points[0], f.points[f.points.length - 1]]));
+}
+
+/** 进场时的地图中心：主雪场外接框的中心（以前取第一个点，可能正好落在离群线路上） */
+export function fitCenter(trails: ResortTrails): MapPoint {
+  const pts = boundsPoints(trails);
+  const lats = pts.map((p) => p.latitude);
+  const lngs = pts.map((p) => p.longitude);
+  return { latitude: (Math.min(...lats) + Math.max(...lats)) / 2, longitude: (Math.min(...lngs) + Math.max(...lngs)) / 2 };
 }
 
 /** 图例：只列当前雪场实际出现的难度 */

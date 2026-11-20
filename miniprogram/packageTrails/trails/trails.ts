@@ -2,7 +2,7 @@ import { RESORT_CATALOG } from '../../data/catalog';
 import { MapCircle, MapMarker, MapPoint, MapPolygon, MapPolyline } from '../../models/mapMarker';
 import { ResortTrails } from '../../models/trails';
 import {
-  boundsPoints, buildOverlays, labelSources, layoutLabels, isComfortablyVisible, sameSelection, LABEL_MIN_SCALE, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, LETTER_SPACING_PX, lineStyleFor, liftStationCircles, pickFeature, Selection, tapToleranceM,
+  boundsPoints, buildOverlays, fitCenter, labelSources, layoutLabels, isComfortablyVisible, sameSelection, LABEL_MIN_SCALE, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, LETTER_SPACING_PX, lineStyleFor, liftStationCircles, pickFeature, Selection, tapToleranceM,
   terrainBounds, TrailFilter,
 } from '../../utils/trailMap';
 import { loadSatellite, loadTerrain, saveSatellite, saveTerrain } from '../../services/mapLayer';
@@ -137,8 +137,7 @@ Page({
     currentScale = DEFAULT_SCALE;
     currentRotate = 0;
     wx.setNavigationBarTitle({ title: `${resort.shortName} · 雪道图` });
-    const points = boundsPoints(found);
-    this.setData({ legend: legendFor(found), center: points[0] });
+    this.setData({ legend: legendFor(found), center: fitCenter(found) });
     this.render();
   },
 
