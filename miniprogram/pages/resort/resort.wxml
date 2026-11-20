@@ -116,6 +116,8 @@
       <text class="partner-copy">复制链接</text>
     </view>
     <text wx:else class="info-text">可在雪场官方公众号、官方小程序或现场导览牌查看</text>
+    <view wx:if="{{officialMap.image}}" class="map-preview-btn" hover-class="btn-hover" bindtap="onPreviewMap">查看官方雪道图大图</view>
+    <text wx:if="{{officialMap.image}}" class="section-note">图源：{{officialMap.imageBasis}}</text>
     <text class="section-note">本小程序的雪道图根据 OpenStreetMap 数据绘制，仅供参考，以雪场官方为准。</text>
   </view>
 

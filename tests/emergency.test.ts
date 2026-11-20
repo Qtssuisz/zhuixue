@@ -47,9 +47,15 @@ describe('official map links', () => {
     const { RESORT_CATALOG } = await import('../miniprogram/data/catalog');
     const entries = Object.entries(OFFICIAL_MAPS);
     assert.ok(entries.length >= 26);
+    // 目前只有北大湖官网自己公开发布了雪道图，可以在小程序内看大图
+    assert.deepEqual(entries.filter(([, l]) => l.image).map(([id]) => id), ['beidahu']);
     for (const [id, link] of entries) {
       assert.ok(RESORT_CATALOG.some((r) => r.id === id), id);
       assert.match(link.url, /^https:\/\/(www\.beidahu\.com|skimap\.org)\//, `${id} ${link.url}`);
+      if (link.image) {
+        assert.match(link.image, /^https:\/\//);
+        assert.ok(link.imageBasis, `${id}: image needs a basis`);
+      }
     }
   });
 });

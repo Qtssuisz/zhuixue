@@ -116,7 +116,9 @@
   "officialMaps": {
     "beidahu": {
       "label": "北大湖官网 · 雪道页",
-      "url": "https://www.beidahu.com/about/6.html"
+      "url": "https://www.beidahu.com/about/6.html",
+      "image": "https://omo-oss-image.thefastimg.com/portal-saas/pg2024020110543628205/cms/image/6f1abf94-b1c2-4319-ae5b-a9433c5b06bd.jpg",
+      "imageBasis": "雪场官网公开发布（beidahu.com 雪道页）"
     },
     "wanlong": {
       "label": "skimap.org 收录的历年官方雪道图",
@@ -219,5 +221,5 @@
       "url": "https://skimap.org/skiareas/view/13882"
     }
   },
-  "note_officialMaps": "官方雪道图链接：雪场官网优先，其次 skimap.org（公开档案，收录各雪场历年官方雪道图）。小程序只显示链接、可复制，不展示图片（版权归雪场）。"
+  "note_officialMaps": "官方雪道图链接：雪场官网优先，其次 skimap.org（公开档案）。只有雪场官网自己公开发布、或已获雪场授权的图才填 image（附 imageBasis 说明依据），小程序内可点开查看大图（直接加载原图地址，不经我们服务器）；其余只给链接复制。"
 }

@@ -77,11 +77,19 @@ ${contactRows}
 export interface OfficialMapLink {
   label: string;
   url: string;
+  /** 只有雪场官网公开发布或已授权的图才有：可在小程序内点开看大图 */
+  image?: string;
+  /** 允许展示的依据 */
+  imageBasis?: string;
 }
 
 /** 官方雪道图链接：官网优先，其次 skimap.org 收录页（图片版权归雪场，小程序内只放链接） */
 export const OFFICIAL_MAPS: Readonly<Record<string, OfficialMapLink>> = {
-${Object.entries(officialMaps).map(([id, m]) => `  '${id}': { label: '${m.label}', url: '${m.url}' },`).join('\n')}
+${Object.entries(officialMaps).map(([id, m]) => {
+  if (m.image && !m.imageBasis) throw new Error(`${id}: 有 image 必须写 imageBasis（官网公开 / 已授权）`);
+  const extra = m.image ? `, image: '${m.image}', imageBasis: '${m.imageBasis}'` : '';
+  return `  '${id}': { label: '${m.label}', url: '${m.url}'${extra} },`;
+}).join('\n')}
 };
 
 /** 雪场官方联系我们（提供或更正资料）的微信号，与隐私政策中的联系方式一致 */

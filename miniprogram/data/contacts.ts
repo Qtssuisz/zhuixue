@@ -35,11 +35,15 @@ export const RESORT_CONTACTS: Readonly<Record<string, ResortContacts>> = {
 export interface OfficialMapLink {
   label: string;
   url: string;
+  /** 只有雪场官网公开发布或已授权的图才有：可在小程序内点开看大图 */
+  image?: string;
+  /** 允许展示的依据 */
+  imageBasis?: string;
 }
 
 /** 官方雪道图链接：官网优先，其次 skimap.org 收录页（图片版权归雪场，小程序内只放链接） */
 export const OFFICIAL_MAPS: Readonly<Record<string, OfficialMapLink>> = {
-  'beidahu': { label: '北大湖官网 · 雪道页', url: 'https://www.beidahu.com/about/6.html' },
+  'beidahu': { label: '北大湖官网 · 雪道页', url: 'https://www.beidahu.com/about/6.html', image: 'https://omo-oss-image.thefastimg.com/portal-saas/pg2024020110543628205/cms/image/6f1abf94-b1c2-4319-ae5b-a9433c5b06bd.jpg', imageBasis: '雪场官网公开发布（beidahu.com 雪道页）' },
   'wanlong': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/1181' },
   'genting': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/3478' },
   'thaiwoo': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/12311' },

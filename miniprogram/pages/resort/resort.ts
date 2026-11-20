@@ -177,6 +177,13 @@ Page({
     this.setData({ [`openStatus.groups[${index}].expanded`]: !group.expanded });
   },
 
+  /** 官网公开发布 / 已授权的雪道图：微信图片预览直接加载原图（可缩放、长按保存） */
+  onPreviewMap() {
+    const image = this.data.officialMap?.image;
+    if (!image) return;
+    wx.previewImage({ urls: [image], current: image, fail: () => wx.showToast({ title: '图片加载失败，可复制链接到浏览器查看', icon: 'none' }) });
+  },
+
   /** 小程序不能直接打开外部网页：复制链接，用户到浏览器打开 */
   onCopyMapLink() {
     const link = this.data.officialMap;
