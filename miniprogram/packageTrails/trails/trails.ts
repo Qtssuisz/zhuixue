@@ -329,15 +329,17 @@ Page({
       return;
     }
     if (facilityMarkers.length > 0) return;
-    Promise.all(list.map((f) => facilityImage(iconKinds(f.kinds)).catch(() => null))).then((images) => {
+    // 画图失败时退回通用图标，不让设施整个消失（真机画布能力比开发者工具少）
+    const fallback = { path: '/packageTrails/marker-facility.png', width: 22, height: 22 };
+    Promise.all(list.map((f) => facilityImage(iconKinds(f.kinds)).catch((err: unknown) => {
+      console.warn('[facility] icon draw failed, using fallback', err);
+      return fallback;
+    }))).then((images) => {
       if (token !== facilityToken) return;
-      facilityMarkers = list.flatMap((f, i) => {
-        const image = images[i];
-        return image ? [{
-          id: FACILITY_ID_BASE + i, latitude: f.latitude, longitude: f.longitude, iconPath: image.path,
-          width: image.width, height: image.height, anchor: { x: 0.5, y: 1.15 }, joinCluster: false,
-        }] : [];
-      });
+      facilityMarkers = list.map((f, i) => ({
+        id: FACILITY_ID_BASE + i, latitude: f.latitude, longitude: f.longitude, iconPath: images[i].path,
+        width: images[i].width, height: images[i].height, anchor: { x: 0.5, y: 1.15 }, joinCluster: false,
+      }));
       this.setData({ markers: this.withEndpoints(labelMarkers) });
     });
   },
