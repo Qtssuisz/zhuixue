@@ -2,7 +2,7 @@ import { REGIONS } from '../../data/catalog';
 import { Region } from '../../models/types';
 import { requestMapFocus } from '../../services/mapFocus';
 import { resortRepository } from '../../services/resortRepository';
-import { dayLabels, HomeRow, rankRows, regionHeadline, toHomeRow } from '../../utils/home';
+import { dayLabels, HomeRow, rankRows, regionHeadline, toHomeRow, withBars } from '../../utils/home';
 
 function parseRegion(value: string | undefined): Region | null {
   const name = value ? decodeURIComponent(value) : '';
@@ -39,8 +39,10 @@ Page({
     if (!region) return;
     this.setData({ errorText: '' });
     try {
-      const resorts = (await resortRepository.listResorts(fresh)).filter((resort) => resort.region === region);
-      const rows = rankRows(resorts.map(toHomeRow));
+      const all = await resortRepository.listResorts(fresh);
+      const resorts = all.filter((resort) => resort.region === region);
+      // 用全国同一把尺子，柱高与首页、榜单可直接比较
+      const rows = rankRows(withBars(all.map(toHomeRow)).filter((row) => row.region === region));
       this.setData({ rows, days: dayLabels(resorts, new Date()), headline: regionHeadline(rows) });
     } catch (error) {
       this.setData({ errorText: `加载失败：${error instanceof Error ? error.message : String(error)}` });

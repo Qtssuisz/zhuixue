@@ -191,12 +191,31 @@ describe('regionSections', () => {
     assert.equal(sections.snowy[0].hasMore, false);
   });
 
-  it('builds hero cells on the blue card', async () => {
-    const { heroCells } = await import('../miniprogram/utils/home');
-    const cells = heroCells(rows[0], ['今', '六', '日', '一', '二', '三', '四']);
-    assert.equal(cells.length, 7);
-    assert.deepEqual(cells[4], { bg: 'rgba(255, 255, 255, 0.8)', fg: '#0F2D5C', text: '6.7', day: '二' });
-    assert.equal(cells[5].bg, 'rgba(255, 255, 255, 0.5)');
-    assert.equal(cells[0].bg, 'rgba(255, 255, 255, 0.18)');
+});
+
+describe('mini bars', () => {
+  it('scales to the page max with a 5cm floor', async () => {
+    const { barScale, miniBars } = await import('../miniprogram/utils/snowBars');
+    assert.equal(barScale([0, 2, 3]), 5);
+    assert.equal(barScale([0, 2, 6.7]), 6.7);
+    const bars = miniBars([0, 0.4, 1, 6.7, 30], 10);
+    assert.deepEqual(bars.map((b) => b.heightPct), [0, 8, 16, 67, 100]);
+    assert.deepEqual(bars.map((b) => b.label), ['', '', '1.0', '6.7', '30']);
+    assert.deepEqual(bars.map((b) => b.trace), [false, true, false, false, false]);
+  });
+
+  it('shares one scale across rows so resorts compare directly', async () => {
+    const { withBars } = await import('../miniprogram/utils/home');
+    const [a, b] = buildMockResorts(TODAY);
+    const rows = withBars([toHomeRow(withSnow(a, [0, 0, 0, 0, 12, 0, 0])), toHomeRow(withSnow(b, [0, 0, 6, 0, 0, 0, 0]))]);
+    assert.equal(rows[0].bars[4].heightPct, 100);
+    assert.equal(rows[1].bars[2].heightPct, 50);
+  });
+});
+
+describe('detail bar colour', () => {
+  it('uses one colour for every snowy day', () => {
+    const bars = buildBars([1.2, 6, 25].map((cm, i) => day(`2026-11-${20 + i}`, cm)), TODAY);
+    assert.equal(new Set(bars.map((b) => b.color)).size, 1);
   });
 });

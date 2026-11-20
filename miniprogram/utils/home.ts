@@ -1,6 +1,7 @@
 import { Resort } from '../models/types';
 import { shortDayLabel, sumSnowfall } from './snow';
 import { formatSnowCm, formatSnowTotal, SnowCell, snowCell } from './snowCells';
+import { barScale, MiniBar, miniBars } from './snowBars';
 
 export const HOME_WINDOW_DAYS = 5;
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
@@ -14,6 +15,10 @@ export interface HomeRow {
   totalCm: number;
   totalText: string;
   cells: SnowCell[];
+  /** 每日降雪 cm（与 cells 对应），用于按页面统一尺子生成柱状图 */
+  daily: number[];
+  /** 逐日迷你柱状图；由 withBars 按同一尺子填充 */
+  bars: MiniBar[];
 }
 
 export function toHomeRow(resort: Resort): HomeRow {
@@ -28,6 +33,8 @@ export function toHomeRow(resort: Resort): HomeRow {
     totalCm,
     totalText: available ? formatSnowTotal(totalCm) : '—',
     cells: available ? resort.forecast.map((day) => snowCell(day.snowfallCm)) : [],
+    daily: available ? resort.forecast.map((day) => day.snowfallCm) : [],
+    bars: [],
   };
 }
 
@@ -128,26 +135,8 @@ export function regionSections(rows: readonly HomeRow[], regionOrder: readonly R
   return { snowy, quiet: tiles.filter((tile) => !tile.snowy) };
 }
 
-export interface HeroCell {
-  bg: string;
-  fg: string;
-  text: string;
-  day: string;
-}
-
-/**
- * 蓝底大卡片上的逐日格：白色不透明度随雪量档位递增（雪越多越白），
- * 有雪时文字为深蓝（在最浅的 0.5 白上对比度仍 ≥ 4.5），无雪为半透明底白色「·」。
- */
-const HERO_ALPHA: Record<SnowCell['bin'], number> = {
-  none: 0.18, '1-3': 0.5, '3-5': 0.65, '5-10': 0.8, '10-20': 0.9, '20-30': 0.95, '30+': 1,
-};
-
-export function heroCells(row: HomeRow, days: readonly string[]): HeroCell[] {
-  return row.cells.map((cell, index) => ({
-    bg: `rgba(255, 255, 255, ${HERO_ALPHA[cell.bin]})`,
-    fg: cell.bin === 'none' ? '#FFFFFF' : '#0F2D5C',
-    text: cell.text,
-    day: days[index] ?? '',
-  }));
+/** 给一组行填充柱状图，共用一把尺子（这组行里的最大单日降雪，至少 MIN_SCALE_CM） */
+export function withBars(rows: readonly HomeRow[]): HomeRow[] {
+  const scale = barScale(rows.flatMap((row) => row.daily));
+  return rows.map((row) => ({ ...row, bars: miniBars(row.daily, scale) }));
 }

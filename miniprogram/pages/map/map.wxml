@@ -29,9 +29,12 @@
     </view>
     <view class="close" bindtap="onCloseCard">×</view>
   </view>
-  <view wx:if="{{selected.forecastAvailable}}" class="cells">
-    <view wx:for="{{selected.cells}}" wx:key="index" class="cell-col">
-      <view class="cell" style="background: {{item.bg}}; color: {{item.fg}}">{{item.text}}</view>
+  <view wx:if="{{selected.forecastAvailable}}" class="minibars">
+    <view wx:for="{{selected.bars}}" wx:key="index" class="minibar-col">
+      <text class="minibar-label">{{item.label}}</text>
+      <view class="minibar-track">
+        <view class="minibar {{item.trace ? 'minibar-trace' : ''}}" style="height: {{item.heightPct}}%"></view>
+      </view>
       <text class="cell-day">{{item.day}}</text>
     </view>
   </view>

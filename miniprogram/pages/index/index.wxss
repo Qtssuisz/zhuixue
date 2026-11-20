@@ -23,8 +23,6 @@
 .hero-sub { font-size: 24rpx; color: #D6E4FB; margin-top: 6rpx; }
 .hero-amount { font-size: 88rpx; font-weight: 700; line-height: 1; }
 .hero-unit { font-size: 28rpx; font-weight: 400; color: #D6E4FB; }
-.hero-cell-col { display: flex; flex-direction: column; align-items: center; }
-.hero-cell-col .cell { width: 100%; }
 .hero-day { font-size: 22rpx; color: #D6E4FB; margin-top: 8rpx; }
 .region-title { display: flex; align-items: baseline; }
 .quiet-row { display: flex; justify-content: space-between; align-items: center; padding: 26rpx 32rpx; border-top: 1rpx solid var(--divider); }
@@ -32,3 +30,7 @@
 .quiet-name { font-size: 30rpx; font-weight: 600; }
 .plain { border-top: none; text-align: center; padding-bottom: 48rpx; }
 .region-count { margin-left: 12rpx; }
+.hero-label { color: #FFFFFF; }
+.hero-track { height: 88rpx; border-bottom-color: rgba(255, 255, 255, 0.35); }
+.hero-bar { background: #FFFFFF; }
+.hero-trace { background: rgba(255, 255, 255, 0.45); }

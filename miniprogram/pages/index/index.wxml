@@ -53,10 +53,13 @@
       </view>
       <text class="hero-amount">{{hero.row.totalText}}<text class="hero-unit"> cm</text></text>
     </view>
-    <view class="cells">
-      <view wx:for="{{hero.cells}}" wx:key="index" class="hero-cell-col">
-        <view class="cell" style="background: {{item.bg}}; color: {{item.fg}}">{{item.text}}</view>
-        <text class="hero-day">{{item.day}}</text>
+    <view class="minibars">
+      <view wx:for="{{hero.row.bars}}" wx:key="index" class="minibar-col">
+        <text class="minibar-label hero-label">{{item.label}}</text>
+        <view class="minibar-track hero-track">
+          <view class="minibar hero-bar {{item.trace ? 'hero-trace' : ''}}" style="height: {{item.heightPct}}%"></view>
+        </view>
+        <text class="hero-day">{{days[index]}}</text>
       </view>
     </view>
   </view>

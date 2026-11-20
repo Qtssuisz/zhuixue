@@ -3,15 +3,14 @@ import { REGIONS } from '../../data/catalog';
 import { resortRepository } from '../../services/resortRepository';
 import { peakDay } from '../../utils/detail';
 import {
-  dateLine, dayLabels, headline, HeroCell, heroCells, HOME_TOP_COUNT, HOME_WINDOW_DAYS, HomeRow, rankRows,
-  RegionCard, RegionTile, regionSections, regionTiles, toHomeRow,
+  dateLine, dayLabels, headline, HOME_TOP_COUNT, HOME_WINDOW_DAYS, HomeRow, rankRows,
+  RegionCard, RegionTile, regionSections, regionTiles, toHomeRow, withBars,
 } from '../../utils/home';
 import { locationLabel } from '../../utils/labels';
 
 interface Hero {
   row: HomeRow;
   subtitle: string;
-  cells: HeroCell[];
 }
 
 Page({
@@ -44,7 +43,8 @@ Page({
     try {
       const now = new Date();
       const resorts = await resortRepository.listResorts(fresh);
-      const rows = rankRows(resorts.map(toHomeRow));
+      // 全国共用一把尺子：所有页面的柱高可直接比较
+      const rows = withBars(rankRows(resorts.map(toHomeRow)));
       const days = dayLabels(resorts, now);
       const sections = regionSections(rows, REGIONS);
       const topRow = rows[0];
@@ -57,7 +57,6 @@ Page({
           ? {
             row: topRow,
             subtitle: `${locationLabel(topResort.province, topResort.region)}${peak ? ` · ${peak}雪最大` : ''}`,
-            cells: heroCells(topRow, days),
           }
           : null,
         snowyRegions: sections.snowy,
