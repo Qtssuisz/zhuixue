@@ -17,7 +17,7 @@ export interface ResortContacts {
 }
 
 export const RESORT_CONTACTS: Readonly<Record<string, ResortContacts>> = {
-  'wanlong': { service: { phone: '0313-4618888', source: 'https://s.visitbeijing.com.cn/attraction/118458', checkedAt: '2026-11-20' }, rescue: null },
+  'wanlong': { service: { phone: '0313-4618888', source: 'https://s.visitbeijing.com.cn/attraction/118458', checkedAt: '2026-11-20' }, rescue: { phone: '0313-4785007', source: 'https://skimap.org/skiareas/view/1181', checkedAt: '2026-11-21' } },
   'thaiwoo': { service: { phone: '400-627-2525', source: 'https://www.thaiwoo.com/', checkedAt: '2026-11-20' }, rescue: null },
   'nanshan': { service: { phone: '010-89091909', source: 'https://www.nanshanresort.com/', checkedAt: '2026-11-20' }, rescue: null },
   'jundushan': { service: { phone: '010-60725888', source: 'https://www.visitbeijing.com.cn/a1/a-XFBNEX0873CD631DB3F7D8', checkedAt: '2026-11-20' }, rescue: null },
@@ -31,3 +31,11 @@ export const RESORT_CONTACTS: Readonly<Record<string, ResortContacts>> = {
   'jiangjunshan': { service: { phone: '0906-2192009', source: 'https://www.thepaper.cn/newsDetail_forward_26411610', checkedAt: '2026-11-20' }, rescue: { phone: '0906-2139999', source: 'https://www.thepaper.cn/newsDetail_forward_32331796', checkedAt: '2026-11-20' } },
   'hemu': { service: { phone: '400-004-5800', source: 'https://www.thepaper.cn/newsDetail_forward_26411610', checkedAt: '2026-11-20' }, rescue: { phone: '400-004-5800', source: 'https://www.thepaper.cn/newsDetail_forward_32331796', checkedAt: '2026-11-20' } },
 };
+
+/** 官方雪道图在哪看（只写核实过的入口；图片版权归雪场，小程序内不展示） */
+export const OFFICIAL_MAP_HINTS: Readonly<Record<string, string>> = {
+  'beidahu': '北大湖官网 beidahu.com →「滑雪场 · 雪道」页',
+};
+
+/** 雪场官方联系我们（提供或更正资料）的微信号，与隐私政策中的联系方式一致 */
+export const PARTNER_WECHAT = 'HarrySui_SZ';

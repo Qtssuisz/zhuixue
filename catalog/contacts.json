@@ -6,6 +6,11 @@
         "phone": "0313-4618888",
         "source": "https://s.visitbeijing.com.cn/attraction/118458",
         "checkedAt": "2026-11-20"
+      },
+      "rescue": {
+        "phone": "0313-4785007",
+        "source": "https://skimap.org/skiareas/view/1181",
+        "checkedAt": "2026-11-21"
       }
     },
     "thaiwoo": {
@@ -107,5 +112,9 @@
         "checkedAt": "2026-11-20"
       }
     }
-  }
+  },
+  "officialMaps": {
+    "beidahu": "北大湖官网 beidahu.com →「滑雪场 · 雪道」页"
+  },
+  "note_officialMaps": "官方雪道图指引：只写核实过的入口；没有的雪场显示通用说明，不放图片（版权归雪场）。"
 }

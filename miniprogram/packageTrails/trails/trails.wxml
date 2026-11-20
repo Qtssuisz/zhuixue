@@ -40,12 +40,29 @@
 
   <view wx:if="{{terrainAvailable}}" class="terrain-toggle {{terrain ? 'terrain-on' : ''}}" bindtap="onTerrainTap">等高线</view>
 
-  <view wx:if="{{!info}}" class="legend">
+  <view wx:if="{{!info && !facility}}" class="legend">
     <view wx:for="{{legend}}" wx:key="label" class="legend-row">
       <view class="legend-line {{item.dotted ? 'legend-dotted' : ''}}" style="border-color: {{item.color}}"></view>
       <text>{{item.label}}</text>
     </view>
     <text class="hint">点雪道或缆车查看详情</text>
+  </view>
+
+  <view wx:if="{{facility}}" class="sheet">
+    <view class="sheet-head">
+      <view class="sheet-text">
+        <text class="sheet-title">{{facility.name}}</text>
+        <text class="sheet-sub">{{facility.where}}</text>
+      </view>
+      <view class="close" bindtap="onCloseFacility">×</view>
+    </view>
+    <view class="fac-items">
+      <view wx:for="{{facility.items}}" wx:key="label" class="fac-item">
+        <view class="fac-glyph" style="background: {{item.color}}">{{item.glyph}}</view>
+        <text>{{item.label}}</text>
+      </view>
+    </view>
+    <text class="stat-note">{{facility.sourceText}}</text>
   </view>
 
   <view wx:if="{{info}}" class="sheet">

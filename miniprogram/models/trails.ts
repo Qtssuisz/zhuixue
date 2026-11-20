@@ -53,3 +53,19 @@ export interface TrailStats {
   /** OSM 画线方向与上面的方向相反（雪道从下往上画、缆车从上往下画） */
   reversed: boolean;
 }
+
+export type FacilityKind = 'food' | 'cafe' | 'toilet' | 'aid' | 'ticket' | 'rental' | 'service';
+
+/** 雪场设施关键点（来自官方雪道图，挂在缆车站上） */
+export interface Facility {
+  id: string;
+  name: string;
+  kinds: FacilityKind[];
+  /** 「一索 下站」这类位置说明 */
+  where: string;
+  latitude: number;
+  longitude: number;
+  source: string;
+  sourceUrl: string;
+  sourceYear: number;
+}

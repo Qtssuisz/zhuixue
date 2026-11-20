@@ -1,0 +1,37 @@
+{
+  "note": "雪场设施关键点：只收录官方雪道图 / 官网上能确认的设施，位置挂在对应缆车站上（top 上站、bottom 下站、mid 中站按海拔），对不上的不收。官方图仅用于读取事实信息，不在小程序内展示。",
+  "sources": {
+    "beidahu-2025": { "title": "北大湖滑雪度假区 2025—2026 雪季雪道导览图", "url": "https://www.beidahu.com/about/6.html", "year": 2025 },
+    "wanlong-2025": { "title": "萬龍度假天堂雪道全景图（2025.10 版，张家口市万龙运动旅游有限公司）", "url": "https://skimap.org/skiareas/view/1181", "year": 2025 },
+    "genting-2017": { "title": "密苑云顶乐园雪道图（2017）", "url": "https://skimap.org/skimaps/view/14561", "year": 2017 },
+    "thaiwoo-2018": { "title": "太舞滑雪小镇雪道图（2018）", "url": "https://skimap.org/skimaps/view/14563", "year": 2018 },
+    "songhuahu-2025": { "title": "松花湖度假区雪道图（2025）", "url": "https://skimap.org/skimaps/view/42548", "year": 2025 }
+  },
+  "facilities": {
+    "beidahu": [
+      { "id": "dingmen", "name": "顶门小木屋 · %Arabica", "kinds": ["food", "cafe", "toilet"], "lift": "G", "at": "top", "source": "beidahu-2025" },
+      { "id": "service-center", "name": "滑雪综合服务中心", "kinds": ["service"], "lift": "G", "at": "bottom", "source": "beidahu-2025" }
+    ],
+    "wanlong": [
+      { "id": "lodge", "name": "万龙木屋", "kinds": ["food", "toilet"], "lift": "一索", "at": "top", "source": "wanlong-2025" },
+      { "id": "loong-cafe", "name": "半山雪 · Loong Café", "kinds": ["cafe", "food", "toilet"], "lift": "二索", "at": "top", "source": "wanlong-2025" },
+      { "id": "julong", "name": "聚龙殿 · 龙宫酒店", "kinds": ["service", "ticket", "rental", "food", "aid", "toilet"], "lift": "一索", "at": "bottom", "source": "wanlong-2025" }
+    ],
+    "genting": [
+      { "id": "jinhuage", "name": "金花阁", "kinds": ["food", "cafe", "toilet", "aid"], "lift": "1索", "at": "top", "source": "genting-2017" },
+      { "id": "grand-hotel", "name": "云顶大酒店", "kinds": ["ticket", "food", "cafe", "toilet", "aid"], "lift": "1索", "at": "bottom", "source": "genting-2017" },
+      { "id": "genting-world", "name": "云顶世界", "kinds": ["ticket", "food", "cafe", "toilet"], "lift": "5索", "at": "bottom", "source": "genting-2017" }
+    ],
+    "thaiwoo": [
+      { "id": "peak-2160", "name": "2160 餐厅", "kinds": ["food", "toilet", "aid"], "lift": "4索 - 时空隧道", "at": "top", "source": "thaiwoo-2018" },
+      { "id": "alpine-lodge", "name": "阿尔卑斯小屋（4 索中站）", "kinds": ["food", "aid"], "lift": "4索 - 时空隧道", "at": "mid", "elevationM": 2003, "source": "thaiwoo-2018" },
+      { "id": "galaxy-top", "name": "9 索上站", "kinds": ["toilet"], "lift": "9索 - 星际快车", "at": "top", "source": "thaiwoo-2018" },
+      { "id": "galaxy-bottom", "name": "9 索下站", "kinds": ["food"], "lift": "9索 - 星际快车", "at": "bottom", "source": "thaiwoo-2018" },
+      { "id": "village", "name": "太舞小镇服务区（4 索下站）", "kinds": ["service", "ticket", "rental", "toilet", "aid"], "lift": "4索 - 时空隧道", "at": "bottom", "source": "thaiwoo-2018" }
+    ],
+    "songhuahu": [
+      { "id": "jilin-one", "name": "吉林 ONE", "kinds": ["food", "toilet"], "lift": "A索", "at": "top", "source": "songhuahu-2025" },
+      { "id": "service-center", "name": "滑雪服务中心", "kinds": ["service", "ticket", "rental", "aid", "toilet"], "lift": "A索", "at": "bottom", "source": "songhuahu-2025" }
+    ]
+  }
+}

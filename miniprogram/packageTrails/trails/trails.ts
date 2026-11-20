@@ -8,6 +8,9 @@ import {
 import { loadSatellite, loadTerrain, saveSatellite, saveTerrain } from '../../services/mapLayer';
 import { TERRAIN } from '../data/terrain';
 import { TRAIL_STATS } from '../data/trailStats';
+import { FACILITIES } from '../data/facilities';
+import { facilityImage } from '../../services/facilityImages';
+import { aidHint, facilityCard, FacilityCard, iconKinds, nearestAid } from '../../utils/resortFacilities';
 import { endpointMarkers, trailStatsView, TrailStatsView } from '../../utils/trailStatsView';
 import { labelImage, measureText } from '../../services/labelImages';
 import { mergeRuns } from '../../utils/curvedLabels';
@@ -39,6 +42,12 @@ let labelTargets: Selection[] = [];
 /** 当前的名称标签 marker（起止点 marker 追加在后面，id 不重叠） */
 let labelMarkers: MapMarker[] = [];
 const ENDPOINT_ID_BASE = 100000;
+/** 设施图标 marker：id 从这里开始，点击时据此区分 */
+const FACILITY_ID_BASE = 200000;
+/** 放大到这一级才显示设施图标 */
+const FACILITY_MIN_SCALE = 14;
+let facilityMarkers: MapMarker[] = [];
+let facilityToken = 0;
 /** 标签生成是异步的：每次重建换一个令牌，过期结果直接丢弃 */
 let labelToken = 0;
 /** 上次排版时的缩放；缩放变化够大才重排（字距按米算，随缩放变） */
@@ -89,6 +98,8 @@ Page({
     openNote: null as OpenNote | null,
     /** 选中雪道 / 缆车的落差、坡度、长度与海拔剖面 */
     stats: null as TrailStatsView | null,
+    /** 点开的设施（与雪道 / 缆车卡片互斥） */
+    facility: null as FacilityCard | null,
     center: { latitude: 40, longitude: 115 } as MapPoint,
     errorText: '',
     satellite: false,
@@ -110,6 +121,7 @@ Page({
     trails = found;
     resortId = id;
     labelMarkers = [];
+    facilityMarkers = [];
     openMatch = null;
     getOfficialStatus(id).then((result) => {
       if (!result || !result.ok || !isFetchedToday(result.fetchedAt, new Date()) || trails !== found) return;
@@ -191,6 +203,7 @@ Page({
     const current = trails;
     if (!current || sameSelection(selection, next)) return;
     selection = next;
+    if (next && this.data.facility) this.setData({ facility: null });
     this.render();
     this.revealSelection();
   },
@@ -237,6 +250,7 @@ Page({
         const wasShown = currentScale >= LABEL_MIN_SCALE;
         currentScale = res.scale;
         if (lineStyleFor(currentScale).bucket !== lineBucket) this.render();
+        this.renderFacilities();
         const shown = currentScale >= LABEL_MIN_SCALE;
         if (shown !== wasShown || (shown && Math.abs(currentScale - labelScale) >= RELAYOUT_SCALE_STEP)) this.renderLabels();
       },
@@ -298,11 +312,46 @@ Page({
 
   /** 名称标签 + 当前选中的起点 / 终点 */
   withEndpoints(labels: MapMarker[]): MapMarker[] {
-    return trails ? [...labels, ...endpointMarkers(trails, selection, this.statsFor(selection), ENDPOINT_ID_BASE)] : labels;
+    const ends = trails ? endpointMarkers(trails, selection, this.statsFor(selection), ENDPOINT_ID_BASE) : [];
+    return [...labels, ...ends, ...facilityMarkers];
+  },
+
+  /** 放大后显示设施图标（官方图上确认过的关键点），图标异步生成并缓存 */
+  renderFacilities() {
+    facilityToken += 1;
+    const token = facilityToken;
+    const list = FACILITIES[resortId] ?? [];
+    if (list.length === 0 || currentScale < FACILITY_MIN_SCALE) {
+      if (facilityMarkers.length > 0) {
+        facilityMarkers = [];
+        this.setData({ markers: this.withEndpoints(labelMarkers) });
+      }
+      return;
+    }
+    if (facilityMarkers.length > 0) return;
+    Promise.all(list.map((f) => facilityImage(iconKinds(f.kinds)).catch(() => null))).then((images) => {
+      if (token !== facilityToken) return;
+      facilityMarkers = list.flatMap((f, i) => {
+        const image = images[i];
+        return image ? [{
+          id: FACILITY_ID_BASE + i, latitude: f.latitude, longitude: f.longitude, iconPath: image.path,
+          width: image.width, height: image.height, anchor: { x: 0.5, y: 1.15 }, joinCluster: false,
+        }] : [];
+      });
+      this.setData({ markers: this.withEndpoints(labelMarkers) });
+    });
   },
 
   onLabelTap(event: WechatMiniprogram.MarkerTap) {
-    const target = labelTargets[Number(event.detail.markerId)];
+    const id = Number(event.detail.markerId);
+    if (id >= FACILITY_ID_BASE) {
+      const f = (FACILITIES[resortId] ?? [])[id - FACILITY_ID_BASE];
+      if (!f) return;
+      this.select(null);
+      this.setData({ facility: facilityCard(f) });
+      return;
+    }
+    const target = labelTargets[id];
     if (target) this.select(target);
   },
 
@@ -342,7 +391,15 @@ Page({
     const resort = RESORT_CATALOG.find((r) => r.id === resortId);
     const info = trails ? describeFeature(trails, selection) : null;
     const near = info ? `${info.title}（${info.subtitle.split(' · ')[0]}）` : null;
-    showEmergencySheet(emergencyOptions(RESORT_CONTACTS[resortId]), locationHint(resort?.name ?? '滑雪场', near));
+    const points = trails ? featurePoints(trails, selection) : [];
+    const center = points.length > 0 ? points[Math.floor(points.length / 2)] : null;
+    const aid = aidHint(nearestAid(FACILITIES[resortId] ?? [], center));
+    const hint = [locationHint(resort?.name ?? '滑雪场', near), aid].filter(Boolean).join('\n');
+    showEmergencySheet(emergencyOptions(RESORT_CONTACTS[resortId]), hint);
+  },
+
+  onCloseFacility() {
+    this.setData({ facility: null });
   },
 
   onCloseInfo() {

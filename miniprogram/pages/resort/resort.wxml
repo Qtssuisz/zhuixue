@@ -106,6 +106,12 @@
     <text class="chevron">›</text>
   </view>
 
+  <view class="card info-card">
+    <text class="section-title">官方雪道图</text>
+    <text class="info-text">{{officialMapHint}}</text>
+    <text class="section-note">本小程序的雪道图根据 OpenStreetMap 数据绘制，仅供参考，以雪场官方为准。</text>
+  </view>
+
   <view class="card contact">
     <text class="section-title">联系与救援</text>
     <view wx:for="{{contacts}}" wx:key="kind" class="contact-row" hover-class="row-hover" data-phone="{{item.phone}}" bindtap="onCallTap">
@@ -114,6 +120,11 @@
     </view>
     <text wx:if="{{!contacts.length}}" class="section-note contact-empty">暂未收录核实过的雪场电话</text>
     <view class="sos" hover-class="btn-hover" bindtap="onSosTap">紧急求助 · 120 / 110</view>
+  </view>
+
+  <view class="partner" hover-class="row-hover" bindtap="onPartnerTap">
+    <text>雪场合作：官方如需提供或更正资料，请联系微信 {{partnerWechat}}</text>
+    <text class="partner-copy">复制</text>
   </view>
 
   <text class="source">降雪由降水量估算（约 1mm ≈ 1cm）· {{view.sourceText}}</text>

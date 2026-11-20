@@ -45,8 +45,8 @@ ${serverRows}
 ];
 `;
 
-const { contacts } = JSON.parse(readFileSync('catalog/contacts.json', 'utf8'));
-const unknown = Object.keys(contacts).filter((id) => !resorts.some((r) => r.id === id));
+const { contacts, officialMaps = {} } = JSON.parse(readFileSync('catalog/contacts.json', 'utf8'));
+const unknown = [...Object.keys(contacts), ...Object.keys(officialMaps)].filter((id) => !resorts.some((r) => r.id === id));
 if (unknown.length > 0) throw new Error(`contacts.json 里有不存在的雪场：${unknown.join(', ')}`);
 const phone = (entry) => (entry ? `{ phone: '${entry.phone}', source: '${entry.source}', checkedAt: '${entry.checkedAt}' }` : 'null');
 const contactRows = Object.entries(contacts)
@@ -73,6 +73,14 @@ export interface ResortContacts {
 export const RESORT_CONTACTS: Readonly<Record<string, ResortContacts>> = {
 ${contactRows}
 };
+
+/** 官方雪道图在哪看（只写核实过的入口；图片版权归雪场，小程序内不展示） */
+export const OFFICIAL_MAP_HINTS: Readonly<Record<string, string>> = {
+${Object.entries(officialMaps).map(([id, hint]) => `  '${id}': '${hint}',`).join('\n')}
+};
+
+/** 雪场官方联系我们（提供或更正资料）的微信号，与隐私政策中的联系方式一致 */
+export const PARTNER_WECHAT = 'HarrySui_SZ';
 `;
 writeFileSync('miniprogram/data/contacts.ts', contactsTs);
 writeFileSync('miniprogram/data/catalog.ts', client);

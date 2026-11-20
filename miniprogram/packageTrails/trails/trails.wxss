@@ -26,7 +26,8 @@
 }
 .terrain-on { background: var(--text); color: #FFFFFF; border-color: var(--text); font-weight: 600; }
 .sos {
-  position: fixed; right: 32rpx; bottom: 260rpx; width: 96rpx; height: 96rpx; border-radius: 50%;
+  /* 放在右上角「等高线」下面：底部卡片变高时不会被挡住或挡住卡片 */
+  position: fixed; right: 32rpx; top: 290rpx; width: 88rpx; height: 88rpx; border-radius: 50%;
   background: #C62828; color: #FFFFFF; font-size: 26rpx; font-weight: 700; letter-spacing: 1rpx;
   display: flex; align-items: center; justify-content: center; box-shadow: 0 6rpx 20rpx rgba(198, 40, 40, 0.35);
 }
@@ -51,3 +52,6 @@
 .profile-bars { flex: 1; display: flex; align-items: flex-end; gap: 3rpx; border-bottom: 1rpx solid var(--divider); }
 .profile-bar { flex: 1; border-radius: 3rpx 3rpx 0 0; opacity: 0.75; }
 .stat-note { font-size: 20rpx; color: var(--faint); margin-top: 12rpx; }
+.fac-items { display: flex; flex-wrap: wrap; gap: 16rpx 28rpx; margin-top: 20rpx; padding-top: 20rpx; border-top: 1rpx solid var(--divider); }
+.fac-item { display: flex; align-items: center; font-size: 26rpx; }
+.fac-glyph { width: 40rpx; height: 40rpx; border-radius: 10rpx; color: #FFFFFF; font-size: 22rpx; font-weight: 600; display: flex; align-items: center; justify-content: center; margin-right: 10rpx; }

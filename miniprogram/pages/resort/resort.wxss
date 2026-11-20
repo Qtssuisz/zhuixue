@@ -60,3 +60,8 @@ page { padding-bottom: 200rpx; }
 .open-name { flex: 1; min-width: 0; }
 .open-hours { font-size: 24rpx; color: var(--muted); }
 .open-note { display: block; margin-top: 16rpx; }
+.info-card .section-title { display: block; margin-bottom: 8rpx; }
+.info-text { display: block; font-size: 28rpx; line-height: 1.6; }
+.info-card .section-note { display: block; margin-top: 8rpx; line-height: 1.5; }
+.partner { margin: 8rpx 40rpx 0; padding: 16rpx 0; display: flex; justify-content: space-between; align-items: center; font-size: 22rpx; color: var(--muted); gap: 16rpx; }
+.partner-copy { flex: none; color: var(--accent); }

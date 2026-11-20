@@ -1,5 +1,5 @@
 import { SHOW_FACILITY_STATUS } from '../../config';
-import { RESORT_CONTACTS } from '../../data/contacts';
+import { OFFICIAL_MAP_HINTS, PARTNER_WECHAT, RESORT_CONTACTS } from '../../data/contacts';
 import { TRAIL_INDEX } from '../../data/trailIndex';
 import { callNumber, showEmergencySheet } from '../../services/emergency';
 import { getOfficialStatus } from '../../services/statusClient';
@@ -86,6 +86,9 @@ Page({
     contacts: [] as CallOption[],
     /** 官网公布的今日开放（目前仅北大湖，且只显示今天抓到的） */
     openStatus: null as OpenStatusView | null,
+    /** 官方雪道图在哪看；没核实过入口的雪场给通用说明 */
+    officialMapHint: '',
+    partnerWechat: PARTNER_WECHAT,
   },
 
   onLoad(query: Record<string, string | undefined>) {
@@ -101,6 +104,7 @@ Page({
       followed: followStore.current().includes(resortId),
       trailText: trailInfo ? `${trailInfo.pistes} 条雪道 · ${trailInfo.lifts} 条缆车` : '',
       contacts: contactRows(RESORT_CONTACTS[resortId]),
+      officialMapHint: OFFICIAL_MAP_HINTS[resortId] ?? '可在雪场官方公众号、官方小程序或现场导览牌查看',
     });
     followStore.load().then((ids) => this.setData({ followed: ids.includes(resortId) }));
     const shortName = RESORT_CATALOG.find((r) => r.id === resortId)?.shortName ?? '雪场';
@@ -171,6 +175,11 @@ Page({
     const group = this.data.openStatus?.groups[index];
     if (!group) return;
     this.setData({ [`openStatus.groups[${index}].expanded`]: !group.expanded });
+  },
+
+  /** 雪场合作：复制微信号（剪切板用途已在隐私指引中声明） */
+  onPartnerTap() {
+    wx.setClipboardData({ data: PARTNER_WECHAT, success: () => wx.showToast({ title: '微信号已复制', icon: 'none' }) });
   },
 
   onCallTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { phone: string }>) {
