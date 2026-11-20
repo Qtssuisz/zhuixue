@@ -1,4 +1,4 @@
-<!-- 雪场行列表：名称 + 逐日雪量格。数据：rows(HomeRow[])、days(string[])、ranked(boolean)。点击触发页面的 onResortTap。 -->
+<!-- 雪场行列表：名称 + 逐日迷你柱状图。数据：rows(HomeRow[]，已由 withBars 填充)、days(string[])、ranked(boolean)。点击触发页面的 onResortTap。 -->
 <template name="snowRows">
   <view class="row row-head">
     <view wx:if="{{ranked}}" class="rank"></view>
@@ -20,8 +20,13 @@
       <text class="name">{{item.shortName}}</text>
       <text class="meta">{{item.province}} · <text class="total">{{item.totalText}}</text> cm</text>
     </view>
-    <view wx:if="{{item.available}}" class="cells grow">
-      <view wx:for="{{item.cells}}" wx:for-item="cell" wx:key="index" class="cell" style="background: {{cell.bg}}; color: {{cell.fg}}">{{cell.text}}</view>
+    <view wx:if="{{item.available}}" class="minibars grow">
+      <view wx:for="{{item.bars}}" wx:for-item="bar" wx:key="index" class="minibar-col">
+        <text class="minibar-label">{{bar.label}}</text>
+        <view class="minibar-track">
+          <view class="minibar {{bar.trace ? 'minibar-trace' : ''}}" style="height: {{bar.heightPct}}%"></view>
+        </view>
+      </view>
     </view>
     <text wx:else class="grow unavailable">预报暂不可用</text>
   </view>

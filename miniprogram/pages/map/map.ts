@@ -5,7 +5,8 @@ import { resortRepository } from '../../services/resortRepository';
 import { locationLabel } from '../../utils/labels';
 import { buildResortMarker, MAP_FORECAST_DAYS, regionPoints, SNOW_LEGEND } from '../../utils/mapView';
 import { shortDayLabel, sumSnowfall } from '../../utils/snow';
-import { formatSnowTotal, SnowCell, snowCell } from '../../utils/snowCells';
+import { barScale, MiniBar, miniBars } from '../../utils/snowBars';
+import { formatSnowTotal } from '../../utils/snowCells';
 
 /** 中国大致中心，数据加载前的初始视野 */
 const INITIAL_CENTER = { latitude: 40, longitude: 108 };
@@ -15,7 +16,7 @@ const FIT_PADDING: number[] = [90, 80, 150, 80];
 /** 屏幕上距离小于该像素的雪场聚合为一个气泡 */
 const CLUSTER_GRID_PX = 60;
 
-interface DayCell extends SnowCell {
+interface DayBar extends MiniBar {
   day: string;
 }
 
@@ -25,12 +26,12 @@ interface ResortCard {
   subtitle: string;
   forecastAvailable: boolean;
   snowText: string;
-  cells: DayCell[];
+  bars: DayBar[];
   latitude: number;
   longitude: number;
 }
 
-function toCard(resort: Resort, now: Date): ResortCard {
+function toCard(resort: Resort, now: Date, scaleCm: number): ResortCard {
   const available = resort.forecastSource !== 'unavailable';
   const today = resort.forecast[0];
   const location = locationLabel(resort.province, resort.region);
@@ -40,7 +41,9 @@ function toCard(resort: Resort, now: Date): ResortCard {
     subtitle: today && available ? `${location} · 今日 ${today.tempMinC}° / ${today.tempMaxC}°` : location,
     forecastAvailable: available,
     snowText: available ? formatSnowTotal(sumSnowfall(resort.forecast, MAP_FORECAST_DAYS)) : '—',
-    cells: available ? resort.forecast.map((day) => ({ ...snowCell(day.snowfallCm), day: shortDayLabel(day.date, now) })) : [],
+    bars: available
+      ? miniBars(resort.forecast.map((day) => day.snowfallCm), scaleCm).map((bar, i) => ({ ...bar, day: shortDayLabel(resort.forecast[i].date, now) }))
+      : [],
     latitude: resort.latitude,
     longitude: resort.longitude,
   };
@@ -113,7 +116,9 @@ Page({
     const resort = resorts[index];
     if (!resort) return;
     this.renderMarkers(index);
-    this.setData({ selected: toCard(resort, new Date()) });
+    // 与列表页相同的全国尺子
+    const scale = barScale(resorts.flatMap((item) => item.forecast.map((day) => day.snowfallCm)));
+    this.setData({ selected: toCard(resort, new Date(), scale) });
   },
 
   onCloseCard() {

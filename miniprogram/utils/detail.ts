@@ -6,6 +6,8 @@ const BAR_MAX_RPX = 200;
 const BAR_MIN_RPX = 16;
 const BAR_EMPTY_RPX = 8;
 const BAR_EMPTY_COLOR = '#E6ECF4';
+/** 与列表迷你柱状图同色：数量只用柱高表示 */
+const BAR_COLOR = '#3987E5';
 
 export interface ForecastBar {
   date: string;
@@ -17,7 +19,7 @@ export interface ForecastBar {
   wind: string;
 }
 
-/** 柱高按本周最大降雪归一化；无雪显示矮灰条；颜色与雪量格同一分级 */
+/** 柱高按本周最大降雪归一化；无雪显示矮灰条；单一颜色 */
 export function buildBars(forecast: readonly DailyForecast[], today: Date): ForecastBar[] {
   const max = Math.max(0, ...forecast.map((day) => day.snowfallCm));
   return forecast.map((day) => {
@@ -28,7 +30,7 @@ export function buildBars(forecast: readonly DailyForecast[], today: Date): Fore
       day: dayLabel(day.date, today),
       amount: formatSnowCm(day.snowfallCm),
       heightRpx: hasSnow ? Math.max(BAR_MIN_RPX, Math.round((day.snowfallCm / max) * BAR_MAX_RPX)) : BAR_EMPTY_RPX,
-      color: bin.id === 'none' ? BAR_EMPTY_COLOR : bin.bg,
+      color: bin.id === 'none' ? BAR_EMPTY_COLOR : BAR_COLOR,
       temp: `${day.tempMinC}/${day.tempMaxC}°`,
       wind: `${day.windKmh}km/h`,
     };
