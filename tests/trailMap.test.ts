@@ -40,8 +40,12 @@ describe('buildOverlays', () => {
     assert.equal(all.polygons.length, 2); // 雪道面 + 高亮槽
     assert.equal(all.polygons[0].fillColor, '#1F5FD133');
     const easy = buildOverlays(trails, 'easy');
-    assert.equal(easy.polylines.length, 3); // 缆车（始终显示）+ 初级道 + 槽
-    assert.equal(easy.polygons.length, 1);
+    // 其他难度不隐藏，只变淡：高级道（淡）+ 缆车 + 初级道 + 槽；雪道面（淡）+ 槽
+    assert.equal(easy.polylines.length, 4);
+    assert.ok(easy.polylines[0].color.endsWith('40'), easy.polylines[0].color);
+    assert.equal(easy.polylines[2].color, '#16A34A'); // 初级道正常颜色
+    assert.equal(easy.polygons.length, 2);
+    assert.equal(easy.polygons[0].fillColor.slice(-2), '14');
   });
   it('keeps the highlight slots invisible until something is selected', () => {
     const { polylines, polygons } = buildOverlays(trails, 'all');
@@ -52,11 +56,11 @@ describe('buildOverlays', () => {
 });
 
 describe('highlightSlots', () => {
-  it('thickens a selected piste line with a white border', () => {
+  it('thickens a selected piste line, without a white border', () => {
     const { line, polygon } = highlightSlots(trails, { kind: 'piste', id: 1 });
     assert.equal(line.color, '#16A34A');
-    assert.equal(line.width, 8);
-    assert.equal(line.borderWidth, 2);
+    assert.equal(line.width, 10);
+    assert.equal(line.borderWidth, 0);
     assert.equal(polygon.fillColor, '#00000000');
   });
   it('uses the polygon slot for areas and the line slot for lifts', () => {

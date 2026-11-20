@@ -405,7 +405,12 @@ Page({
     if (!current) return;
     const tolerance = tapToleranceM(currentScale, latitude);
     const point: [number, number] = [latitude, longitude];
-    this.select(pickFeature(current, this.data.filter, point, tolerance) ?? pickFeature(current, this.data.filter, point, tolerance * 2));
+    // 先在筛选出的雪道（和缆车）里找，找不到再看变淡的其他雪道
+    const filter = this.data.filter;
+    this.select(
+      pickFeature(current, filter, point, tolerance) ?? pickFeature(current, filter, point, tolerance * 2)
+      ?? (filter === 'all' ? null : pickFeature(current, 'all', point, tolerance)),
+    );
   },
 
 

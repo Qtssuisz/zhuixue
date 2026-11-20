@@ -12,7 +12,7 @@ export interface LabelImage {
   anchorX: number;
 }
 
-const FONT_PX = 11;
+const FONT_PX = 10;
 const HALO_PX = 3;
 const FONT_FAMILY = '"PingFang SC", "Helvetica Neue", sans-serif';
 const cache = new Map<string, Promise<LabelImage>>();

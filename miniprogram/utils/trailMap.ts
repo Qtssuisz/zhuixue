@@ -64,12 +64,12 @@ export interface LineStyle {
 }
 
 const LINE_STYLES: Record<number, Omit<LineStyle, 'bucket'>> = {
-  13: { piste: 2, lift: 2, selected: 4, alpha: 'BF' },
-  14: { piste: 2.5, lift: 2.5, selected: 5, alpha: 'D9' },
-  15: { piste: 3, lift: 3, selected: 6, alpha: 'F2' },
-  16: { piste: 4, lift: 3.5, selected: 8, alpha: '' },
-  17: { piste: 6, lift: 4, selected: 10, alpha: '' },
-  18: { piste: 8, lift: 5, selected: 12, alpha: '' },
+  13: { piste: 2, lift: 2, selected: 5, alpha: 'BF' },
+  14: { piste: 2.5, lift: 2.5, selected: 6, alpha: 'D9' },
+  15: { piste: 3, lift: 3, selected: 8, alpha: 'F2' },
+  16: { piste: 4, lift: 3.5, selected: 10, alpha: '' },
+  17: { piste: 6, lift: 4, selected: 12, alpha: '' },
+  18: { piste: 8, lift: 5, selected: 14, alpha: '' },
 };
 
 export function lineStyleFor(scale: number): LineStyle {
@@ -116,14 +116,24 @@ export interface TrailOverlays {
 export function buildOverlays(
   trails: ResortTrails, filter: TrailFilter, satellite = false, line: LineStyle = lineStyleFor(16), focus = false,
 ): TrailOverlays {
-  const visible = trails.pistes.filter((piste) => matchesFilter(piste, filter));
+  // 筛选不隐藏其他难度，只把它们变淡（和选中时的变淡一致），先画在下面
+  const matching = trails.pistes.filter((piste) => matchesFilter(piste, filter));
+  const others = trails.pistes.filter((piste) => !matchesFilter(piste, filter));
   const outline = satellite && !focus ? 1 : 0;
   const tint = (color: string) => (focus ? dimmed(color, satellite) : withAlpha(color, line, satellite));
-  const pisteLine = (piste: Piste): MapPolyline => {
+  const pisteLine = (piste: Piste, faded = false): MapPolyline => {
     const style = GROUP_STYLE[groupOf(piste.difficulty)];
     return {
-      points: toPoints(piste.points), color: tint(style.color), width: line.piste, dottedLine: style.dotted,
-      borderColor: '#FFFFFF', borderWidth: outline, level: 'abovelabels',
+      points: toPoints(piste.points), color: faded ? dimmed(style.color, satellite) : tint(style.color), width: line.piste, dottedLine: style.dotted,
+      borderColor: '#FFFFFF', borderWidth: faded ? 0 : outline, level: 'abovelabels',
+    };
+  };
+  const areaPolygon = (piste: Piste, faded: boolean): MapPolygon => {
+    const style = GROUP_STYLE[groupOf(piste.difficulty)];
+    const dim = focus || faded;
+    return {
+      points: toPoints(piste.points), strokeWidth: 1, strokeColor: dim ? dimmed(style.color, satellite) : style.color,
+      fillColor: `${style.color}${dim ? '14' : '33'}`, zIndex: 1,
     };
   };
   const liftLine = (lift: Lift): MapPolyline => ({
@@ -132,15 +142,15 @@ export function buildOverlays(
   });
   const slots = highlightSlots(trails, null, line);
   return {
-    polylines: [...trails.lifts.map(liftLine), ...visible.filter((p) => !p.area).map(pisteLine), slots.line],
+    polylines: [
+      ...others.filter((p) => !p.area).map((p) => pisteLine(p, true)),
+      ...trails.lifts.map(liftLine),
+      ...matching.filter((p) => !p.area).map((p) => pisteLine(p)),
+      slots.line,
+    ],
     polygons: [
-      ...visible.filter((piste) => piste.area).map((piste) => {
-        const style = GROUP_STYLE[groupOf(piste.difficulty)];
-        return {
-          points: toPoints(piste.points), strokeWidth: 1, strokeColor: focus ? dimmed(style.color, satellite) : style.color,
-          fillColor: `${style.color}${focus ? '14' : '33'}`, zIndex: 1,
-        };
-      }),
+      ...others.filter((p) => p.area).map((p) => areaPolygon(p, true)),
+      ...matching.filter((p) => p.area).map((p) => areaPolygon(p, false)),
       slots.polygon,
     ],
   };
@@ -161,7 +171,7 @@ export function highlightSlots(trails: ResortTrails, selection: Selection, lineS
     const lift = trails.lifts.find((l) => l.id === selection.id);
     if (!lift) return { line: hiddenLine, polygon: hiddenPolygon };
     return {
-      line: { ...hiddenLine, points: toPoints(lift.points), color: LIFT_COLOR, width: Math.max(3, lineStyle.selected - 3), dottedLine: true, borderColor: '#FFFFFF', borderWidth: 2 },
+      line: { ...hiddenLine, points: toPoints(lift.points), color: LIFT_COLOR, width: Math.max(4, lineStyle.lift * 2), dottedLine: true },
       polygon: hiddenPolygon,
     };
   }
@@ -177,7 +187,6 @@ export function highlightSlots(trails: ResortTrails, selection: Selection, lineS
   return {
     line: {
       ...hiddenLine, points: toPoints(piste.points), color: style.color, width: lineStyle.selected, dottedLine: style.dotted,
-      borderColor: '#FFFFFF', borderWidth: 2,
     },
     polygon: hiddenPolygon,
   };
@@ -342,8 +351,8 @@ export function terrainBounds(terrain: TerrainOverlay): { southwest: MapPoint; n
   };
 }
 
-/** 放大到这个缩放级别及以上才显示雪道 / 缆车名称（与 Slopes 一样，缩小时只看线） */
-export const LABEL_MIN_SCALE = 15;
+/** 放大到这个缩放级别及以上才显示雪道 / 缆车名称：大多数雪场进场就是 13 级左右，一进来就有名字；放不下的名字由排版自动略过 */
+export const LABEL_MIN_SCALE = 13;
 /** 沿线排字时的字间距（px）：逐字旋转后紧贴在一起不好认，拉开一点 */
 export const LETTER_SPACING_PX = 3.5;
 
@@ -412,7 +421,7 @@ export function layoutLabels(
   advance: (text: string, color: string) => number,
   mapRotateDeg = 0,
   markerRotatesWithMap = false,
-  glyphHeightPx = 14,
+  glyphHeightPx = 13,
 ): LaidOutLabel[] {
   if (sources.length === 0) return [];
   const frame = localFrame(sources[0].center);
