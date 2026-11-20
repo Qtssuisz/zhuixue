@@ -32,3 +32,8 @@ export const POWDER_LABEL: Record<PowderLevel, string> = {
   good: '好雪',
   deep: '粉雪日',
 };
+
+/** 「河北 · 崇礼」；省份与地区同名时（如「新疆」）只显示一次 */
+export function locationLabel(province: string, region: string): string {
+  return province === region ? province : `${province} · ${region}`;
+}
