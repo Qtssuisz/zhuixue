@@ -1,0 +1,70 @@
+<view wx:if="{{loading}}" class="empty">加载中…</view>
+<view wx:elif="{{errorText}}" class="empty">{{errorText}}</view>
+<block wx:else>
+  <view class="header">
+    <view class="title">{{view.name}}</view>
+    <view class="muted small">{{view.subtitle}}</view>
+    <view class="muted small">{{view.conditionsText}}</view>
+    <view class="actions">
+      <view wx:if="{{isAdmin}}" class="nav-btn" bindtap="onEditTap">编辑雪况</view>
+      <view class="nav-btn" bindtap="onNavigateTap">导航前往</view>
+    </view>
+  </view>
+
+  <view class="card grid">
+    <view class="cell"><view class="big accent">{{view.forecastAvailable ? view.snow7dCm : '—'}}<text wx:if="{{view.forecastAvailable}}" class="unit">cm</text></view><view class="muted small">7天预报</view></view>
+    <view class="cell"><view class="big">{{view.forecastAvailable ? view.snow3dCm : '—'}}<text wx:if="{{view.forecastAvailable}}" class="unit">cm</text></view><view class="muted small">3天预报</view></view>
+    <view class="cell"><view class="big">{{view.snowfall24hCm}}<text class="unit">cm</text></view><view class="muted small">24h 新雪</view></view>
+    <view class="cell"><view class="big">{{view.snowDepthCm}}<text class="unit">cm</text></view><view class="muted small">雪深</view></view>
+    <view wx:if="{{showFacilityStatus}}" class="cell"><view class="big">{{view.liftsText}}</view><view class="muted small">缆车开放</view></view>
+    <view wx:if="{{showFacilityStatus}}" class="cell"><view class="big">{{view.trailsText}}</view><view class="muted small">雪道开放</view></view>
+  </view>
+
+  <view class="tabs">
+    <view
+      wx:for="{{tabs}}" wx:key="key"
+      class="tab {{item.key === activeTab ? 'tab-active' : ''}}"
+      data-key="{{item.key}}" bindtap="onTabTap"
+    >{{item.label}}</view>
+  </view>
+
+  <view wx:if="{{activeTab === 'forecast'}}" class="card">
+    <view wx:if="{{!view.forecastAvailable}}" class="empty">预报暂不可用，请稍后重试</view>
+    <view wx:else class="bars">
+      <view wx:for="{{bars}}" wx:key="date" class="bar-col">
+        <view class="bar-value">{{item.snowfallCm > 0 ? item.snowfallCm : ''}}</view>
+        <view class="bar" style="height: {{item.heightRpx}}rpx"></view>
+        <view class="bar-label">{{item.label}}</view>
+        <view class="muted tiny">{{item.tempText}}</view>
+        <view class="muted tiny">{{item.windKmh}}km/h</view>
+      </view>
+    </view>
+    <view class="muted tiny note">降雪由降水量估算（约 1mm≈1cm）· {{view.forecastSourceText}}</view>
+  </view>
+
+  <view wx:elif="{{activeTab === 'webcam'}}">
+    <view wx:if="{{webcams.length === 0}}" class="empty">暂无摄像头</view>
+    <view wx:for="{{webcams}}" wx:key="id" class="card">
+      <view class="cam-name">{{item.name}}</view>
+      <image wx:if="{{item.snapshotUrl}}" class="cam-img" src="{{item.snapshotUrl}}" mode="aspectFill" lazy-load />
+      <view wx:else class="cam-img cam-placeholder muted">画面暂未接入</view>
+    </view>
+  </view>
+
+  <view wx:else>
+    <view class="card">
+      <view class="section-title">缆车</view>
+      <view wx:for="{{lifts}}" wx:key="id" class="row">
+        <text>{{item.name}}</text>
+        <text class="status status-{{item.status}}">{{item.statusText}}</text>
+      </view>
+    </view>
+    <view class="card">
+      <view class="section-title">雪道</view>
+      <view wx:for="{{trails}}" wx:key="id" class="row">
+        <text>{{item.name}} <text class="muted small">{{item.tag}}</text></text>
+        <text class="status status-{{item.status}}">{{item.statusText}}</text>
+      </view>
+    </view>
+  </view>
+</block>

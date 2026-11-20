@@ -1,0 +1,103 @@
+<view wx:if="{{mode === 'loading'}}" class="empty">加载中…</view>
+<view wx:elif="{{mode === 'error'}}" class="empty">{{message}}</view>
+
+<view wx:elif="{{mode === 'denied'}}" class="card">
+  <view class="title">没有雪况编辑权限</view>
+  <view class="muted small para">请把下面的 openid 发给管理员，加入云函数 conditions 的环境变量 ADMIN_OPENIDS 后，重新进入本页。</view>
+  <view class="openid"><text user-select="{{true}}">{{openid}}</text></view>
+  <view class="muted small para">复制按钮无效时，可长按上面的 openid 手动选择复制。</view>
+  <view class="btn" bindtap="onCopyOpenid">复制 openid</view>
+</view>
+
+<block wx:elif="{{mode === 'pick'}}">
+  <view class="hint muted small">选择要更新的雪场</view>
+  <view wx:for="{{resorts}}" wx:key="id" class="card pick" data-id="{{item.id}}" bindtap="onPickTap">
+    <text>{{item.name}}</text>
+    <text class="muted small">{{item.sourceText}}</text>
+  </view>
+</block>
+
+<block wx:else>
+  <view class="hint muted small">当前：{{sourceText}}</view>
+
+  <view class="card">
+    <view class="section-title">雪况</view>
+    <view class="field">
+      <text>雪深（cm）</text>
+      <input class="input" type="digit" value="{{snowDepthText}}" bindinput="onSnowDepthInput" />
+    </view>
+    <view class="field">
+      <text>24h 新雪（cm）</text>
+      <input class="input" type="digit" value="{{snowfallText}}" bindinput="onSnowfallInput" />
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="section-head">
+      <view class="section-title">缆车（{{lifts.length}}）</view>
+      <view class="bulk">
+        <text class="link" data-kind="lifts" data-status="open" bindtap="onSetAllTap">全部开放</text>
+        <text class="link" data-kind="lifts" data-status="closed" bindtap="onSetAllTap">全部关闭</text>
+      </view>
+    </view>
+    <view wx:if="{{lifts.length === 0}}" class="muted small empty-list">还没有缆车，点下方添加</view>
+    <view wx:for="{{lifts}}" wx:key="id" wx:for-index="index" class="item">
+      <view class="item-top">
+        <input class="name-input" value="{{item.name}}" placeholder="缆车名称" maxlength="{{maxNameLength}}" data-kind="lifts" data-index="{{index}}" bindinput="onNameInput" />
+        <text class="icon-btn danger" data-kind="lifts" data-index="{{index}}" bindtap="onDeleteTap">删除</text>
+      </view>
+      <view class="item-bottom">
+        <view class="seg">
+          <view
+            wx:for="{{statusOptions}}" wx:for-item="opt" wx:key="value"
+            class="seg-item {{item.status === opt.value ? 'seg-' + opt.value : ''}}"
+            data-kind="lifts" data-index="{{index}}" data-status="{{opt.value}}" bindtap="onStatusTap"
+          >{{opt.label}}</view>
+        </view>
+        <view class="order">
+          <text class="icon-btn {{index === 0 ? 'disabled' : ''}}" data-kind="lifts" data-index="{{index}}" data-delta="-1" bindtap="onMoveTap">↑</text>
+          <text class="icon-btn {{index === lifts.length - 1 ? 'disabled' : ''}}" data-kind="lifts" data-index="{{index}}" data-delta="1" bindtap="onMoveTap">↓</text>
+        </view>
+      </view>
+    </view>
+    <view class="add-btn" data-kind="lifts" bindtap="onAddTap">＋ 添加缆车</view>
+  </view>
+
+  <view class="card">
+    <view class="section-head">
+      <view class="section-title">雪道（{{trails.length}}）</view>
+      <view class="bulk">
+        <text class="link" data-kind="trails" data-status="open" bindtap="onSetAllTap">全部开放</text>
+        <text class="link" data-kind="trails" data-status="closed" bindtap="onSetAllTap">全部关闭</text>
+      </view>
+    </view>
+    <view wx:if="{{trails.length === 0}}" class="muted small empty-list">还没有雪道，点下方添加</view>
+    <view wx:for="{{trails}}" wx:key="id" wx:for-index="index" class="item">
+      <view class="item-top">
+        <input class="name-input" value="{{item.name}}" placeholder="雪道名称" maxlength="{{maxNameLength}}" data-kind="trails" data-index="{{index}}" bindinput="onNameInput" />
+        <text class="icon-btn danger" data-kind="trails" data-index="{{index}}" bindtap="onDeleteTap">删除</text>
+      </view>
+      <view class="item-bottom">
+        <picker class="diff" mode="selector" range="{{difficultyOptions}}" range-key="label" value="{{item.difficultyIndex}}" data-index="{{index}}" bindchange="onDifficultyChange">
+          <view class="diff-value">{{difficultyOptions[item.difficultyIndex].label}} ▾</view>
+        </picker>
+        <view class="seg">
+          <view
+            wx:for="{{statusOptions}}" wx:for-item="opt" wx:key="value"
+            class="seg-item {{item.status === opt.value ? 'seg-' + opt.value : ''}}"
+            data-kind="trails" data-index="{{index}}" data-status="{{opt.value}}" bindtap="onStatusTap"
+          >{{opt.label}}</view>
+        </view>
+        <view class="order">
+          <text class="icon-btn {{index === 0 ? 'disabled' : ''}}" data-kind="trails" data-index="{{index}}" data-delta="-1" bindtap="onMoveTap">↑</text>
+          <text class="icon-btn {{index === trails.length - 1 ? 'disabled' : ''}}" data-kind="trails" data-index="{{index}}" data-delta="1" bindtap="onMoveTap">↓</text>
+        </view>
+      </view>
+    </view>
+    <view class="add-btn" data-kind="trails" bindtap="onAddTap">＋ 添加雪道</view>
+  </view>
+
+  <view class="save-bar">
+    <button class="save" loading="{{saving}}" disabled="{{saving}}" bindtap="onSaveTap">保存并发布</button>
+  </view>
+</block>

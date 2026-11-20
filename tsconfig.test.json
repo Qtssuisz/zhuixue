@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "CommonJS",
+    "lib": [
+      "ES2020"
+    ],
+    "strict": true,
+    "noUnusedLocals": true,
+    "outDir": ".test-dist",
+    "rootDir": ".",
+    "skipLibCheck": true,
+    "types": [
+      "node"
+    ],
+    "esModuleInterop": true
+  },
+  "include": [
+    "tests/**/*.ts",
+    "miniprogram/utils/**/*.ts",
+    "miniprogram/models/**/*.ts",
+    "miniprogram/data/**/*.ts",
+    "server/**/*.ts"
+  ]
+}

@@ -1,0 +1,27 @@
+page {
+  --bg: #0b1d3a;
+  --card: #13294d;
+  --card-alt: #1a3460;
+  --text: #f1f5fb;
+  --muted: #8aa0c2;
+  --accent: #5eb3ff;
+  --open: #34d399;
+  --closed: #f87171;
+  --hold: #fbbf24;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+  font-size: 28rpx;
+}
+.muted { color: var(--muted); }
+.card {
+  background: var(--card);
+  border-radius: 24rpx;
+  padding: 28rpx;
+  margin: 0 24rpx 24rpx;
+}
+.empty {
+  text-align: center;
+  padding: 120rpx 0;
+  color: var(--muted);
+}

@@ -1,0 +1,10 @@
+{
+  "name": "conditions",
+  "version": "1.0.0",
+  "private": true,
+  "description": "雪场雪况与缆车/雪道开放状态读写。由 server/conditions 编译生成 JS，勿直接修改 .js 文件。",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "4.0.2"
+  }
+}

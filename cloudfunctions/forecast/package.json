@@ -1,0 +1,8 @@
+{
+  "name": "forecast",
+  "version": "1.0.0",
+  "private": true,
+  "description": "调用和风天气返回雪场 7 天预报。由 server/forecast 编译生成 JS，勿直接修改 .js 文件。",
+  "main": "index.js",
+  "engines": { "node": ">=16" }
+}
