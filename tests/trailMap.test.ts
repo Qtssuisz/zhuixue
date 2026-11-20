@@ -126,7 +126,7 @@ describe('lift style', () => {
 
 describe('describeFeature', () => {
   it('describes pistes, unnamed pistes, areas and lifts', () => {
-    assert.deepEqual(describeFeature(trails, { kind: 'piste', id: 1 }), { title: '初级道', subtitle: '初级 · 约 220 米', color: '#16A34A' });
+    assert.deepEqual(describeFeature(trails, { kind: 'piste', id: 1 }), { title: '初级道', subtitle: '初级 · 约 220 米', color: '#16A34A', endpoints: true });
     assert.equal(describeFeature(trails, { kind: 'piste', id: 2 })?.title, '未命名雪道');
     assert.equal(describeFeature(trails, { kind: 'piste', id: 3 })?.subtitle, '中级 · 雪道面');
     assert.equal(describeFeature(trails, { kind: 'lift', id: 9 })?.subtitle, '吊椅 · 约 330 米');
@@ -277,5 +277,30 @@ describe('lift stations', () => {
     assert.ok(Math.abs(stations[0].radius - 3.5 * metersPerPixel(16, 40)) < 1e-9);
     assert.ok(liftStations(trails, 13)[0].radius > stations[0].radius);
     assert.deepEqual(liftStations({ ...trails, lifts: [] }, 15), []);
+  });
+});
+
+describe('focus mode', () => {
+  it('dims every other line when something is selected, keeping the highlight slot full colour', async () => {
+    const { highlightSlots } = await import('../miniprogram/utils/trailMap');
+    const focused = buildOverlays(trails, 'all', false, undefined, true);
+    const base = focused.polylines.slice(0, -1);
+    assert.ok(base.every((l) => l.color.endsWith('40')), base.map((l) => l.color).join(','));
+    assert.equal(highlightSlots(trails, { kind: 'piste', id: 1 }).line.color, '#16A34A');
+    assert.ok(buildOverlays(trails, 'all', true, undefined, true).polylines.slice(0, -1).every((l) => l.color.endsWith('59')));
+    assert.ok(buildOverlays(trails, 'all').polylines.slice(0, -1).every((l) => !l.color.endsWith('40')));
+  });
+  it('marks start and end of the selected piste or lift; areas have none', async () => {
+    const { selectionEndpoints } = await import('../miniprogram/utils/trailMap');
+    const piste = selectionEndpoints(trails, { kind: 'piste', id: 1 }, 16);
+    assert.deepEqual(piste.map((c) => [c.latitude, c.fillColor]), [[40.0, '#FFFFFFFF'], [40.002, '#16A34AFF']]);
+    const lift = selectionEndpoints(trails, { kind: 'lift', id: 9 }, 16);
+    assert.equal(lift[0].color, LIFT_COLOR);
+    assert.deepEqual(selectionEndpoints(trails, { kind: 'piste', id: 3 }, 16), []);
+    assert.deepEqual(selectionEndpoints(trails, null, 16), []);
+  });
+  it('fades lift stations in focus mode', async () => {
+    const { liftStations } = await import('../miniprogram/utils/trailMap');
+    assert.ok(liftStations(trails, 16, true).every((c) => c.color.endsWith('40')));
   });
 });

@@ -205,10 +205,11 @@ def main() -> None:
             print(f"  {path.relative_to(ROOT)}  {path.stat().st_size // 1024} KB")
         print(f"  落差 {relief} m")
         g = box["gcj"]
-        entries.append(
-            f'  {resort_id}: {{ src: "{CLOUD_PREFIX}{resort_id}.png", srcSatellite: "{CLOUD_PREFIX}{resort_id}-sat.png", '
-            f'south: {g["south"]:.6f}, west: {g["west"]:.6f}, north: {g["north"]:.6f}, east: {g["east"]:.6f} }},'
-        )
+        src = f"{CLOUD_PREFIX}{resort_id}.png"
+        src_sat = f"{CLOUD_PREFIX}{resort_id}-sat.png"
+        bounds_ts = f'south: {g["south"]:.6f}, west: {g["west"]:.6f}, north: {g["north"]:.6f}, east: {g["east"]:.6f}'
+        # 键名加引号：雪场 id 可能带连字符（yabuli-xinti）
+        entries.append(f"  '{resort_id}': {{ src: \"{src}\", srcSatellite: \"{src_sat}\", {bounds_ts} }},")
     stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
     INDEX.write_text(
         "// 自动生成，勿手改。生成：scripts/terrain/render.py（" + stamp + "）\n"

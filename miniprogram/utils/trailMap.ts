@@ -79,6 +79,11 @@ export function lineStyleFor(scale: number): LineStyle {
 /** 卫星图底色深，线条一律不透明，否则会被吃掉 */
 const withAlpha = (color: string, style: LineStyle, satellite: boolean) => (satellite || !style.alpha ? color : `${color}${style.alpha}`);
 
+/** 选中某条雪道 / 缆车时，其余线条淡到约 25%（卫星图上 35%，否则看不见） */
+const DIM_ALPHA = '40';
+const DIM_ALPHA_SATELLITE = '59';
+const dimmed = (color: string, satellite: boolean) => `${color}${satellite ? DIM_ALPHA_SATELLITE : DIM_ALPHA}`;
+
 export function groupOf(difficulty: string): TrailGroup {
   if (difficulty === 'novice' || difficulty === 'easy') return 'easy';
   if (difficulty === 'intermediate') return 'intermediate';
@@ -107,18 +112,21 @@ export interface TrailOverlays {
  * 生成底图覆盖物（不含选中态）。两个数组末尾各留一个「高亮槽」，选中时只需 setData 这一个下标，
  * 不必把几十 KB 的全部线条重新传给渲染层（真机点击卡顿的主因）。卫星底图较暗，所有线条描 1px 白边。
  */
-export function buildOverlays(trails: ResortTrails, filter: TrailFilter, satellite = false, line: LineStyle = lineStyleFor(16)): TrailOverlays {
+export function buildOverlays(
+  trails: ResortTrails, filter: TrailFilter, satellite = false, line: LineStyle = lineStyleFor(16), focus = false,
+): TrailOverlays {
   const visible = trails.pistes.filter((piste) => matchesFilter(piste, filter));
-  const outline = satellite ? 1 : 0;
+  const outline = satellite && !focus ? 1 : 0;
+  const tint = (color: string) => (focus ? dimmed(color, satellite) : withAlpha(color, line, satellite));
   const pisteLine = (piste: Piste): MapPolyline => {
     const style = GROUP_STYLE[groupOf(piste.difficulty)];
     return {
-      points: toPoints(piste.points), color: withAlpha(style.color, line, satellite), width: line.piste, dottedLine: style.dotted,
+      points: toPoints(piste.points), color: tint(style.color), width: line.piste, dottedLine: style.dotted,
       borderColor: '#FFFFFF', borderWidth: outline, level: 'abovelabels',
     };
   };
   const liftLine = (lift: Lift): MapPolyline => ({
-    points: toPoints(lift.points), color: withAlpha(LIFT_COLOR, line, satellite), width: line.lift, dottedLine: true,
+    points: toPoints(lift.points), color: tint(LIFT_COLOR), width: line.lift, dottedLine: true,
     borderColor: '#FFFFFF', borderWidth: outline, level: 'abovelabels',
   });
   const slots = highlightSlots(trails, null, line);
@@ -127,7 +135,10 @@ export function buildOverlays(trails: ResortTrails, filter: TrailFilter, satelli
     polygons: [
       ...visible.filter((piste) => piste.area).map((piste) => {
         const style = GROUP_STYLE[groupOf(piste.difficulty)];
-        return { points: toPoints(piste.points), strokeWidth: 1, strokeColor: style.color, fillColor: `${style.color}33`, zIndex: 1 };
+        return {
+          points: toPoints(piste.points), strokeWidth: 1, strokeColor: focus ? dimmed(style.color, satellite) : style.color,
+          fillColor: `${style.color}${focus ? '14' : '33'}`, zIndex: 1,
+        };
       }),
       slots.polygon,
     ],
@@ -224,6 +235,8 @@ export interface FeatureInfo {
   title: string;
   subtitle: string;
   color: string;
+  /** 地图上画了起止点（线状雪道和缆车） */
+  endpoints: boolean;
 }
 
 export function describeFeature(trails: ResortTrails, selection: Selection): FeatureInfo | null {
@@ -233,7 +246,7 @@ export function describeFeature(trails: ResortTrails, selection: Selection): Fea
     if (!piste) return null;
     const style = GROUP_STYLE[groupOf(piste.difficulty)];
     const length = piste.area ? '雪道面' : `约 ${Math.round(lineLengthM(piste.points) / 10) * 10} 米`;
-    return { title: piste.name || '未命名雪道', subtitle: `${style.label} · ${length}`, color: style.color };
+    return { title: piste.name || '未命名雪道', subtitle: `${style.label} · ${length}`, color: style.color, endpoints: !piste.area };
   }
   const lift = trails.lifts.find((l) => l.id === selection.id);
   if (!lift) return null;
@@ -241,6 +254,7 @@ export function describeFeature(trails: ResortTrails, selection: Selection): Fea
     title: lift.name || '未命名缆车',
     subtitle: `${LIFT_LABEL[lift.kind] ?? '缆车'} · 约 ${Math.round(lineLengthM(lift.points) / 10) * 10} 米`,
     color: LIFT_COLOR,
+    endpoints: true,
   };
 }
 
@@ -407,11 +421,32 @@ export function isComfortablyVisible(points: readonly MapPoint[], region: MapReg
 const STATION_RADIUS_PX = 3.5;
 
 /** 每条缆车两端画一个站点圆点（白底红边），像 Slopes 那样标出上下站 */
-export function liftStations(trails: ResortTrails, scale: number): MapCircle[] {
+export function liftStations(trails: ResortTrails, scale: number, focus = false): MapCircle[] {
   const anchor = trails.lifts[0]?.points[0];
   if (!anchor) return [];
   const radius = STATION_RADIUS_PX * metersPerPixel(Math.floor(scale), anchor[0]);
   return trails.lifts.flatMap((lift) => [lift.points[0], lift.points[lift.points.length - 1]]).map(([latitude, longitude]) => ({
-    latitude, longitude, radius, color: LIFT_COLOR, fillColor: '#FFFFFFFF', strokeWidth: 2,
+    latitude, longitude, radius, color: focus ? `${LIFT_COLOR}${DIM_ALPHA}` : LIFT_COLOR, fillColor: focus ? '#FFFFFF66' : '#FFFFFFFF', strokeWidth: 2,
   }));
+}
+
+/** 选中要素的起点 / 终点圆点：起点白底彩边，终点实心白边，比站点圆点大一号 */
+const ENDPOINT_RADIUS_PX = 6;
+
+/**
+ * 起止点：OSM 的雪道按下坡方向画（起点在上），缆车从下站画到上站；雪道面没有起止点。
+ */
+export function selectionEndpoints(trails: ResortTrails, selection: Selection, scale: number): MapCircle[] {
+  if (!selection) return [];
+  const feature = selection.kind === 'lift'
+    ? trails.lifts.find((l) => l.id === selection.id)
+    : trails.pistes.find((p) => p.id === selection.id && !p.area);
+  if (!feature || feature.points.length < 2) return [];
+  const color = selection.kind === 'lift' ? LIFT_COLOR : GROUP_STYLE[groupOf((feature as Piste).difficulty)].color;
+  const radius = ENDPOINT_RADIUS_PX * metersPerPixel(Math.floor(scale), feature.points[0][0]);
+  const [start, end] = [feature.points[0], feature.points[feature.points.length - 1]];
+  return [
+    { latitude: start[0], longitude: start[1], radius, color, fillColor: '#FFFFFFFF', strokeWidth: 3 },
+    { latitude: end[0], longitude: end[1], radius, color: '#FFFFFF', fillColor: `${color}FF`, strokeWidth: 3 },
+  ];
 }

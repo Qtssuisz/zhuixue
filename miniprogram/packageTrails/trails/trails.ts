@@ -2,7 +2,7 @@ import { RESORT_CATALOG } from '../../data/catalog';
 import { MapCircle, MapMarker, MapPoint, MapPolygon, MapPolyline } from '../../models/mapMarker';
 import { ResortTrails } from '../../models/trails';
 import {
-  boundsPoints, buildOverlays, labelSources, layoutLabels, isComfortablyVisible, sameSelection, slotOf, LABEL_MIN_SCALE, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, LETTER_SPACING_PX, lineStyleFor, liftStations, pickFeature, Selection, tapToleranceM,
+  boundsPoints, buildOverlays, labelSources, layoutLabels, isComfortablyVisible, sameSelection, LABEL_MIN_SCALE, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, LETTER_SPACING_PX, lineStyleFor, liftStations, selectionEndpoints, pickFeature, Selection, tapToleranceM,
   terrainBounds, TrailFilter,
 } from '../../utils/trailMap';
 import { loadSatellite, loadTerrain, saveSatellite, saveTerrain } from '../../services/mapLayer';
@@ -161,27 +161,27 @@ Page({
     if (!trails) return;
     const line = lineStyleFor(currentScale);
     lineBucket = line.bucket;
-    const overlays = buildOverlays(trails, this.data.filter, this.data.satellite, line);
+    const focus = selection !== null;
+    const overlays = buildOverlays(trails, this.data.filter, this.data.satellite, line, focus);
     const slots = highlightSlots(trails, selection, line);
     overlays.polylines[overlays.polylines.length - 1] = slots.line;
     overlays.polygons[overlays.polygons.length - 1] = slots.polygon;
     this.setData({
-      polylines: overlays.polylines, polygons: overlays.polygons, circles: liftStations(trails, currentScale), info: describeFeature(trails, selection),
+      polylines: overlays.polylines, polygons: overlays.polygons, circles: [...liftStations(trails, currentScale, focus), ...selectionEndpoints(trails, selection, currentScale)],
+      info: describeFeature(trails, selection),
       openNote: openNote(openMatch, selection),
     });
   },
 
-  /** 选中变化：只更新受影响的高亮槽（线或面）和信息卡；选中没变就什么都不做 */
+  /**
+   * 选中变化：其余线条要变淡（或恢复），只能整组重画一次；选中没变就什么都不做。
+   * 同一个要素之间切换时也会重画，但只在点击时发生，不影响拖动缩放。
+   */
   select(next: Selection) {
     const current = trails;
     if (!current || sameSelection(selection, next)) return;
-    const used = new Set([slotOf(current, selection), slotOf(current, next)]);
     selection = next;
-    const slots = highlightSlots(current, next, lineStyleFor(currentScale));
-    const patch: Record<string, unknown> = { info: describeFeature(current, next), openNote: openNote(openMatch, next) };
-    if (used.has('line')) patch[`polylines[${this.data.polylines.length - 1}]`] = slots.line;
-    if (used.has('polygon')) patch[`polygons[${this.data.polygons.length - 1}]`] = slots.polygon;
-    this.setData(patch);
+    this.render();
     this.revealSelection();
   },
 
