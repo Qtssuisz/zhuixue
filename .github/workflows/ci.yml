@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: 类型检查与测试
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 类型检查（小程序 + 三个云函数）与单元测试
+        run: npm run check
+
+      - name: 云函数编译产物与源码一致
+        run: |
+          npm run build:cloud
+          if ! git diff --exit-code -- cloudfunctions; then
+            echo "::error::cloudfunctions/ 下的 JS 与 server/ 源码不一致：请运行 npm run build:cloud 并提交编译结果"
+            exit 1
+          fi
