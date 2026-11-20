@@ -1,5 +1,6 @@
 import { ForecastSource, Region, Resort } from '../../models/types';
 import { SHOW_FACILITY_STATUS } from '../../config';
+import { REGIONS } from '../../data/catalog';
 import { resortRepository } from '../../services/resortRepository';
 import { visibleConditions } from '../../utils/conditions';
 import { FORECAST_SOURCE_LABEL, POWDER_LABEL } from '../../utils/labels';
@@ -8,7 +9,7 @@ import { countOpen, powderLevel, PowderLevel, sumSnowfall } from '../../utils/sn
 const FORECAST_WINDOW_DAYS = 5;
 const ALL_REGIONS = '全部';
 type RegionFilter = Region | typeof ALL_REGIONS;
-const REGION_FILTERS: RegionFilter[] = [ALL_REGIONS, '崇礼', '吉林', '黑龙江', '新疆'];
+const REGION_FILTERS: RegionFilter[] = [ALL_REGIONS, ...REGIONS];
 
 interface ResortCard {
   id: string;
@@ -32,7 +33,7 @@ function toCard(resort: Resort): ResortCard {
     id: resort.id,
     name: resort.name,
     region: resort.region,
-    subtitle: `${resort.province} · ${resort.region} · ${resort.summitElevationM}m`,
+    subtitle: `${resort.province} · ${resort.region}`,
     conditions: visibleConditions(resort),
     upcomingSnowCm: upcoming,
     liftsText: `${lifts.open}/${lifts.total}`,
