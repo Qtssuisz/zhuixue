@@ -19,12 +19,26 @@ function withSnow(resort: Resort, snow: number[]): Resort {
 }
 
 describe('snowCell', () => {
-  it('formats and colours each tier', () => {
+  it('formats amounts and maps each amount to its bin, boundaries inclusive', () => {
     assert.deepEqual([0, 0.3, 2.44, 12.6, 30].map(formatSnowCm), ['', '·', '2.4', '13', '30']);
-    assert.equal(snowCell(0).level, 'none');
-    assert.equal(snowCell(2).fg, '#0F2D5C');
-    assert.equal(snowCell(12).bg, '#1F5FD1');
-    assert.equal(snowCell(25).level, 'deep');
+    const bins = [0, 0.9, 1, 2.9, 3, 4.9, 5, 9.9, 10, 19.9, 20, 29.9, 30, 80].map((cm) => snowCell(cm).bin);
+    assert.deepEqual(bins, ['none', 'none', '1-3', '1-3', '3-5', '3-5', '5-10', '5-10', '10-20', '10-20', '20-30', '20-30', '30+', '30+']);
+  });
+
+  it('distinguishes the small amounts that are most common', () => {
+    const colours = new Set([1.3, 4.2, 6.7].map((cm) => snowCell(cm).bg));
+    assert.equal(colours.size, 3);
+  });
+
+  it('gets darker as snowfall grows (single-hue sequential ramp)', async () => {
+    const { SNOW_BINS } = await import('../miniprogram/utils/snowCells');
+    const luminance = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const values = SNOW_BINS.map((bin) => luminance(bin.bg));
+    for (let i = 1; i < values.length; i += 1) assert.ok(values[i] < values[i - 1], `${SNOW_BINS[i].id} not darker`);
   });
 });
 
@@ -181,7 +195,8 @@ describe('regionSections', () => {
     const { heroCells } = await import('../miniprogram/utils/home');
     const cells = heroCells(rows[0], ['今', '六', '日', '一', '二', '三', '四']);
     assert.equal(cells.length, 7);
-    assert.deepEqual(cells[4], { bg: '#FFFFFF', fg: '#1F5FD1', text: '6.7', day: '二' });
+    assert.deepEqual(cells[4], { bg: 'rgba(255, 255, 255, 0.8)', fg: '#0F2D5C', text: '6.7', day: '二' });
+    assert.equal(cells[5].bg, 'rgba(255, 255, 255, 0.5)');
     assert.equal(cells[0].bg, 'rgba(255, 255, 255, 0.18)');
   });
 });

@@ -1,25 +1,23 @@
 import { MapMarker, MapPoint } from '../models/mapMarker';
 import { Region, Resort } from '../models/types';
-import { PowderLevel, powderLevel, sumSnowfall } from './snow';
-import { formatSnowCm, SNOW_TIER_STYLE } from './snowCells';
+import { sumSnowfall } from './snow';
+import { formatSnowCm, SNOW_BINS, SnowBin, snowBin } from './snowCells';
 
 export const MAP_FORECAST_DAYS = 5;
 const MARKER_SIZE_PX = 20;
 
 export interface SnowLegendItem {
-  level: PowderLevel | 'unavailable';
+  id: SnowBin['id'];
   label: string;
   color: string;
 }
 
-export const SNOW_LEGEND: SnowLegendItem[] = (['deep', 'good', 'light', 'none'] as PowderLevel[]).map((level) => ({
-  level,
-  label: SNOW_TIER_STYLE[level].label,
-  color: SNOW_TIER_STYLE[level].dot,
-}));
+/** 图例从深到浅，与雪量格同一色阶 */
+export const SNOW_LEGEND: SnowLegendItem[] = [...SNOW_BINS].reverse().map((bin) => ({ id: bin.id, label: bin.label, color: bin.dot }));
 
-export function markerIconPath(level: PowderLevel): string {
-  return `/assets/marker-${level}.png`;
+/** 圆点图标按色阶档位编号：/assets/marker-0.png（无雪）… marker-6.png（30cm+） */
+export function markerIconPath(binId: SnowBin['id']): string {
+  return `/assets/marker-${SNOW_BINS.findIndex((bin) => bin.id === binId)}.png`;
 }
 
 const LABEL_FONT_PX = 12;
@@ -43,23 +41,22 @@ export function estimateLabelWidth(text: string): number {
 export function buildResortMarker(resort: Resort, id: number, selected = false): MapMarker {
   const available = resort.forecastSource !== 'unavailable';
   const snowCm = available ? sumSnowfall(resort.forecast, MAP_FORECAST_DAYS) : 0;
-  const level: PowderLevel = available ? powderLevel(snowCm) : 'none';
+  const bin = available ? snowBin(snowCm) : SNOW_BINS[0];
   const amount = available ? `${snowCm >= 1 ? formatSnowCm(snowCm) : snowCm.toFixed(1)}cm` : '—';
   const content = `${resort.shortName} ${amount}`;
-  const tier = SNOW_TIER_STYLE[level];
   const style = selected
     ? SELECTED_STYLE
-    : { bg: '#FFFFFF', fg: level === 'none' ? '#56657C' : '#1F5FD1', border: tier.dot };
+    : { bg: '#FFFFFF', fg: bin.id === 'none' ? '#56657C' : '#1F5FD1', border: bin.dot };
   const marker: MapMarker = {
     id,
     latitude: resort.latitude,
     longitude: resort.longitude,
-    iconPath: markerIconPath(level),
+    iconPath: markerIconPath(bin.id),
     width: MARKER_SIZE_PX,
     height: MARKER_SIZE_PX,
     joinCluster: true,
   };
-  if (!selected && level === 'none') return marker;
+  if (!selected && bin.id === 'none') return marker;
   return {
     ...marker,
     label: {
