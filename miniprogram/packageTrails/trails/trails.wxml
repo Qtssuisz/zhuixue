@@ -12,6 +12,7 @@
     bindmarkertap="onLabelTap"
     enable-overlooking="{{false}}"
     enable-rotate
+    rotate="{{mapRotate}}"
     enable-satellite="{{satellite}}"
     show-compass
     bindtap="onMapTap"

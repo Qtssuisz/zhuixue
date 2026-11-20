@@ -48,7 +48,7 @@ function pointAt(path: Path, s: number): [number, number] {
 export interface PlacedGlyph {
   latitude: number;
   longitude: number;
-  /** 顺时针旋转角度（度），0 = 水平向右书写 */
+  /** marker 的 rotate（度，顺时针，相对地图）：加上地图旋转后在屏幕上是正的 */
   rotate: number;
   /** 局部平面坐标，用于避让 */
   x: number;
@@ -56,6 +56,8 @@ export interface PlacedGlyph {
 }
 
 export interface PathLabelOptions {
+  /** 地图当前旋转角（度，顺时针）：字要相对屏幕摆正，阅读方向也按屏幕判断 */
+  mapRotateDeg?: number;
   /** 名字两端各留出的线长比例：太贴端点不好看 */
   endMarginRatio?: number;
   /** 相邻两字的最大转角（度）：拐得太急就不标，免得字挤成一团 */
@@ -65,7 +67,8 @@ export interface PathLabelOptions {
 /**
  * 把一串字（advances 为每个字的宽度，px）居中排在折线上。
  * 返回每个字的位置和角度；线太短或拐得太急时返回 null。
- * 文字总是从屏幕左往右读：如果线在名字所在那段是往左走的，就反过来排。
+ * 文字总是从屏幕左往右读：如果线在名字所在那段（按地图当前旋转后的屏幕方向）是往左走的，就反过来排；
+ * 角度先按屏幕算（保证字是正的），再减去地图旋转：marker 的 rotate 是相对地图的，会跟着地图一起转（模拟器实测）。
  */
 export function placeAlongPath(
   points: readonly LatLngTuple[],
@@ -76,6 +79,11 @@ export function placeAlongPath(
 ): PlacedGlyph[] | null {
   const endMargin = options.endMarginRatio ?? 0.08;
   const maxTurn = options.maxTurnDeg ?? 40;
+  const rad = ((options.mapRotateDeg ?? 0) * Math.PI) / 180;
+  const cosR = Math.cos(rad);
+  const sinR = Math.sin(rad);
+  // 地理平面（x 东、y 北）→ 屏幕方向（地图顺时针转了 R 度后，x 向右、y 向上）
+  const toScreen = (dx: number, dy: number): [number, number] => [dx * cosR + dy * sinR, -dx * sinR + dy * cosR];
   if (points.length < 2 || advances.length === 0) return null;
   let path = buildPath(points.map((p) => frame.toXY(p)));
   const total = advances.reduce((a, b) => a + b, 0) * metersPerPx;
@@ -83,7 +91,7 @@ export function placeAlongPath(
   const start = (path.length - total) / 2;
   const head = pointAt(path, start);
   const tail = pointAt(path, start + total);
-  if (tail[0] < head[0]) path = buildPath([...path.xy].reverse());
+  if (toScreen(tail[0] - head[0], tail[1] - head[1])[0] < 0) path = buildPath([...path.xy].reverse());
 
   const glyphs: PlacedGlyph[] = [];
   let offset = start;
@@ -94,7 +102,8 @@ export function placeAlongPath(
     // 切线取这个字前后各半个字宽的弦，拐弯处更平滑
     const [x0, y0] = pointAt(path, center - w * 0.6);
     const [x1, y1] = pointAt(path, center + w * 0.6);
-    const angle = (Math.atan2(-(y1 - y0), x1 - x0) * 180) / Math.PI;
+    const [sx, sy] = toScreen(x1 - x0, y1 - y0);
+    const angle = (Math.atan2(-sy, sx) * 180) / Math.PI;
     if (prevAngle !== null) {
       let turn = Math.abs(angle - prevAngle);
       if (turn > 180) turn = 360 - turn;
@@ -103,7 +112,8 @@ export function placeAlongPath(
     prevAngle = angle;
     const [x, y] = pointAt(path, center);
     const [latitude, longitude] = frame.toLatLng(x, y);
-    glyphs.push({ latitude, longitude, rotate: Math.round(angle * 10) / 10 || 0, x, y });
+    const markerRotate = (((angle - (options.mapRotateDeg ?? 0)) % 360) + 540) % 360 - 180;
+    glyphs.push({ latitude, longitude, rotate: Math.round(markerRotate * 10) / 10 || 0, x, y });
     offset += w;
   }
   return glyphs;

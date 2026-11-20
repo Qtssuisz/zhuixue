@@ -32,6 +32,9 @@ let labelScale = 0;
 const RELAYOUT_SCALE_STEP = 0.25;
 /** 当前线条样式档位（随缩放变细变淡） */
 let lineBucket = 0;
+/** 地图当前旋转角（度，顺时针）；转动超过这个角度就重排名字 */
+let currentRotate = 0;
+const RELAYOUT_ROTATE_DEG = 8;
 /** 地形贴图加载令牌：快速切换开关 / 底图时只认最后一次 */
 let terrainToken = 0;
 const TERRAIN_OVERLAY_ID = 1;
@@ -61,6 +64,8 @@ Page({
     center: { latitude: 40, longitude: 115 } as MapPoint,
     errorText: '',
     satellite: false,
+    /** 地图初始朝向（正北朝上）；用户手势旋转后不再通过它改 */
+    mapRotate: 0,
     /** 本雪场有地形贴图 */
     terrainAvailable: false,
     terrain: true,
@@ -80,6 +85,7 @@ Page({
     this.setData({ satellite: loadSatellite() });
     selection = null;
     currentScale = DEFAULT_SCALE;
+    currentRotate = 0;
     wx.setNavigationBarTitle({ title: `${resort.shortName} · 雪道图` });
     const points = boundsPoints(found);
     this.setData({ legend: legendFor(found), center: points[0] });
@@ -174,8 +180,19 @@ Page({
     if (event.type === 'end') this.refreshScale();
   },
 
+  /** 读当前缩放与旋转：缩放决定线宽和字距，旋转决定字的朝向与阅读方向 */
   refreshScale() {
-    wx.createMapContext('trailmap', this).getScale({
+    const map = wx.createMapContext('trailmap', this);
+    map.getRotate({
+      success: (res) => {
+        const rotate = ((res.rotate % 360) + 360) % 360;
+        let delta = Math.abs(rotate - currentRotate);
+        if (delta > 180) delta = 360 - delta;
+        currentRotate = rotate;
+        if (delta >= RELAYOUT_ROTATE_DEG && currentScale >= LABEL_MIN_SCALE) this.renderLabels();
+      },
+    });
+    map.getScale({
       success: (res) => {
         const wasShown = currentScale >= LABEL_MIN_SCALE;
         currentScale = res.scale;
@@ -218,7 +235,7 @@ Page({
       const advance = (text: string, color: string) => images.get(`${color}|${text}`)?.textWidth ?? 1e6;
       const markers: MapMarker[] = [];
       const targets: Selection[] = [];
-      for (const label of layoutLabels(sources, scale, advance)) {
+      for (const label of layoutLabels(sources, scale, advance, currentRotate)) {
         for (const glyph of label.glyphs) {
           const image = images.get(`${glyph.color}|${glyph.text}`);
           if (!image) continue;

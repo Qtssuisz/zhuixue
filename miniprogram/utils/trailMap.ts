@@ -31,7 +31,7 @@ const LIFT_LABEL: Record<string, string> = {
 /** 点击时认为「点中」的最小距离（米）；实际容差随缩放按手指大小放大，见 tapToleranceM */
 export const TAP_TOLERANCE_M = 40;
 /** 手指点击的有效半径（屏幕 px） */
-const FINGER_RADIUS_PX = 24;
+const FINGER_RADIUS_PX = 32;
 
 /** Web Mercator 下某缩放级别每个屏幕 px 对应的地面米数 */
 export function metersPerPixel(scale: number, latitude: number): number {
@@ -330,6 +330,7 @@ export function layoutLabels(
   sources: readonly LabelSource[],
   scale: number,
   advance: (text: string, color: string) => number,
+  mapRotateDeg = 0,
   glyphHeightPx = 14,
 ): LaidOutLabel[] {
   if (sources.length === 0) return [];
@@ -340,7 +341,7 @@ export function layoutLabels(
   for (const source of sources) {
     if (source.path) {
       const chars = Array.from(source.text);
-      const placed = placeAlongPath(source.path, chars.map((c) => advance(c, source.color) + LETTER_SPACING_PX), mpp, frame);
+      const placed = placeAlongPath(source.path, chars.map((c) => advance(c, source.color) + LETTER_SPACING_PX), mpp, frame, { mapRotateDeg });
       if (!placed || !occupancy.tryClaim(placed)) continue;
       out.push({
         target: source.target,
@@ -351,6 +352,7 @@ export function layoutLabels(
       const halfW = (advance(source.text, source.color) * mpp) / 2;
       if (!occupancy.tryClaim([{ x: x - halfW, y }, { x, y }, { x: x + halfW, y }])) continue;
       out.push({ target: source.target, glyphs: [{ text: source.text, color: source.color, latitude: source.center[0], longitude: source.center[1], rotate: 0 }] });
+      // 雪道面的名字始终水平（相对屏幕），旋转地图也不用变
     }
   }
   return out;
