@@ -243,6 +243,9 @@ describe('zoom-dependent line style', () => {
     const { lineStyleFor } = await import('../miniprogram/utils/trailMap');
     const near = lineStyleFor(16.4); const mid = lineStyleFor(14.2); const far = lineStyleFor(11);
     assert.equal(near.bucket, 16); assert.equal(far.bucket, 13);
+    const close = lineStyleFor(19.5);
+    assert.equal(close.bucket, 18);
+    assert.ok(close.piste > lineStyleFor(17).piste && lineStyleFor(17).piste > near.piste); // 放大继续变粗
     assert.ok(far.piste < mid.piste && mid.piste < near.piste);
     assert.equal(near.alpha, '');
     assert.equal(buildOverlays(trails, 'all', false, far).polylines[1].color, '#16A34ABF');

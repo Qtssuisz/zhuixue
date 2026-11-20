@@ -42,9 +42,9 @@ export function metersPerPixel(scale: number, latitude: number): number {
 export function tapToleranceM(scale: number, latitude: number): number {
   return Math.max(TAP_TOLERANCE_M, metersPerPixel(scale, latitude) * FINGER_RADIUS_PX);
 }
-/** 随缩放变化的线条样式：拉远时更细、更淡，放大到雪道级别才用粗线 */
+/** 随缩放变化的线条样式：拉远时更细、更淡，越放大越粗（像 Slopes，放大后雪道是一条宽带） */
 export interface LineStyle {
-  /** 缩放档位（13–16），档位变了才需要重画 */
+  /** 缩放档位（13–18），档位变了才需要重画 */
   bucket: number;
   piste: number;
   lift: number;
@@ -58,10 +58,12 @@ const LINE_STYLES: Record<number, Omit<LineStyle, 'bucket'>> = {
   14: { piste: 2.5, lift: 1.5, selected: 5, alpha: 'D9' },
   15: { piste: 3, lift: 1.5, selected: 6, alpha: 'F2' },
   16: { piste: 4, lift: 2, selected: 8, alpha: '' },
+  17: { piste: 6, lift: 2.5, selected: 10, alpha: '' },
+  18: { piste: 8, lift: 3, selected: 12, alpha: '' },
 };
 
 export function lineStyleFor(scale: number): LineStyle {
-  const bucket = Math.max(13, Math.min(16, Math.floor(scale)));
+  const bucket = Math.max(13, Math.min(18, Math.floor(scale)));
   return { bucket, ...LINE_STYLES[bucket] };
 }
 
