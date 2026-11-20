@@ -2,11 +2,25 @@
 
 <view class="page-header">
   <text class="page-title">全部雪场</text>
-  <text class="page-sub">{{totalCount}} 家 · 柱高为当天降雪 · 右侧数字为未来 {{windowDays}} 天累计 cm</text>
+  <text class="page-sub">{{totalCount}} 家 · 柱高为当天降雪 · 名字下方为未来 {{windowDays}} 天累计 cm</text>
+</view>
+
+<view class="search">
+  <text class="search-icon">⌕</text>
+  <input
+    class="search-input"
+    value="{{query}}"
+    placeholder="搜索雪场、省份或拼音（如 bdh）"
+    placeholder-class="search-placeholder"
+    confirm-type="search"
+    bindinput="onSearchInput"
+  />
+  <text wx:if="{{query}}" class="search-clear" bindtap="onSearchClear">×</text>
 </view>
 
 <view wx:if="{{loading}}" class="empty">加载中…</view>
 <view wx:elif="{{errorText}}" class="empty">{{errorText}}</view>
+<view wx:elif="{{query && matchCount === 0}}" class="empty">没有找到「{{query}}」相关的雪场</view>
 <block wx:else>
   <block wx:for="{{groups}}" wx:for-item="group" wx:key="region">
     <template is="regionGroup" data="{{group, days, showFollow: true}}" />

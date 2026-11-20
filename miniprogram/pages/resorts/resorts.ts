@@ -1,12 +1,19 @@
-import { REGIONS } from '../../data/catalog';
+import { REGIONS, RESORT_CATALOG } from '../../data/catalog';
 import { followStore } from '../../services/followStore';
 import { resortRepository } from '../../services/resortRepository';
 import { toastFollowResult } from '../../utils/followUi';
-import { dayLabels, HOME_WINDOW_DAYS, RegionGroup, regionGroups, markFollowed, toHomeRow, withBars } from '../../utils/home';
+import { dayLabels, HOME_WINDOW_DAYS, HomeRow, RegionGroup, regionGroups, markFollowed, toHomeRow, withBars } from '../../utils/home';
+import { searchResortIds } from '../../utils/resortSearch';
 import { chinaToday } from '../../utils/snow';
+
+/** 全部雪场行（未过滤）；搜索只在前端过滤，不重新请求 */
+let allRows: HomeRow[] = [];
 
 Page({
   data: {
+    query: '',
+    /** 搜索结果条数；未搜索时为全部 */
+    matchCount: 0,
     groups: [] as RegionGroup[],
     days: [] as string[],
     totalCount: 0,
@@ -27,13 +34,29 @@ Page({
     this.setData({ errorText: '' });
     try {
       const [resorts, followIds] = await Promise.all([resortRepository.listResorts(fresh), followStore.load()]);
-      const rows = markFollowed(withBars(resorts.map((r) => toHomeRow(r))), followIds);
-      this.setData({ groups: regionGroups(rows, REGIONS, null), days: dayLabels(resorts, chinaToday()), totalCount: rows.length });
+      // 柱高按全部雪场共用一把尺子，搜索过滤后也不变
+      allRows = markFollowed(withBars(resorts.map((r) => toHomeRow(r))), followIds);
+      this.setData({ days: dayLabels(resorts, chinaToday()), totalCount: allRows.length });
+      this.applyQuery(this.data.query);
     } catch (error) {
       this.setData({ errorText: `加载失败：${error instanceof Error ? error.message : String(error)}` });
     } finally {
       this.setData({ loading: false });
     }
+  },
+
+  applyQuery(query: string) {
+    const matched = searchResortIds(RESORT_CATALOG, query);
+    const rows = allRows.filter((row) => matched.has(row.id));
+    this.setData({ query, matchCount: rows.length, groups: regionGroups(rows, REGIONS, null) });
+  },
+
+  onSearchInput(event: WechatMiniprogram.Input) {
+    this.applyQuery(event.detail.value);
+  },
+
+  onSearchClear() {
+    this.applyQuery('');
   },
 
   onResortTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { id: string }>) {
@@ -47,6 +70,7 @@ Page({
       toastFollowResult(error instanceof Error ? error : new Error(String(error)));
     }
     const ids = followStore.current();
+    allRows = markFollowed(allRows, ids);
     this.setData({ groups: this.data.groups.map((group) => ({ ...group, rows: markFollowed(group.rows, ids) })) });
   },
 

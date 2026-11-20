@@ -8,7 +8,8 @@
       "region": "崇礼",
       "province": "河北",
       "lat": 40.9625,
-      "lng": 115.39
+      "lng": 115.39,
+      "pinyin": "wan long"
     },
     {
       "id": "genting",
@@ -17,7 +18,8 @@
       "region": "崇礼",
       "province": "河北",
       "lat": 40.9479,
-      "lng": 115.4191
+      "lng": 115.4191,
+      "pinyin": "yun ding"
     },
     {
       "id": "thaiwoo",
@@ -26,7 +28,8 @@
       "region": "崇礼",
       "province": "河北",
       "lat": 40.8833,
-      "lng": 115.4361
+      "lng": 115.4361,
+      "pinyin": "tai wu"
     },
     {
       "id": "fulong",
@@ -35,7 +38,8 @@
       "region": "崇礼",
       "province": "河北",
       "lat": 40.9691,
-      "lng": 115.3041
+      "lng": 115.3041,
+      "pinyin": "fu long"
     },
     {
       "id": "yinhe",
@@ -44,7 +48,8 @@
       "region": "崇礼",
       "province": "河北",
       "lat": 40.9987,
-      "lng": 115.3055
+      "lng": 115.3055,
+      "pinyin": "cui yun shan yin he"
     },
     {
       "id": "duolemeidi",
@@ -53,7 +58,8 @@
       "region": "崇礼",
       "province": "河北",
       "lat": 40.8337,
-      "lng": 115.3725
+      "lng": 115.3725,
+      "pinyin": "duo le mei di"
     },
     {
       "id": "changchengling",
@@ -62,7 +68,8 @@
       "region": "崇礼",
       "province": "河北",
       "lat": 41.0057,
-      "lng": 115.4534
+      "lng": 115.4534,
+      "pinyin": "chang cheng ling"
     },
     {
       "id": "nanshan",
@@ -71,7 +78,8 @@
       "region": "京津冀",
       "province": "北京",
       "lat": 40.33,
-      "lng": 116.8565
+      "lng": 116.8565,
+      "pinyin": "nan shan"
     },
     {
       "id": "jundushan",
@@ -80,7 +88,8 @@
       "region": "京津冀",
       "province": "北京",
       "lat": 40.238,
-      "lng": 116.3256
+      "lng": 116.3256,
+      "pinyin": "jun du shan"
     },
     {
       "id": "shijinglong",
@@ -89,7 +98,8 @@
       "region": "京津冀",
       "province": "北京",
       "lat": 40.5265,
-      "lng": 115.9625
+      "lng": 115.9625,
+      "pinyin": "shi jing long"
     },
     {
       "id": "yuyang",
@@ -98,7 +108,8 @@
       "region": "京津冀",
       "province": "北京",
       "lat": 40.0783,
-      "lng": 117.1409
+      "lng": 117.1409,
+      "pinyin": "yu yang"
     },
     {
       "id": "huaibei",
@@ -107,7 +118,8 @@
       "region": "京津冀",
       "province": "北京",
       "lat": 40.4465,
-      "lng": 116.6511
+      "lng": 116.6511,
+      "pinyin": "huai bei"
     },
     {
       "id": "jinshanling",
@@ -116,7 +128,8 @@
       "region": "京津冀",
       "province": "河北",
       "lat": 40.7878,
-      "lng": 117.4941
+      "lng": 117.4941,
+      "pinyin": "jin shan ling"
     },
     {
       "id": "beidahu",
@@ -125,7 +138,8 @@
       "region": "吉林",
       "province": "吉林",
       "lat": 43.4126,
-      "lng": 126.6179
+      "lng": 126.6179,
+      "pinyin": "bei da hu"
     },
     {
       "id": "songhuahu",
@@ -134,7 +148,8 @@
       "region": "吉林",
       "province": "吉林",
       "lat": 43.6735,
-      "lng": 126.6139
+      "lng": 126.6139,
+      "pinyin": "song hua hu"
     },
     {
       "id": "wanfeng",
@@ -143,7 +158,8 @@
       "region": "吉林",
       "province": "吉林",
       "lat": 41.6481,
-      "lng": 125.9539
+      "lng": 125.9539,
+      "pinyin": "wan feng tong hua"
     },
     {
       "id": "changbaishan",
@@ -152,7 +168,8 @@
       "region": "吉林",
       "province": "吉林",
       "lat": 41.9608,
-      "lng": 127.5158
+      "lng": 127.5158,
+      "pinyin": "chang bai shan"
     },
     {
       "id": "lianhuashan",
@@ -161,7 +178,8 @@
       "region": "吉林",
       "province": "吉林",
       "lat": 43.8586,
-      "lng": 125.7313
+      "lng": 125.7313,
+      "pinyin": "lian hua shan"
     },
     {
       "id": "tiandingshan",
@@ -170,7 +188,8 @@
       "region": "吉林",
       "province": "吉林",
       "lat": 43.8798,
-      "lng": 125.5971
+      "lng": 125.5971,
+      "pinyin": "tian ding shan"
     },
     {
       "id": "yabuli",
@@ -179,7 +198,8 @@
       "region": "黑龙江",
       "province": "黑龙江",
       "lat": 44.7741,
-      "lng": 128.436
+      "lng": 128.436,
+      "pinyin": "ya bu li yang guang"
     },
     {
       "id": "yabuli-xinti",
@@ -188,7 +208,8 @@
       "region": "黑龙江",
       "province": "黑龙江",
       "lat": 44.7642,
-      "lng": 128.4505
+      "lng": 128.4505,
+      "pinyin": "ya bu li xin ti wei"
     },
     {
       "id": "maoershan",
@@ -197,7 +218,8 @@
       "region": "黑龙江",
       "province": "黑龙江",
       "lat": 45.2507,
-      "lng": 127.4444
+      "lng": 127.4444,
+      "pinyin": "mao er shan"
     },
     {
       "id": "koktokay",
@@ -206,7 +228,8 @@
       "region": "新疆",
       "province": "新疆",
       "lat": 47.1777,
-      "lng": 90.0486
+      "lng": 90.0486,
+      "pinyin": "ke ke tuo hai"
     },
     {
       "id": "jiangjunshan",
@@ -215,7 +238,8 @@
       "region": "新疆",
       "province": "新疆",
       "lat": 47.8242,
-      "lng": 88.1553
+      "lng": 88.1553,
+      "pinyin": "jiang jun shan"
     },
     {
       "id": "hemu",
@@ -224,7 +248,8 @@
       "region": "新疆",
       "province": "新疆",
       "lat": 48.6068,
-      "lng": 87.549
+      "lng": 87.549,
+      "pinyin": "he mu"
     },
     {
       "id": "silkroad",
@@ -233,7 +258,8 @@
       "region": "新疆",
       "province": "新疆",
       "lat": 43.4313,
-      "lng": 87.416
+      "lng": 87.416,
+      "pinyin": "si chou zhi lu"
     },
     {
       "id": "meilingu",
@@ -242,7 +268,8 @@
       "region": "内蒙古",
       "province": "内蒙古",
       "lat": 41.6741,
-      "lng": 118.2489
+      "lng": 118.2489,
+      "pinyin": "mei lin gu"
     },
     {
       "id": "daqingshan",
@@ -251,7 +278,8 @@
       "region": "内蒙古",
       "province": "内蒙古",
       "lat": 40.9495,
-      "lng": 111.8174
+      "lng": 111.8174,
+      "pinyin": "da qing shan"
     },
     {
       "id": "aershan",
@@ -260,7 +288,8 @@
       "region": "内蒙古",
       "province": "内蒙古",
       "lat": 47.1682,
-      "lng": 119.9281
+      "lng": 119.9281,
+      "pinyin": "a er shan"
     },
     {
       "id": "aoshan",
@@ -269,7 +298,8 @@
       "region": "西北",
       "province": "陕西",
       "lat": 34.0183,
-      "lng": 107.4002
+      "lng": 107.4002,
+      "pinyin": "ao shan"
     },
     {
       "id": "songmingyan",
@@ -278,7 +308,8 @@
       "region": "西北",
       "province": "甘肃",
       "lat": 35.2619,
-      "lng": 103.403
+      "lng": 103.403,
+      "pinyin": "song ming yan"
     },
     {
       "id": "xiling",
@@ -287,7 +318,8 @@
       "region": "西南",
       "province": "四川",
       "lat": 30.7003,
-      "lng": 103.1868
+      "lng": 103.1868,
+      "pinyin": "xi ling xue shan"
     },
     {
       "id": "jiudingshan",
@@ -296,7 +328,8 @@
       "region": "西南",
       "province": "四川",
       "lat": 31.5209,
-      "lng": 103.7375
+      "lng": 103.7375,
+      "pinyin": "jiu ding shan"
     },
     {
       "id": "shennongjia",
@@ -305,7 +338,8 @@
       "region": "华中",
       "province": "湖北",
       "lat": 31.5524,
-      "lng": 110.3818
+      "lng": 110.3818,
+      "pinyin": "shen nong jia"
     },
     {
       "id": "anji",
@@ -314,7 +348,8 @@
       "region": "华东",
       "province": "浙江",
       "lat": 30.473,
-      "lng": 119.5925
+      "lng": 119.5925,
+      "pinyin": "jiang nan tian chi"
     }
   ]
 }

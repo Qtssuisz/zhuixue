@@ -3,10 +3,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const { source, resorts } = JSON.parse(readFileSync('catalog/resorts.json', 'utf8'));
+for (const r of resorts) if (!/^[a-z]+( [a-z]+)*$/.test(r.pinyin ?? '')) throw new Error(`${r.id}: pinyin missing or malformed`);
 const regions = [...new Set(resorts.map((r) => r.region))];
 const header = `// 自动生成，勿手改。来源：catalog/resorts.json，生成：node scripts/gen-catalog.mjs\n// ${source}\n`;
 const rows = resorts
-  .map((r) => `  { id: '${r.id}', name: '${r.name}', shortName: '${r.shortName}', region: '${r.region}', province: '${r.province}', lat: ${r.lat}, lng: ${r.lng} },`)
+  .map((r) => `  { id: '${r.id}', name: '${r.name}', shortName: '${r.shortName}', region: '${r.region}', province: '${r.province}', pinyin: '${r.pinyin}', lat: ${r.lat}, lng: ${r.lng} },`)
   .join('\n');
 
 const client = `${header}
@@ -22,6 +23,8 @@ export interface CatalogResort {
   shortName: string;
   region: Region;
   province: string;
+  /** 简称的拼音，按音节空格分隔（搜索用，支持全拼和首字母） */
+  pinyin: string;
   lat: number;
   lng: number;
 }
