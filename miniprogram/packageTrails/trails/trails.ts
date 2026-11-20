@@ -2,7 +2,7 @@ import { RESORT_CATALOG } from '../../data/catalog';
 import { MapMarker, MapPoint, MapPolygon, MapPolyline } from '../../models/mapMarker';
 import { ResortTrails } from '../../models/trails';
 import {
-  boundsPoints, buildOverlays, labelPlacements, isComfortablyVisible, sameSelection, slotOf, LABEL_MIN_SCALE, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, pickFeature, Selection, tapToleranceM,
+  boundsPoints, buildOverlays, labelSources, layoutLabels, isComfortablyVisible, sameSelection, slotOf, LABEL_MIN_SCALE, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, pickFeature, Selection, tapToleranceM,
   terrainBounds, TrailFilter,
 } from '../../utils/trailMap';
 import { loadSatellite, loadTerrain, saveSatellite, saveTerrain } from '../../services/mapLayer';
@@ -27,6 +27,9 @@ let resortId = '';
 let labelTargets: Selection[] = [];
 /** 标签生成是异步的：每次重建换一个令牌，过期结果直接丢弃 */
 let labelToken = 0;
+/** 上次排版时的缩放；缩放变化够大才重排（字距按米算，随缩放变） */
+let labelScale = 0;
+const RELAYOUT_SCALE_STEP = 0.25;
 /** 地形贴图加载令牌：快速切换开关 / 底图时只认最后一次 */
 let terrainToken = 0;
 const TERRAIN_OVERLAY_ID = 1;
@@ -170,39 +173,61 @@ Page({
       success: (res) => {
         const wasShown = currentScale >= LABEL_MIN_SCALE;
         currentScale = res.scale;
-        if ((currentScale >= LABEL_MIN_SCALE) !== wasShown) this.renderLabels();
+        const shown = currentScale >= LABEL_MIN_SCALE;
+        if (shown !== wasShown || (shown && Math.abs(currentScale - labelScale) >= RELAYOUT_SCALE_STEP)) this.renderLabels();
       },
     });
   },
 
-  /** 放大后显示名称（沿线方向、白色描边的文字图片）；缩小时清空，避免满屏文字 */
+  /**
+   * 放大后显示名称：线状要素逐字沿线排（跟着拐弯），雪道面水平居中；缩小时清空。
+   * 字图异步生成并缓存，排版本身是同步纯计算。
+   */
   renderLabels() {
     labelToken += 1;
     const token = labelToken;
-    if (!trails || currentScale < LABEL_MIN_SCALE) {
+    const current = trails;
+    if (!current || currentScale < LABEL_MIN_SCALE) {
       labelTargets = [];
+      labelScale = 0;
       if (this.data.markers.length > 0) this.setData({ markers: [] });
       return;
     }
-    const placements = labelPlacements(trails, this.data.filter);
-    Promise.all(placements.map((p) => labelImage(p.text, p.color).catch(() => null))).then((images) => {
+    const scale = currentScale;
+    const sources = labelSources(current, this.data.filter);
+    const pieces = new Map<string, { text: string; color: string }>();
+    for (const source of sources) {
+      const texts = source.path ? Array.from(source.text) : [source.text];
+      texts.forEach((text) => pieces.set(`${source.color}|${text}`, { text, color: source.color }));
+    }
+    const keys = [...pieces.keys()];
+    Promise.all(keys.map((key) => {
+      const piece = pieces.get(key);
+      return piece ? labelImage(piece.text, piece.color).catch(() => null) : Promise.resolve(null);
+    })).then((list) => {
       if (token !== labelToken) return;
+      const images = new Map(keys.map((key, i) => [key, list[i]]));
+      // 量不到（生成失败）的字给一个很大的宽度，让这个名字放不下而被跳过
+      const advance = (text: string, color: string) => images.get(`${color}|${text}`)?.textWidth ?? 1e6;
       const markers: MapMarker[] = [];
       const targets: Selection[] = [];
-      placements.forEach((p, i) => {
-        const image = images[i];
-        if (!image) return;
-        markers.push({
-          id: markers.length, latitude: p.latitude, longitude: p.longitude, iconPath: image.path,
-          width: image.width, height: image.height, rotate: p.rotate, anchor: { x: 0.5, y: 0.5 },
-          joinCluster: false, collision: 'marker', collisionRelation: 'alone',
-        });
-        targets.push(p.target);
-      });
+      for (const label of layoutLabels(sources, scale, advance)) {
+        for (const glyph of label.glyphs) {
+          const image = images.get(`${glyph.color}|${glyph.text}`);
+          if (!image) continue;
+          markers.push({
+            id: markers.length, latitude: glyph.latitude, longitude: glyph.longitude, iconPath: image.path,
+            width: image.width, height: image.height, rotate: glyph.rotate, anchor: { x: 0.5, y: 0.5 }, joinCluster: false,
+          });
+          targets.push(label.target);
+        }
+      }
       labelTargets = targets;
+      labelScale = scale;
       this.setData({ markers });
     });
   },
+
 
 
   onLabelTap(event: WechatMiniprogram.MarkerTap) {

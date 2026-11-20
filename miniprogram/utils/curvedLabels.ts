@@ -1,0 +1,129 @@
+import { LatLngTuple } from '../models/trails';
+
+/**
+ * 沿线排字（Slopes 那种名字顺着雪道拐弯）：每个字单独定位、单独旋转。
+ * 纯计算，不依赖小程序 API；字宽由调用方量好传入（px）。
+ */
+
+const M_PER_DEG = 111_320;
+
+/** 以 origin 为原点的局部平面坐标（米，x 向东、y 向北） */
+export interface LocalFrame {
+  toXY(point: LatLngTuple): [number, number];
+  toLatLng(x: number, y: number): LatLngTuple;
+}
+
+export function localFrame(origin: LatLngTuple): LocalFrame {
+  const cos = Math.cos((origin[0] * Math.PI) / 180);
+  return {
+    toXY: ([lat, lng]) => [(lng - origin[1]) * M_PER_DEG * cos, (lat - origin[0]) * M_PER_DEG],
+    toLatLng: (x, y) => [origin[0] + y / M_PER_DEG, origin[1] + x / (M_PER_DEG * cos)],
+  };
+}
+
+interface Path {
+  xy: [number, number][];
+  /** 每个顶点处的累计长度 */
+  cum: number[];
+  length: number;
+}
+
+function buildPath(xy: [number, number][]): Path {
+  const cum = [0];
+  for (let i = 1; i < xy.length; i += 1) cum.push(cum[i - 1] + Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]));
+  return { xy, cum, length: cum[cum.length - 1] };
+}
+
+function pointAt(path: Path, s: number): [number, number] {
+  const d = Math.max(0, Math.min(path.length, s));
+  let i = 1;
+  while (i < path.cum.length - 1 && path.cum[i] < d) i += 1;
+  const seg = path.cum[i] - path.cum[i - 1];
+  const t = seg === 0 ? 0 : (d - path.cum[i - 1]) / seg;
+  const [ax, ay] = path.xy[i - 1];
+  const [bx, by] = path.xy[i];
+  return [ax + (bx - ax) * t, ay + (by - ay) * t];
+}
+
+export interface PlacedGlyph {
+  latitude: number;
+  longitude: number;
+  /** 顺时针旋转角度（度），0 = 水平向右书写 */
+  rotate: number;
+  /** 局部平面坐标，用于避让 */
+  x: number;
+  y: number;
+}
+
+export interface PathLabelOptions {
+  /** 名字两端各留出的线长比例：太贴端点不好看 */
+  endMarginRatio?: number;
+  /** 相邻两字的最大转角（度）：拐得太急就不标，免得字挤成一团 */
+  maxTurnDeg?: number;
+}
+
+/**
+ * 把一串字（advances 为每个字的宽度，px）居中排在折线上。
+ * 返回每个字的位置和角度；线太短或拐得太急时返回 null。
+ * 文字总是从屏幕左往右读：如果线在名字所在那段是往左走的，就反过来排。
+ */
+export function placeAlongPath(
+  points: readonly LatLngTuple[],
+  advances: readonly number[],
+  metersPerPx: number,
+  frame: LocalFrame,
+  options: PathLabelOptions = {},
+): PlacedGlyph[] | null {
+  const endMargin = options.endMarginRatio ?? 0.08;
+  const maxTurn = options.maxTurnDeg ?? 40;
+  if (points.length < 2 || advances.length === 0) return null;
+  let path = buildPath(points.map((p) => frame.toXY(p)));
+  const total = advances.reduce((a, b) => a + b, 0) * metersPerPx;
+  if (total > path.length * (1 - endMargin * 2)) return null;
+  const start = (path.length - total) / 2;
+  const head = pointAt(path, start);
+  const tail = pointAt(path, start + total);
+  if (tail[0] < head[0]) path = buildPath([...path.xy].reverse());
+
+  const glyphs: PlacedGlyph[] = [];
+  let offset = start;
+  let prevAngle: number | null = null;
+  for (const advance of advances) {
+    const w = advance * metersPerPx;
+    const center = offset + w / 2;
+    // 切线取这个字前后各半个字宽的弦，拐弯处更平滑
+    const [x0, y0] = pointAt(path, center - w * 0.6);
+    const [x1, y1] = pointAt(path, center + w * 0.6);
+    const angle = (Math.atan2(-(y1 - y0), x1 - x0) * 180) / Math.PI;
+    if (prevAngle !== null) {
+      let turn = Math.abs(angle - prevAngle);
+      if (turn > 180) turn = 360 - turn;
+      if (turn > maxTurn) return null;
+    }
+    prevAngle = angle;
+    const [x, y] = pointAt(path, center);
+    const [latitude, longitude] = frame.toLatLng(x, y);
+    glyphs.push({ latitude, longitude, rotate: Math.round(angle * 10) / 10 || 0, x, y });
+    offset += w;
+  }
+  return glyphs;
+}
+
+/** 简单网格占位：名字之间不重叠（格子边长约等于字高） */
+export class Occupancy {
+  private readonly cells = new Set<string>();
+
+  constructor(private readonly cellM: number) {}
+
+  private keys(points: readonly { x: number; y: number }[]): string[] {
+    return points.map((p) => `${Math.floor(p.x / this.cellM)},${Math.floor(p.y / this.cellM)}`);
+  }
+
+  /** 全部空闲才占用并返回 true */
+  tryClaim(points: readonly { x: number; y: number }[]): boolean {
+    const keys = this.keys(points);
+    if (keys.some((k) => this.cells.has(k))) return false;
+    keys.forEach((k) => this.cells.add(k));
+    return true;
+  }
+}

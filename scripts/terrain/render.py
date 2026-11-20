@@ -39,8 +39,9 @@ INDEX = ROOT / "miniprogram" / "packageTrails" / "data" / "terrain.ts"
 CLOUD_PREFIX = "cloud://cloud1-d4ggi2q8g371c1487.636c-cloud1-d4ggi2q8g371c1487-1537137376/terrain/"
 TILE_URL = "https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif"
 
-# 出图宽度（px）：手机 3 倍屏、缩放 15–16 时仍然锐利
-OUT_WIDTH = 2400
+# 出图精度：约 4 米/像素，手机 3 倍屏、缩放 15–16 时仍然锐利；单边不超过 4096 像素（真机贴图上限）
+METERS_PER_PX = 4.0
+MAX_SIDE_PX = 4096
 MINOR_STEP_M = 50
 MAJOR_STEP_M = 250
 # Copernicus 是表面模型（含树冠），先做高斯平滑去掉树林颗粒感（单位：DEM 像元 ≈ 30 米）
@@ -137,7 +138,7 @@ def hillshade(elev: np.ndarray, cell_x: float, cell_y: float, azimuth=315.0, alt
 def draw(path: Path, elev: np.ndarray, shade: np.ndarray, style: dict) -> None:
     height, width = elev.shape
     dpi = 100
-    scale = width / 1100  # 线宽、字号按 1100px 宽设计，等比放大
+    scale = 2.2  # 线宽、字号按约 9 米/像素设计，4 米/像素时等比放大
     fig = plt.figure(figsize=(width / dpi, height / dpi), dpi=dpi)
     ax = fig.add_axes((0, 0, 1, 1))
     ax.set_axis_off()
@@ -178,8 +179,9 @@ def render(resort_id: str, wgs: dict) -> tuple[list[Path], int]:
     mid = math.radians((wgs["north"] + wgs["south"]) / 2)
     span_x = (wgs["east"] - wgs["west"]) * 111_320 * math.cos(mid)
     span_y = (wgs["north"] - wgs["south"]) * 111_320
-    width = OUT_WIDTH
-    height = max(2, round(width * span_y / span_x))
+    fit = min(1.0, MAX_SIDE_PX / max(span_x / METERS_PER_PX, span_y / METERS_PER_PX))
+    width = max(2, round(span_x / METERS_PER_PX * fit))
+    height = max(2, round(span_y / METERS_PER_PX * fit))
     elev = sample(wgs, width, height)
     cell_m = span_x / width
     elev = gaussian_smooth(elev, SMOOTH_SIGMA_CELLS * 30 / cell_m)

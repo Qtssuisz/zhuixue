@@ -187,30 +187,29 @@ describe('terrain overlays', () => {
 });
 
 describe('trail labels', () => {
-  it('labels named, visible pistes and lifts at their middle, coloured like the line', async () => {
-    const { labelPlacements } = await import('../miniprogram/utils/trailMap');
-    const labels = labelPlacements(trails, 'all');
-    assert.deepEqual(labels.map((l) => l.text), ['初级道', '中级面', 'A 索']); // 无名高级道不标
-    assert.deepEqual(labels.map((l) => l.target), [{ kind: 'piste', id: 1 }, { kind: 'piste', id: 3 }, { kind: 'lift', id: 9 }]);
-    assert.equal(labels[0].color, '#16A34A');
-    assert.equal(labels[2].color, LIFT_COLOR);
-    assert.ok(Math.abs(labels[0].latitude - 40.001) < 1e-9); // 南北向 222 米的中点
-    assert.equal(labels[1].rotate, 0); // 雪道面水平标注
-    assert.deepEqual(labelPlacements(trails, 'advanced').map((l) => l.text), ['A 索']);
-  });
-  it('runs text along the line and never upside down', async () => {
-    const { uprightAngle } = await import('../miniprogram/utils/trailMap');
-    assert.equal(uprightAngle([40, 115], [40, 115.01]), 0); // 向东
-    assert.equal(uprightAngle([40, 115.01], [40, 115]), 0); // 向西也正着读
-    assert.equal(Math.abs(uprightAngle([40, 115], [40.01, 115])), 90); // 南北向竖排
-    assert.ok(uprightAngle([40, 115], [40.01, 115.01]) < 0); // 往东北走：文字向右上倾斜（逆时针）
-    assert.ok(uprightAngle([40.01, 115.01], [40, 115]) < 0); // 反方向画的线，结果一样
-    assert.equal(uprightAngle([40, 115], [40, 115]), 0);
+  it('lists named, visible pistes and lifts, longest first, coloured like the line', async () => {
+    const { labelSources } = await import('../miniprogram/utils/trailMap');
+    const sources = labelSources(trails, 'all');
+    assert.deepEqual(sources.map((l) => l.text), ['中级面', 'A 索', '初级道']); // 无名高级道不标；按长度（雪道面按周长）
+    assert.equal(sources[2].color, '#16A34A');
+    assert.equal(sources[1].color, LIFT_COLOR);
+    assert.equal(sources[0].path, null); // 雪道面水平标注
+    assert.deepEqual(labelSources(trails, 'advanced').map((l) => l.text), ['A 索']);
   });
   it('darkens the pale unknown grey for legibility', async () => {
     const { labelColor, GROUP_STYLE: styles } = await import('../miniprogram/utils/trailMap');
     assert.equal(labelColor(styles.unknown.color), '#5B6678');
     assert.equal(labelColor('#1F5FD1'), '#1F5FD1');
+  });
+  it('lays out one marker per character along lines, skipping names that do not fit', async () => {
+    const { labelSources, layoutLabels } = await import('../miniprogram/utils/trailMap');
+    const advance = (text: string) => Array.from(text).length * 11;
+    const near = layoutLabels(labelSources(trails, 'all'), 18, advance); // 约 0.45 米/px
+    assert.deepEqual(near.map((l) => l.glyphs.map((g) => g.text).join('')), ['中级面', 'A 索', '初级道']);
+    assert.equal(near[2].glyphs.length, 3);
+    assert.equal(near[0].glyphs.length, 1); // 雪道面整名一个
+    const far = layoutLabels(labelSources(trails, 'all'), 13, advance); // 约 14 米/px：初级道 222 米放不下 3 个字
+    assert.ok(!far.some((l) => l.glyphs.map((g) => g.text).join('') === '初级道'));
   });
 });
 

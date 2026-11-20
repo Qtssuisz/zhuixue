@@ -1,5 +1,6 @@
 import { MapPoint, MapPolygon, MapPolyline } from '../models/mapMarker';
 import { LatLngTuple, Lift, Piste, ResortTrails, TerrainOverlay } from '../models/trails';
+import { localFrame, Occupancy, placeAlongPath } from './curvedLabels';
 
 export type TrailGroup = 'easy' | 'intermediate' | 'advanced' | 'freeride' | 'unknown';
 export type TrailFilter = 'all' | 'easy' | 'intermediate' | 'advanced' | 'other';
@@ -246,70 +247,86 @@ export function labelColor(color: string): string {
   return color === GROUP_STYLE.unknown.color ? '#5B6678' : color;
 }
 
-/** 折线按长度取中点，并返回中点所在线段（用于确定文字方向） */
-export function midpointAlong(points: readonly LatLngTuple[]): { at: LatLngTuple; from: LatLngTuple; to: LatLngTuple } {
-  const half = lineLengthM(points) / 2;
-  let walked = 0;
-  for (let i = 1; i < points.length; i += 1) {
-    const seg = lineLengthM([points[i - 1], points[i]]);
-    if (walked + seg >= half && seg > 0) {
-      const t = (half - walked) / seg;
-      const at: LatLngTuple = [points[i - 1][0] + (points[i][0] - points[i - 1][0]) * t, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * t];
-      return { at, from: points[i - 1], to: points[i] };
-    }
-    walked += seg;
-  }
-  return { at: points[0], from: points[0], to: points[points.length - 1] };
-}
-
-/**
- * 文字沿线方向的屏幕角度（度，顺时针为正，以正东为 0），并保证文字不倒着读：结果在 (-90, 90]。
- */
-export function uprightAngle(from: LatLngTuple, to: LatLngTuple): number {
-  const cos = Math.cos((from[0] * Math.PI) / 180);
-  const dx = (to[1] - from[1]) * cos;
-  const dy = -(to[0] - from[0]);
-  if (dx === 0 && dy === 0) return 0;
-  let angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-  if (angle > 90) angle -= 180;
-  if (angle <= -90) angle += 180;
-  return Math.round(angle * 10) / 10 || 0; // 去掉 -0
-}
-
 function centroid(points: readonly LatLngTuple[]): LatLngTuple {
   const sum = points.reduce<LatLngTuple>((acc, [lat, lng]) => [acc[0] + lat, acc[1] + lng], [0, 0]);
   return [sum[0] / points.length, sum[1] / points.length];
 }
 
-export interface LabelPlacement {
+export interface LabelSource {
+  text: string;
+  color: string;
+  /** 线状要素的折线；雪道面为 null（在中心水平标注） */
+  path: readonly LatLngTuple[] | null;
+  center: LatLngTuple;
+  target: Selection;
+  lengthM: number;
+}
+
+/** 有名字的可见雪道与缆车；长的优先（更容易放得下，也更重要） */
+export function labelSources(trails: ResortTrails, filter: TrailFilter): LabelSource[] {
+  const out: LabelSource[] = [];
+  for (const piste of trails.pistes) {
+    if (!piste.name || !matchesFilter(piste, filter)) continue;
+    out.push({
+      text: piste.name,
+      color: labelColor(GROUP_STYLE[groupOf(piste.difficulty)].color),
+      path: piste.area ? null : piste.points,
+      center: centroid(piste.points),
+      target: { kind: 'piste', id: piste.id },
+      lengthM: lineLengthM(piste.points),
+    });
+  }
+  for (const lift of trails.lifts) {
+    if (!lift.name) continue;
+    out.push({ text: lift.name, color: LIFT_COLOR, path: lift.points, center: centroid(lift.points), target: { kind: 'lift', id: lift.id }, lengthM: lineLengthM(lift.points) });
+  }
+  return out.sort((x, y) => y.lengthM - x.lengthM);
+}
+
+export interface LabelGlyph {
+  /** 要画的文字：沿线时是单个字，雪道面是整个名字 */
   text: string;
   color: string;
   latitude: number;
   longitude: number;
-  /** 顺时针旋转角度（度） */
   rotate: number;
-  target: Selection;
 }
 
-/** 有名字的可见雪道与缆车：标在线的中点，文字顺着线走（像 Slopes）；雪道面标在中心、水平 */
-export function labelPlacements(trails: ResortTrails, filter: TrailFilter): LabelPlacement[] {
-  const out: LabelPlacement[] = [];
-  for (const piste of trails.pistes) {
-    if (!piste.name || !matchesFilter(piste, filter)) continue;
-    const color = labelColor(GROUP_STYLE[groupOf(piste.difficulty)].color);
-    const target: Selection = { kind: 'piste', id: piste.id };
-    if (piste.area) {
-      const [latitude, longitude] = centroid(piste.points);
-      out.push({ text: piste.name, color, latitude, longitude, rotate: 0, target });
+export interface LaidOutLabel {
+  target: Selection;
+  glyphs: LabelGlyph[];
+}
+
+/**
+ * 按当前缩放排版所有名字：线状的逐字沿线排，雪道面水平居中；放不下或会和已排好的名字重叠就跳过。
+ * advance(text, color) 返回文字宽度（px），由调用方用画布量好。
+ */
+export function layoutLabels(
+  sources: readonly LabelSource[],
+  scale: number,
+  advance: (text: string, color: string) => number,
+  glyphHeightPx = 14,
+): LaidOutLabel[] {
+  if (sources.length === 0) return [];
+  const frame = localFrame(sources[0].center);
+  const mpp = metersPerPixel(scale, sources[0].center[0]);
+  const occupancy = new Occupancy(glyphHeightPx * mpp);
+  const out: LaidOutLabel[] = [];
+  for (const source of sources) {
+    if (source.path) {
+      const chars = Array.from(source.text);
+      const placed = placeAlongPath(source.path, chars.map((c) => advance(c, source.color)), mpp, frame);
+      if (!placed || !occupancy.tryClaim(placed)) continue;
+      out.push({
+        target: source.target,
+        glyphs: placed.map((g, i) => ({ text: chars[i], color: source.color, latitude: g.latitude, longitude: g.longitude, rotate: g.rotate })),
+      });
     } else {
-      const mid = midpointAlong(piste.points);
-      out.push({ text: piste.name, color, latitude: mid.at[0], longitude: mid.at[1], rotate: uprightAngle(mid.from, mid.to), target });
+      const [x, y] = frame.toXY(source.center);
+      const halfW = (advance(source.text, source.color) * mpp) / 2;
+      if (!occupancy.tryClaim([{ x: x - halfW, y }, { x, y }, { x: x + halfW, y }])) continue;
+      out.push({ target: source.target, glyphs: [{ text: source.text, color: source.color, latitude: source.center[0], longitude: source.center[1], rotate: 0 }] });
     }
-  }
-  for (const lift of trails.lifts) {
-    if (!lift.name) continue;
-    const mid = midpointAlong(lift.points);
-    out.push({ text: lift.name, color: LIFT_COLOR, latitude: mid.at[0], longitude: mid.at[1], rotate: uprightAngle(mid.from, mid.to), target: { kind: 'lift', id: lift.id } });
   }
   return out;
 }

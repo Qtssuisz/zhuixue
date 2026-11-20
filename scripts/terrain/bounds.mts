@@ -1,5 +1,5 @@
 /**
- * 为地形图计算每个雪场的取景范围：雪道外扩 25%（至少 800 米），同时给出 GCJ-02（贴图用）与 WGS84（取 DEM 用）。
+ * 为地形图计算每个雪场的取景范围：雪道外扩 60%（至少 3 公里），拉远看也有足够的地形，同时给出 GCJ-02（贴图用）与 WGS84（取 DEM 用）。
  * 用法：node scripts/terrain/bounds.mts [雪场id ...] > .cache/terrain/bounds.json
  */
 import { readFileSync } from 'node:fs';
@@ -23,6 +23,8 @@ function gcjToWgs([lat, lng]: Tuple): Tuple {
   return w;
 }
 
+const PAD_RATIO = 0.6;
+const PAD_MIN_M = 3000;
 const ids = process.argv.slice(2);
 const out: Record<string, { gcj: { south: number; west: number; north: number; east: number }; wgs: { south: number; west: number; north: number; east: number } }> = {};
 for (const [id, trails] of Object.entries(all)) {
@@ -33,8 +35,8 @@ for (const [id, trails] of Object.entries(all)) {
   for (const [lat, lng] of pts) { south = Math.min(south, lat); north = Math.max(north, lat); west = Math.min(west, lng); east = Math.max(east, lng); }
   const midLat = (south + north) / 2;
   const mPerLat = 111_320; const mPerLng = 111_320 * Math.cos((midLat * Math.PI) / 180);
-  const padLat = Math.max(((north - south) * 0.25), 800 / mPerLat);
-  const padLng = Math.max(((east - west) * 0.25), 800 / mPerLng);
+  const padLat = Math.max(((north - south) * PAD_RATIO), PAD_MIN_M / mPerLat);
+  const padLng = Math.max(((east - west) * PAD_RATIO), PAD_MIN_M / mPerLng);
   const gcj = { south: south - padLat, west: west - padLng, north: north + padLat, east: east + padLng };
   const [s, w] = gcjToWgs([gcj.south, gcj.west]);
   const [n, e] = gcjToWgs([gcj.north, gcj.east]);
