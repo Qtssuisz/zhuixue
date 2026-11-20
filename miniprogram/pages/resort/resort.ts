@@ -1,6 +1,7 @@
 import { SHOW_FACILITY_STATUS } from '../../config';
 import { FacilityStatus, Resort } from '../../models/types';
 import { conditionsClient, resortRepository, ResortNotFoundError } from '../../services/resortRepository';
+import { visibleConditions } from '../../utils/conditions';
 import { CONDITIONS_SOURCE_LABEL, DIFFICULTY_LABEL, FORECAST_SOURCE_LABEL, POWDER_LABEL, STATUS_LABEL } from '../../utils/labels';
 import { formatUpdatedAt } from '../../utils/form';
 import { countOpen, dayLabel, powderLevel, sumSnowfall } from '../../utils/snow';
@@ -35,8 +36,8 @@ interface StatusRow {
 interface ResortView {
   name: string;
   subtitle: string;
-  snowDepthCm: number;
-  snowfall24hCm: number;
+  /** 仅运营录入的真实雪况才有值 */
+  conditions: { snowDepthCm: number; snowfall24hCm: number } | null;
   snow3dCm: number;
   snow7dCm: number;
   powderText: string;
@@ -68,8 +69,7 @@ function buildView(resort: Resort): ResortView {
   return {
     name: resort.name,
     subtitle: `${resort.province} · 海拔 ${resort.baseElevationM}–${resort.summitElevationM}m`,
-    snowDepthCm: resort.snowDepthCm,
-    snowfall24hCm: resort.snowfall24hCm,
+    conditions: visibleConditions(resort),
     snow3dCm: sumSnowfall(resort.forecast, 3),
     snow7dCm: snow7d,
     powderText: POWDER_LABEL[powderLevel(snow7d)],
@@ -77,7 +77,7 @@ function buildView(resort: Resort): ResortView {
     trailsText: `${trails.open}/${trails.total}`,
     conditionsText: resort.conditionsUpdatedAt
       ? `${CONDITIONS_SOURCE_LABEL.live} · ${formatUpdatedAt(resort.conditionsUpdatedAt, new Date())} 更新`
-      : CONDITIONS_SOURCE_LABEL.demo,
+      : '',
     latitude: resort.latitude,
     longitude: resort.longitude,
     forecastAvailable: resort.forecastSource !== 'unavailable',

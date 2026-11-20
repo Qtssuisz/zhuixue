@@ -1,6 +1,7 @@
 import { ForecastSource, Region, Resort } from '../../models/types';
 import { SHOW_FACILITY_STATUS } from '../../config';
 import { resortRepository } from '../../services/resortRepository';
+import { visibleConditions } from '../../utils/conditions';
 import { FORECAST_SOURCE_LABEL, POWDER_LABEL } from '../../utils/labels';
 import { countOpen, powderLevel, PowderLevel, sumSnowfall } from '../../utils/snow';
 
@@ -14,9 +15,9 @@ interface ResortCard {
   name: string;
   region: Region;
   subtitle: string;
-  snowfall24hCm: number;
+  /** 仅运营录入的真实雪况才有值 */
+  conditions: { snowfall24hCm: number; snowDepthCm: number } | null;
   upcomingSnowCm: number;
-  snowDepthCm: number;
   liftsText: string;
   powder: PowderLevel;
   powderText: string;
@@ -32,9 +33,8 @@ function toCard(resort: Resort): ResortCard {
     name: resort.name,
     region: resort.region,
     subtitle: `${resort.province} · ${resort.region} · ${resort.summitElevationM}m`,
-    snowfall24hCm: resort.snowfall24hCm,
+    conditions: visibleConditions(resort),
     upcomingSnowCm: upcoming,
-    snowDepthCm: resort.snowDepthCm,
     liftsText: `${lifts.open}/${lifts.total}`,
     powder,
     powderText: POWDER_LABEL[powder],
