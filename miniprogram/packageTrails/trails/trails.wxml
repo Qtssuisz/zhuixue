@@ -1,0 +1,41 @@
+<view wx:if="{{errorText}}" class="empty">{{errorText}}</view>
+<block wx:else>
+  <map
+    id="trailmap"
+    class="map"
+    latitude="{{center.latitude}}"
+    longitude="{{center.longitude}}"
+    scale="14"
+    polyline="{{polylines}}"
+    polygons="{{polygons}}"
+    enable-overlooking="{{false}}"
+    bindtap="onMapTap"
+  ></map>
+
+  <scroll-view class="filters" scroll-x enhanced show-scrollbar="{{false}}">
+    <view
+      wx:for="{{filters}}" wx:key="id"
+      class="chip floating {{item.id === filter ? 'chip-active' : ''}}"
+      data-id="{{item.id}}" bindtap="onFilterTap"
+    >{{item.label}}</view>
+  </scroll-view>
+
+  <view wx:if="{{!info}}" class="legend">
+    <view wx:for="{{legend}}" wx:key="label" class="legend-row">
+      <view class="legend-line {{item.dotted ? 'legend-dotted' : ''}}" style="border-color: {{item.color}}"></view>
+      <text>{{item.label}}</text>
+    </view>
+    <text class="hint">点雪道或缆车查看详情</text>
+  </view>
+
+  <view wx:if="{{info}}" class="sheet">
+    <view class="sheet-bar" style="background: {{info.color}}"></view>
+    <view class="sheet-text">
+      <text class="sheet-title">{{info.title}}</text>
+      <text class="sheet-sub">{{info.subtitle}}</text>
+    </view>
+    <view class="close" bindtap="onCloseInfo">×</view>
+  </view>
+
+  <text class="attribution">© OpenStreetMap contributors</text>
+</block>

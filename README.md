@@ -55,6 +55,14 @@ tests/          node:test 单元测试
 - 小程序端 `services/followStore.ts`：本地存储副本保证首屏秒开与离线可用，云端为准；切换关注立即生效，云端保存失败自动回滚并提示。
 - 开屏页为「关注」标签，其次「雪场」（按地区浏览）与「地图」。
 
+## 雪道图
+
+- 数据来自 OpenStreetMap（`piste:type=downhill` 雪道、`aerialway` 缆车），© OpenStreetMap contributors，ODbL；页面右下角注明署名。
+- `npm run export:trails` 一次性导出：每条线归属最近的雪场（5km 内）、简化折线、坐标转 GCJ-02，生成分包数据 `miniprogram/packageTrails/data/trails.ts` 与主包索引 `miniprogram/data/trailIndex.ts`。雪季前或雪场改造后重跑即可，无日常维护。
+- 页面在分包 `packageTrails`，进入雪道图时才下载数据（约 220KB）。
+- 交互：难度着色（初级绿 / 中级蓝 / 高级黑 / 野雪橙虚线 / 未标注灰）、缆车虚线；点击地图取 40 米内最近的雪道或缆车，显示名称、难度、长度；按难度筛选。
+- 数据质量取决于 OSM 志愿者：部分雪道未标难度（灰色）或缺失，雪场改造后可能滞后。
+
 ## 雪场目录
 
 - 唯一数据源 `catalog/resorts.json`（坐标来自 OpenStreetMap，WGS-84）；修改后运行 `npm run gen:catalog` 生成小程序端与云函数端代码，测试会校验三者一致。

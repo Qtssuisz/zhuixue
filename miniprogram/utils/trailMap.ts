@@ -1,0 +1,176 @@
+import { MapPoint, MapPolygon, MapPolyline } from '../models/mapMarker';
+import { LatLngTuple, Lift, Piste, ResortTrails } from '../models/trails';
+
+export type TrailGroup = 'easy' | 'intermediate' | 'advanced' | 'freeride' | 'unknown';
+export type TrailFilter = 'all' | 'easy' | 'intermediate' | 'advanced' | 'other';
+
+/** 难度分组与配色：绿 / 蓝 / 黑为国内外通用的雪道难度色 */
+export const GROUP_STYLE: Record<TrailGroup, { label: string; color: string; dotted: boolean }> = {
+  easy: { label: '初级', color: '#16A34A', dotted: false },
+  intermediate: { label: '中级', color: '#1F5FD1', dotted: false },
+  advanced: { label: '高级', color: '#111827', dotted: false },
+  freeride: { label: '野雪', color: '#C2410C', dotted: true },
+  unknown: { label: '未标注', color: '#8A97AA', dotted: false },
+};
+
+export const FILTERS: { id: TrailFilter; label: string }[] = [
+  { id: 'all', label: '全部' },
+  { id: 'easy', label: '初级' },
+  { id: 'intermediate', label: '中级' },
+  { id: 'advanced', label: '高级' },
+  { id: 'other', label: '其他' },
+];
+
+const LIFT_COLOR = '#3D4B61';
+const LIFT_LABEL: Record<string, string> = {
+  cable_car: '索道', gondola: '吊厢', chair_lift: '吊椅', mixed_lift: '吊厢吊椅混合',
+  drag_lift: '拖牵', 't-bar': 'T 型拖牵', 'j-bar': '拖牵', platter: '拖牵', rope_tow: '拖绳', magic_carpet: '魔毯',
+};
+/** 点击时认为「点中」的最大距离（米） */
+export const TAP_TOLERANCE_M = 40;
+const PISTE_WIDTH = 4;
+const SELECTED_WIDTH = 8;
+
+export function groupOf(difficulty: string): TrailGroup {
+  if (difficulty === 'novice' || difficulty === 'easy') return 'easy';
+  if (difficulty === 'intermediate') return 'intermediate';
+  if (difficulty === 'advanced' || difficulty === 'expert' || difficulty === 'extreme') return 'advanced';
+  if (difficulty === 'freeride') return 'freeride';
+  return 'unknown';
+}
+
+export function matchesFilter(piste: Piste, filter: TrailFilter): boolean {
+  if (filter === 'all') return true;
+  const group = groupOf(piste.difficulty);
+  if (filter === 'other') return group === 'freeride' || group === 'unknown';
+  return group === filter;
+}
+
+const toPoints = (points: readonly LatLngTuple[]): MapPoint[] => points.map(([latitude, longitude]) => ({ latitude, longitude }));
+
+export type Selection = { kind: 'piste'; id: number } | { kind: 'lift'; id: number } | null;
+
+export interface TrailOverlays {
+  polylines: MapPolyline[];
+  polygons: MapPolygon[];
+}
+
+/** 生成地图覆盖物；选中的雪道加粗并加白边，绘制在最上层 */
+export function buildOverlays(trails: ResortTrails, filter: TrailFilter, selection: Selection): TrailOverlays {
+  const visible = trails.pistes.filter((piste) => matchesFilter(piste, filter));
+  const isSelected = (kind: 'piste' | 'lift', id: number) => selection !== null && selection.kind === kind && selection.id === id;
+  const pisteLine = (piste: Piste): MapPolyline => {
+    const style = GROUP_STYLE[groupOf(piste.difficulty)];
+    const selected = isSelected('piste', piste.id);
+    return {
+      points: toPoints(piste.points),
+      color: style.color,
+      width: selected ? SELECTED_WIDTH : PISTE_WIDTH,
+      dottedLine: style.dotted,
+      borderColor: '#FFFFFF',
+      borderWidth: selected ? 2 : 0,
+      level: 'abovelabels',
+    };
+  };
+  const liftLine = (lift: Lift): MapPolyline => ({
+    points: toPoints(lift.points),
+    color: LIFT_COLOR,
+    width: isSelected('lift', lift.id) ? 5 : 2,
+    dottedLine: true,
+    borderColor: '#FFFFFF',
+    borderWidth: isSelected('lift', lift.id) ? 2 : 0,
+    level: 'abovelabels',
+  });
+  const lines = visible.filter((piste) => !piste.area);
+  // 选中的放最后，画在最上面
+  const ordered = [...lines.filter((p) => !isSelected('piste', p.id)), ...lines.filter((p) => isSelected('piste', p.id))];
+  return {
+    polylines: [...trails.lifts.map(liftLine), ...ordered.map(pisteLine)],
+    polygons: visible.filter((piste) => piste.area).map((piste) => {
+      const style = GROUP_STYLE[groupOf(piste.difficulty)];
+      return {
+        points: toPoints(piste.points),
+        strokeWidth: isSelected('piste', piste.id) ? 3 : 1,
+        strokeColor: style.color,
+        fillColor: `${style.color}33`,
+        zIndex: 1,
+      };
+    }),
+  };
+}
+
+/** 点到折线最短距离（米，局部平面近似；雪场尺度内误差可忽略） */
+export function distanceToLineM(point: LatLngTuple, line: readonly LatLngTuple[]): number {
+  const k = 111_320;
+  const cos = Math.cos((point[0] * Math.PI) / 180);
+  const project = ([lat, lng]: LatLngTuple): [number, number] => [lng * k * cos, lat * k];
+  const [px, py] = project(point);
+  let best = Infinity;
+  for (let i = 0; i < line.length; i += 1) {
+    const [ax, ay] = project(line[i]);
+    const [bx, by] = project(line[Math.min(i + 1, line.length - 1)]);
+    const dx = bx - ax; const dy = by - ay;
+    const t = dx === 0 && dy === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
+    best = Math.min(best, Math.hypot(px - (ax + t * dx), py - (ay + t * dy)));
+  }
+  return best;
+}
+
+/** 找出点击位置附近最近的可见雪道或缆车；超出容差返回 null */
+export function pickFeature(trails: ResortTrails, filter: TrailFilter, point: LatLngTuple, toleranceM = TAP_TOLERANCE_M): Selection {
+  let best: Selection = null;
+  let bestDist = toleranceM;
+  for (const piste of trails.pistes) {
+    if (!matchesFilter(piste, filter)) continue;
+    const d = distanceToLineM(point, piste.points);
+    if (d <= bestDist) { bestDist = d; best = { kind: 'piste', id: piste.id }; }
+  }
+  for (const lift of trails.lifts) {
+    const d = distanceToLineM(point, lift.points);
+    if (d <= bestDist) { bestDist = d; best = { kind: 'lift', id: lift.id }; }
+  }
+  return best;
+}
+
+export function lineLengthM(points: readonly LatLngTuple[]): number {
+  let total = 0;
+  for (let i = 1; i < points.length; i += 1) total += distanceToLineM(points[i - 1], [points[i], points[i]]);
+  return total;
+}
+
+export interface FeatureInfo {
+  title: string;
+  subtitle: string;
+  color: string;
+}
+
+export function describeFeature(trails: ResortTrails, selection: Selection): FeatureInfo | null {
+  if (!selection) return null;
+  if (selection.kind === 'piste') {
+    const piste = trails.pistes.find((p) => p.id === selection.id);
+    if (!piste) return null;
+    const style = GROUP_STYLE[groupOf(piste.difficulty)];
+    const length = piste.area ? '雪道面' : `约 ${Math.round(lineLengthM(piste.points) / 10) * 10} 米`;
+    return { title: piste.name || '未命名雪道', subtitle: `${style.label} · ${length}`, color: style.color };
+  }
+  const lift = trails.lifts.find((l) => l.id === selection.id);
+  if (!lift) return null;
+  return {
+    title: lift.name || '未命名缆车',
+    subtitle: `${LIFT_LABEL[lift.kind] ?? '缆车'} · 约 ${Math.round(lineLengthM(lift.points) / 10) * 10} 米`,
+    color: LIFT_COLOR,
+  };
+}
+
+/** 视野范围：每条线取首尾点，足够框住整个雪场 */
+export function boundsPoints(trails: ResortTrails): MapPoint[] {
+  const ends = [...trails.pistes, ...trails.lifts].flatMap((f) => [f.points[0], f.points[f.points.length - 1]]);
+  return toPoints(ends);
+}
+
+/** 图例：只列当前雪场实际出现的难度 */
+export function legendFor(trails: ResortTrails): { label: string; color: string; dotted: boolean }[] {
+  const present = new Set(trails.pistes.map((p) => groupOf(p.difficulty)));
+  const groups = (Object.keys(GROUP_STYLE) as TrailGroup[]).filter((g) => present.has(g)).map((g) => GROUP_STYLE[g]);
+  return trails.lifts.length > 0 ? [...groups, { label: '缆车', color: LIFT_COLOR, dotted: true }] : groups;
+}

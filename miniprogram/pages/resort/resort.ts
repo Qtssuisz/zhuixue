@@ -1,4 +1,5 @@
 import { SHOW_FACILITY_STATUS } from '../../config';
+import { TRAIL_INDEX } from '../../data/trailIndex';
 import { FacilityStatus, Resort } from '../../models/types';
 import { followStore } from '../../services/followStore';
 import { conditionsClient, resortRepository, ResortNotFoundError } from '../../services/resortRepository';
@@ -21,6 +22,7 @@ interface StatusRow {
 
 interface ResortView {
   name: string;
+  shortName: string;
   subtitle: string;
   forecastAvailable: boolean;
   snow5Text: string;
@@ -47,6 +49,7 @@ function buildView(resort: Resort, now: Date): ResortView {
   const location = locationLabel(resort.province, resort.region);
   return {
     name: resort.name,
+    shortName: resort.shortName,
     subtitle: today && available ? `${location} · 今日 ${today.tempMinC}° / ${today.tempMaxC}°` : location,
     forecastAvailable: available,
     snow5Text: available ? formatSnowTotal(sumSnowfall(resort.forecast, 5)) : '—',
@@ -72,6 +75,7 @@ Page({
     isAdmin: false,
     followed: false,
     resortId: '',
+    trailText: '',
   },
 
   onLoad(query: Record<string, string | undefined>) {
@@ -81,7 +85,12 @@ Page({
       return;
     }
     const resortId = decodeURIComponent(id);
-    this.setData({ resortId, followed: followStore.current().includes(resortId) });
+    const trailInfo = TRAIL_INDEX[resortId];
+    this.setData({
+      resortId,
+      followed: followStore.current().includes(resortId),
+      trailText: trailInfo ? `${trailInfo.pistes} 条雪道 · ${trailInfo.lifts} 条缆车` : '',
+    });
     followStore.load().then((ids) => this.setData({ followed: ids.includes(resortId) }));
     this.loadResort();
     this.loadIdentity();
@@ -137,6 +146,10 @@ Page({
       url: `/pages/admin/admin?id=${encodeURIComponent(this.data.resortId)}`,
       events: { saved: () => this.loadResort() },
     });
+  },
+
+  onTrailsTap() {
+    wx.navigateTo({ url: `/packageTrails/trails/trails?id=${encodeURIComponent(this.data.resortId)}` });
   },
 
   onNavigateTap() {

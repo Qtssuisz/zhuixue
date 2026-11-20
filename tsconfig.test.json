@@ -21,6 +21,7 @@
     "miniprogram/utils/**/*.ts",
     "miniprogram/models/**/*.ts",
     "miniprogram/data/**/*.ts",
-    "server/**/*.ts"
+    "server/**/*.ts",
+    "miniprogram/packageTrails/**/*.ts"
   ]
 }

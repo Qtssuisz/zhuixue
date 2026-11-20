@@ -3,7 +3,8 @@
 <block wx:else>
   <view class="header">
     <view class="header-text">
-      <text class="title">{{view.name}}</text>
+      <text class="title">{{view.shortName}}</text>
+      <text class="fullname">{{view.name}}</text>
       <text class="subtitle">{{view.subtitle}}</text>
     </view>
     <view class="header-actions">
@@ -74,6 +75,14 @@
       <text>{{item.name}} <text class="muted">{{item.tag}}</text></text>
       <text class="status status-{{item.status}}">{{item.statusText}}</text>
     </view>
+  </view>
+
+  <view wx:if="{{trailText}}" class="card trail-entry" hover-class="row-hover" bindtap="onTrailsTap">
+    <view class="trail-text">
+      <text class="section-title">雪道图</text>
+      <text class="section-note">{{trailText}} · 数据来自 OpenStreetMap</text>
+    </view>
+    <text class="chevron">›</text>
   </view>
 
   <text class="source">降雪由降水量估算（约 1mm ≈ 1cm）· {{view.sourceText}}</text>

@@ -43,5 +43,13 @@
   },
   "style": "v2",
   "lazyCodeLoading": "requiredComponents",
-  "sitemapLocation": "sitemap.json"
+  "sitemapLocation": "sitemap.json",
+  "subPackages": [
+    {
+      "root": "packageTrails",
+      "pages": [
+        "trails/trails"
+      ]
+    }
+  ]
 }

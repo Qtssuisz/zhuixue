@@ -1,0 +1,21 @@
+.map { width: 100vw; height: 100vh; }
+.filters { position: fixed; top: 24rpx; left: 0; right: 0; white-space: nowrap; padding: 0 32rpx; box-sizing: border-box; }
+.floating { box-shadow: 0 4rpx 16rpx rgba(15, 26, 42, 0.12); }
+.legend {
+  position: fixed; left: 32rpx; bottom: 64rpx; padding: 20rpx 24rpx; border-radius: 20rpx;
+  background: rgba(255, 255, 255, 0.95); font-size: 22rpx; color: var(--text); box-shadow: 0 4rpx 16rpx rgba(15, 26, 42, 0.12);
+}
+.legend-row { display: flex; align-items: center; margin-bottom: 8rpx; }
+.legend-line { width: 40rpx; border-top: 6rpx solid; margin-right: 14rpx; }
+.legend-dotted { border-top-style: dashed; border-top-width: 4rpx; }
+.hint { display: block; margin-top: 8rpx; color: var(--muted); }
+.sheet {
+  position: fixed; left: 24rpx; right: 24rpx; bottom: 64rpx; padding: 28rpx 32rpx; border-radius: 32rpx;
+  background: var(--card); box-shadow: 0 8rpx 32rpx rgba(15, 26, 42, 0.18); display: flex; align-items: center;
+}
+.sheet-bar { width: 10rpx; align-self: stretch; border-radius: 6rpx; margin-right: 24rpx; }
+.sheet-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.sheet-title { font-size: 34rpx; font-weight: 700; }
+.sheet-sub { font-size: 26rpx; color: var(--muted); margin-top: 6rpx; }
+.close { width: 64rpx; height: 64rpx; border-radius: 50%; background: var(--card-alt); color: var(--muted); font-size: 36rpx; display: flex; align-items: center; justify-content: center; flex: none; }
+.attribution { position: fixed; right: 16rpx; bottom: 16rpx; font-size: 20rpx; color: var(--muted); background: rgba(255, 255, 255, 0.85); padding: 4rpx 10rpx; border-radius: 8rpx; }
