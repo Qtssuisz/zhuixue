@@ -148,3 +148,40 @@ describe('formatSnowTotal', () => {
     assert.deepEqual([0, 0.5, 2.44, 12.6].map(formatSnowTotal), ['0', '0.5', '2.4', '13']);
   });
 });
+
+describe('regionSections', () => {
+  const resorts = buildMockResorts(TODAY);
+  const pick = (id: string) => {
+    const resort = resorts.find((r) => r.id === id);
+    if (!resort) throw new Error(`missing ${id}`);
+    return resort;
+  };
+  const rows = rankRows([
+    toHomeRow(withSnow(pick('wanlong'), [0, 0, 0, 0, 0, 0, 0])),
+    toHomeRow(withSnow(pick('beidahu'), [0, 0, 1.9, 0.1, 0, 0, 0])),
+    toHomeRow(withSnow(pick('wanfeng'), [0, 0, 3.7, 2.4, 0, 0, 0])),
+    toHomeRow(withSnow(pick('changbaishan'), [0, 0, 0.3, 4.2, 0.1, 0, 0])),
+    toHomeRow(withSnow(pick('songhuahu'), [0, 0, 1, 0, 0, 0, 0])),
+    toHomeRow(withSnow(pick('hemu'), [0, 0, 0, 0, 6.7, 2.2, 0])),
+    toHomeRow(withSnow(pick('yabuli'), [0, 0, 0, 0.5, 0, 0, 0])),
+  ]);
+
+  it('splits snowy regions (by max desc) from quiet ones (pinned first)', async () => {
+    const { regionSections } = await import('../miniprogram/utils/home');
+    const sections = regionSections(rows, ['崇礼', '京津冀', '吉林', '黑龙江', '新疆']);
+    assert.deepEqual(sections.snowy.map((c) => c.tile.region), ['新疆', '吉林']);
+    assert.deepEqual(sections.quiet.map((t) => t.region), ['崇礼', '黑龙江']);
+    const jilin = sections.snowy[1];
+    assert.deepEqual(jilin.rows.map((r) => r.shortName), ['万峰通化', '长白山', '北大湖']);
+    assert.equal(jilin.hasMore, true);
+    assert.equal(sections.snowy[0].hasMore, false);
+  });
+
+  it('builds hero cells on the blue card', async () => {
+    const { heroCells } = await import('../miniprogram/utils/home');
+    const cells = heroCells(rows[0], ['今', '六', '日', '一', '二', '三', '四']);
+    assert.equal(cells.length, 7);
+    assert.deepEqual(cells[4], { bg: '#FFFFFF', fg: '#1F5FD1', text: '6.7', day: '二' });
+    assert.equal(cells[0].bg, 'rgba(255, 255, 255, 0.18)');
+  });
+});

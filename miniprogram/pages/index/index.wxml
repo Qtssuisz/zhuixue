@@ -3,12 +3,14 @@
 <view class="page-header">
   <text class="page-kicker">{{dateText}} · 和风天气</text>
   <text class="page-title" bindlongpress="onTitleLongPress">这周去哪滑？</text>
-  <text class="page-sub">{{headline.lead}}<text class="accent">{{headline.name}}</text>{{headline.tail}}</text>
+  <text wx:if="{{layout === 'hot' || !hero}}" class="page-sub">{{headline.lead}}<text class="accent">{{headline.name}}</text>{{headline.tail}}</text>
 </view>
 
 <view wx:if="{{loading}}" class="empty">加载中…</view>
 <view wx:elif="{{errorText}}" class="empty">{{errorText}}</view>
-<block wx:else>
+
+<!-- 方案 2：全国粉雪榜前 5 + 地区格 -->
+<block wx:elif="{{layout === 'hot'}}">
   <view class="panel">
     <view class="panel-head">
       <text class="panel-title">全国粉雪榜 · {{windowDays}} 天</text>
@@ -38,4 +40,58 @@
       <text class="tile-note">{{item.note}}</text>
     </view>
   </view>
+</block>
+
+<!-- 方案 1：本周最多 + 有雪地区卡片 + 暂无降雪地区 -->
+<block wx:else>
+  <view wx:if="{{hero}}" class="hero" hover-class="tile-hover" data-id="{{hero.row.id}}" bindtap="onResortTap">
+    <view class="hero-top">
+      <view class="hero-text">
+        <text class="hero-kicker">本周全国降雪最多</text>
+        <text class="hero-name">{{hero.row.shortName}}</text>
+        <text class="hero-sub">{{hero.subtitle}}</text>
+      </view>
+      <text class="hero-amount">{{hero.row.totalText}}<text class="hero-unit"> cm</text></text>
+    </view>
+    <view class="cells">
+      <view wx:for="{{hero.cells}}" wx:key="index" class="hero-cell-col">
+        <view class="cell" style="background: {{item.bg}}; color: {{item.fg}}">{{item.text}}</view>
+        <text class="hero-day">{{item.day}}</text>
+      </view>
+    </view>
+  </view>
+
+  <block wx:if="{{snowyRegions.length > 0}}">
+    <view class="section-head"><text class="section-title">有雪的地区</text></view>
+    <view wx:for="{{snowyRegions}}" wx:for-item="card" wx:key="index" class="panel">
+      <view class="panel-head">
+        <view class="region-title">
+          <text class="panel-title">{{card.tile.region}}</text>
+          <text class="panel-note region-count">{{card.tile.count}} 家</text>
+        </view>
+        <text class="panel-note">{{card.tile.note}}</text>
+      </view>
+      <template is="snowRows" data="{{rows: card.rows, days, ranked: false}}" />
+      <view wx:if="{{card.hasMore}}" class="panel-link" hover-class="row-hover" data-region="{{card.tile.region}}" bindtap="onRegionTap">查看{{card.tile.region}}全部 {{card.tile.count}} 家 ›</view>
+    </view>
+  </block>
+
+  <view class="section-head"><text class="section-title">暂无明显降雪</text></view>
+  <view class="panel">
+    <view
+      wx:for="{{quietRegions}}"
+      wx:key="region"
+      class="quiet-row"
+      hover-class="row-hover"
+      data-region="{{item.region}}"
+      bindtap="onRegionTap"
+    >
+      <view class="region-title">
+        <text class="quiet-name">{{item.region}}</text>
+        <text class="panel-note region-count">{{item.count}} 家</text>
+      </view>
+      <text class="panel-note">{{item.note}} ›</text>
+    </view>
+  </view>
+  <view class="panel-link plain" bindtap="onRankingTap">查看全国完整榜单（{{totalCount}} 家）›</view>
 </block>
