@@ -1,3 +1,5 @@
+<import src="../../templates/outlook.wxml" />
+
 <map
   id="map"
   class="map"
@@ -6,23 +8,44 @@
   scale="{{scale}}"
   markers="{{markers}}"
   enable-satellite="{{satellite}}"
+  enable-poi="{{false}}"
   bindmarkertap="onMarkerTap"
+  bindregionchange="onRegionChange"
 ></map>
 
-<view class="layer-toggle" style="top: 24rpx">
-  <view class="layer-option {{!satellite ? 'layer-option-active' : ''}}" data-satellite="{{false}}" bindtap="onLayerTap">地图</view>
-  <view class="layer-option {{satellite ? 'layer-option-active' : ''}}" data-satellite="{{true}}" bindtap="onLayerTap">卫星</view>
-</view>
+<!-- 第一排：地区（全国 + 各地区），横向滑动 -->
+<scroll-view class="region-bar" scroll-x enhanced show-scrollbar="{{false}}">
+  <view class="region-row">
+    <view class="chip floating region-chip {{!focusRegion ? 'chip-active' : ''}}" data-region="" bindtap="onRegionChipTap">全国</view>
+    <view
+      wx:for="{{regions}}" wx:key="*this"
+      class="chip floating region-chip {{focusRegion === item ? 'chip-active' : ''}}"
+      data-region="{{item}}" bindtap="onRegionChipTap"
+    >{{item}}</view>
+  </view>
+</scroll-view>
 
-<view wx:if="{{focusRegion}}" class="focus chip chip-active floating" bindtap="onClearFocus">{{focusRegion}}  ×</view>
+<!-- 第二排：看哪段时间的雪 / 底图 -->
+<view class="control-row">
+  <view class="layer-toggle floating">
+    <view wx:for="{{windows}}" wx:key="id" class="layer-option {{window === item.id ? 'layer-option-active' : ''}}" data-window="{{item.id}}" bindtap="onWindowTap">{{item.short}}</view>
+  </view>
+  <view class="layer-toggle floating">
+    <view class="layer-option {{!satellite ? 'layer-option-active' : ''}}" data-satellite="{{false}}" bindtap="onLayerTap">地图</view>
+    <view class="layer-option {{satellite ? 'layer-option-active' : ''}}" data-satellite="{{true}}" bindtap="onLayerTap">卫星</view>
+  </view>
+</view>
 
 <view wx:if="{{errorText}}" class="error">{{errorText}}</view>
 
-<view wx:if="{{!selected}}" class="legend">
-  <text class="legend-title">未来 {{windowDays}} 天降雪</text>
-  <view wx:for="{{legend}}" wx:key="id" class="legend-row">
-    <view class="legend-dot" style="background: {{item.color}}"></view>
-    <text>{{item.label}}</text>
+<!-- 图例：一条色带 -->
+<view wx:if="{{!selected}}" class="legend floating">
+  <text class="legend-title">{{windowLabel}} cm</text>
+  <view class="legend-strip">
+    <view wx:for="{{legend}}" wx:key="id" class="legend-seg">
+      <view class="legend-color" style="background: {{item.color}}"></view>
+      <text class="legend-tick">{{item.tick}}</text>
+    </view>
   </view>
 </view>
 
@@ -31,20 +54,13 @@
   <view class="sheet-head">
     <view class="sheet-title">
       <text class="sheet-name">{{selected.name}}</text>
-      <text class="sheet-sub">{{selected.subtitle}} · {{windowDays}} 天 <text class="strong">{{selected.snowText}}</text> cm</text>
+      <text class="sheet-sub">{{selected.subtitle}}</text>
     </view>
     <view class="close" bindtap="onCloseCard">×</view>
   </view>
-  <view wx:if="{{selected.forecastAvailable}}" class="minibars">
-    <view wx:for="{{selected.bars}}" wx:key="index" class="minibar-col">
-      <text class="minibar-label">{{item.label}}</text>
-      <view class="minibar-track">
-        <view class="minibar {{item.trace ? 'minibar-trace' : ''}}" style="height: {{item.heightPct}}%"></view>
-      </view>
-      <text class="cell-day">{{item.day}}</text>
-    </view>
-  </view>
+  <template wx:if="{{selected.available}}" is="snowOutlook" data="{{last24hText: selected.last24hText, outlook: selected.outlook}}" />
   <text wx:else class="unavailable">预报暂不可用</text>
+  <text wx:if="{{selected.seasonLine}}" class="season-line">{{selected.seasonLine}}</text>
   <view class="sheet-actions">
     <view class="btn btn-ghost" bindtap="onNavigateTap">导航</view>
     <view class="btn btn-primary" bindtap="onDetailTap">查看详情</view>

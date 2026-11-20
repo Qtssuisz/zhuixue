@@ -1,0 +1,30 @@
+<!-- 降雪概览（OpenSnow 式）：左边过去 24 小时，右边未来 10 天分两段的柱状图。数据：last24hText(string)、outlook(OutlookGroup[])。样式在 app.wxss 的 .ol-* -->
+<template name="snowOutlook">
+  <!-- 左：过去 24 小时；右：未来 10 天柱状图，两段顶上各标合计（OpenSnow 式） -->
+  <view class="outlook">
+    <view class="ol-now">
+      <text class="ol-label">过去 24 小时</text>
+      <view class="ol-now-box">
+        <text class="ol-now-value">{{last24hText}}</text>
+        <text class="unit">cm</text>
+      </view>
+    </view>
+    <view wx:if="{{outlook.length}}" class="ol-groups">
+      <view wx:for="{{outlook}}" wx:for-item="group" wx:key="label" class="ol-group">
+        <text class="ol-label">{{group.label}}</text>
+        <view class="ol-bracket"><text class="ol-total {{group.snowy ? 'ol-total-snowy' : ''}}">{{group.totalText}} cm</text></view>
+        <view class="ol-bars">
+          <view wx:for="{{group.bars}}" wx:key="date" class="ol-col">
+            <text class="ol-amount">{{item.amount}}</text>
+            <view class="ol-track"><view class="ol-bar" style="height: {{item.heightPct}}%"></view></view>
+            <text class="ol-day {{item.weekend ? 'ol-weekend' : ''}}">{{item.day}}</text>
+            <text class="ol-date {{item.weekend ? 'ol-weekend' : ''}}">{{item.dateNum}}</text>
+            <text class="ol-temp">{{item.tempHigh}}</text>
+            <text class="ol-temp ol-temp-low">{{item.tempLow}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+    <view wx:else class="ol-groups ol-empty">预报暂不可用</view>
+  </view>
+</template>

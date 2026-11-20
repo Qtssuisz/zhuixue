@@ -1,25 +1,32 @@
 .map { width: 100vw; height: 100vh; }
-.focus { position: fixed; top: 24rpx; left: 32rpx; }
 .floating { box-shadow: 0 4rpx 16rpx rgba(15, 26, 42, 0.12); }
-.error { position: fixed; top: 110rpx; left: 32rpx; right: 32rpx; padding: 16rpx 24rpx; border-radius: 16rpx; background: var(--closed); color: #FFFFFF; font-size: 24rpx; text-align: center; }
-.legend {
-  position: fixed; left: 32rpx; bottom: 32rpx; padding: 20rpx 24rpx; border-radius: 20rpx;
-  background: rgba(255, 255, 255, 0.95); font-size: 22rpx; color: var(--text); box-shadow: 0 4rpx 16rpx rgba(15, 26, 42, 0.12);
-}
-.legend-title { display: block; color: var(--muted); margin-bottom: 8rpx; }
-.legend-row { display: flex; align-items: center; margin-top: 6rpx; }
-.legend-dot { width: 18rpx; height: 18rpx; border-radius: 50%; margin-right: 12rpx; }
+/* 顶部两排控件 */
+.region-bar { position: fixed; top: 20rpx; left: 0; width: 100%; height: 84rpx; white-space: nowrap; }
+.region-row { display: inline-flex; align-items: center; height: 84rpx; padding: 0 24rpx; }
+.region-chip { flex: none; padding: 12rpx 24rpx; margin-right: 12rpx; font-size: 26rpx; }
+.control-row { position: fixed; top: 112rpx; left: 24rpx; right: 24rpx; display: flex; justify-content: space-between; pointer-events: none; }
+.control-row .layer-toggle { position: static; pointer-events: auto; }
+.error { position: fixed; top: 200rpx; left: 32rpx; right: 32rpx; padding: 16rpx 24rpx; border-radius: 16rpx; background: var(--closed); color: #FFFFFF; font-size: 24rpx; text-align: center; }
+/* 色带图例 */
+.legend { position: fixed; left: 24rpx; bottom: 32rpx; padding: 14rpx 20rpx 10rpx; border-radius: 20rpx; background: rgba(255, 255, 255, 0.95); }
+.legend-title { display: block; font-size: 20rpx; color: var(--muted); margin-bottom: 8rpx; }
+.legend-strip { display: flex; }
+.legend-seg { display: flex; flex-direction: column; width: 56rpx; }
+.legend-color { height: 14rpx; }
+.legend-seg:first-child .legend-color { border-radius: 7rpx 0 0 7rpx; }
+.legend-seg:last-child .legend-color { border-radius: 0 7rpx 7rpx 0; }
+.legend-tick { font-size: 18rpx; color: var(--muted); margin-top: 4rpx; margin-left: -6rpx; height: 24rpx; }
+/* 底部卡片 */
 .sheet {
-  position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 40rpx 40rpx;
+  position: fixed; left: 0; right: 0; bottom: 0; padding: 16rpx 36rpx 36rpx;
   background: var(--card); border-radius: 48rpx 48rpx 0 0; box-shadow: 0 -12rpx 48rpx rgba(15, 26, 42, 0.12);
 }
 .grabber { width: 72rpx; height: 8rpx; border-radius: 4rpx; background: #D5DCE6; margin: 0 auto 20rpx; }
-.sheet-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24rpx; }
+.sheet-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20rpx; }
 .sheet-title { display: flex; flex-direction: column; min-width: 0; }
-.sheet-name { font-size: 36rpx; font-weight: 700; }
+.sheet-name { font-size: 34rpx; font-weight: 700; }
 .sheet-sub { font-size: 24rpx; color: var(--muted); margin-top: 6rpx; }
-.strong { color: var(--accent); font-weight: 600; }
 .close { width: 64rpx; height: 64rpx; border-radius: 50%; background: var(--card-alt); color: var(--muted); font-size: 36rpx; display: flex; align-items: center; justify-content: center; flex: none; }
-.cell-day { font-size: 22rpx; color: var(--muted); margin-top: 8rpx; }
 .unavailable { display: block; font-size: 26rpx; color: var(--faint); padding: 16rpx 0; }
-.sheet-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20rpx; margin-top: 28rpx; }
+.season-line { display: block; margin-top: 16rpx; font-size: 24rpx; color: var(--text-2); }
+.sheet-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20rpx; margin-top: 24rpx; }

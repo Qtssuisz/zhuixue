@@ -1,60 +1,68 @@
+import { REGIONS } from '../../data/catalog';
+import { RESORT_CLIMATE } from '../../data/climate';
 import { MapMarker, MapPoint } from '../../models/mapMarker';
 import { Region, Resort } from '../../models/types';
 import { takeMapFocus } from '../../services/mapFocus';
+import { loadSatellite, saveSatellite } from '../../services/mapLayer';
 import { resortRepository } from '../../services/resortRepository';
 import { locationLabel } from '../../utils/labels';
-import { buildResortMarker, MAP_FORECAST_DAYS, regionPoints, SNOW_LEGEND } from '../../utils/mapView';
-import { chinaToday, shortDayLabel, sumSnowfall } from '../../utils/snow';
-import { barScale, MiniBar, miniBars } from '../../utils/snowBars';
-import { formatSnowTotal } from '../../utils/snowCells';
-import { loadSatellite, saveSatellite } from '../../services/mapLayer';
+import { buildMapMarkers, REGION_ID_BASE, REGION_SPLIT_SCALE, regionPoints, SNOW_LEGEND, SNOW_WINDOWS, SnowWindow } from '../../utils/mapView';
+import { chinaToday } from '../../utils/snow';
+import { buildOutlook, OutlookGroup, snowSummary } from '../../utils/snowSummary';
 
 /** 中国大致中心，数据加载前的初始视野 */
-const INITIAL_CENTER = { latitude: 40, longitude: 108 };
+const INITIAL_CENTER = { latitude: 38, longitude: 104 };
 const INITIAL_SCALE = 4;
-/** 自动缩放时四周留白（px，上右下左）：避开顶部地区标签、底部图例/卡片；左右为居中标签留出半宽 */
-const FIT_PADDING: number[] = [90, 80, 150, 80];
-/** 屏幕上距离小于该像素的雪场聚合为一个气泡 */
-const CLUSTER_GRID_PX = 60;
-
-interface DayBar extends MiniBar {
-  day: string;
-}
+/** 自动缩放时四周留白（px，上右下左）：顶部两排控件、底部色带 */
+const FIT_PADDING: number[] = [140, 60, 130, 60];
+const WINDOW_KEY = 'zhuixue:map_window';
 
 interface ResortCard {
   id: string;
   name: string;
   subtitle: string;
-  forecastAvailable: boolean;
-  snowText: string;
-  bars: DayBar[];
+  available: boolean;
+  last24hText: string;
+  outlook: OutlookGroup[];
+  /** 「本季 131 cm · 往年整季平均 356 cm」 */
+  seasonLine: string;
   latitude: number;
   longitude: number;
 }
 
-/** 地图卡片里逐日柱状图显示几天（今天起） */
-const MAP_BAR_DAYS = 7;
-
-function toCard(resort: Resort, now: Date, scaleCm: number): ResortCard {
+function toCard(resort: Resort): ResortCard {
   const available = resort.forecastSource !== 'unavailable';
   const today = resort.forecast[0];
   const location = locationLabel(resort.province, resort.region);
+  const snow = snowSummary(resort, RESORT_CLIMATE[resort.id]);
+  const season = [snow.seasonText !== '—' ? `本季 ${snow.seasonText} cm` : '', snow.avgText !== '—' ? `往年整季平均 ${snow.avgText} cm` : '']
+    .filter(Boolean).join(' · ');
   return {
     id: resort.id,
     name: resort.name,
     subtitle: today && available ? `${location} · 今日 ${today.tempMinC}° / ${today.tempMaxC}°` : location,
-    forecastAvailable: available,
-    snowText: available ? formatSnowTotal(sumSnowfall(resort.forecast, MAP_FORECAST_DAYS)) : '—',
-    bars: available
-      ? miniBars(resort.forecast.slice(0, MAP_BAR_DAYS).map((day) => day.snowfallCm), scaleCm).map((bar, i) => ({ ...bar, day: shortDayLabel(resort.forecast[i].date, now) }))
-      : [],
+    available,
+    last24hText: snow.last24hText,
+    outlook: available ? buildOutlook(resort.forecast, chinaToday()) : [],
+    seasonLine: season,
     latitude: resort.latitude,
     longitude: resort.longitude,
   };
 }
 
-/** 页面级缓存：marker id（数组下标）→ 雪场 */
+function loadWindow(): SnowWindow {
+  try {
+    const saved: unknown = wx.getStorageSync(WINDOW_KEY);
+    return SNOW_WINDOWS.some((w) => w.id === saved) ? (saved as SnowWindow) : '5d';
+  } catch {
+    return '5d';
+  }
+}
+
+/** 页面级缓存：marker id（下标）→ 雪场 */
 let resorts: Resort[] = [];
+let currentScale = INITIAL_SCALE;
+let selectedIndex = -1;
 
 Page({
   data: {
@@ -62,54 +70,48 @@ Page({
     longitude: INITIAL_CENTER.longitude,
     scale: INITIAL_SCALE,
     markers: [] as MapMarker[],
-    /** 从地区页跳来时聚焦的地区；null 为全国 */
+    /** 顶部地区标签：全国 + 各地区 */
+    regions: REGIONS as readonly Region[],
+    /** 正在看的地区；null 为全国 */
     focusRegion: null as Region | null,
-    legend: SNOW_LEGEND,
-    windowDays: MAP_FORECAST_DAYS,
+    windows: SNOW_WINDOWS,
+    window: '5d' as SnowWindow,
+    windowLabel: '',
+    legend: SNOW_LEGEND.slice().reverse(),
     selected: null as ResortCard | null,
     errorText: '',
     satellite: false,
   },
 
   onLoad() {
-    this.setData({ satellite: loadSatellite() });
+    const window = loadWindow();
+    this.setData({ satellite: loadSatellite(), window, windowLabel: SNOW_WINDOWS.find((w) => w.id === window)?.label ?? '' });
     this.loadResorts();
   },
 
   /** 地区页「在地图上看」通过 switchTab 跳来，带着待聚焦的地区 */
   onShow() {
     const region = takeMapFocus();
-    if (!region) return;
-    this.setData({ focusRegion: region, selected: null });
-    if (resorts.length > 0) {
-      this.renderMarkers(-1);
-      this.fitTo(regionPoints(resorts, region));
-    }
-  },
-
-  onReady() {
-    wx.createMapContext('map', this).initMarkerCluster({ enableDefaultStyle: true, zoomOnClick: true, gridSize: CLUSTER_GRID_PX });
+    if (region) this.focus(region);
   },
 
   async loadResorts() {
     try {
       resorts = await resortRepository.listResorts();
-      this.renderMarkers(-1);
       this.setData({ errorText: '' });
+      this.renderMarkers();
       this.fitTo(regionPoints(resorts, this.data.focusRegion));
     } catch (error) {
       this.setData({ errorText: `加载失败：${error instanceof Error ? error.message : String(error)}` });
     }
   },
 
-  renderMarkers(selectedIndex: number) {
-    this.setData({ markers: resorts.map((resort, index) => buildResortMarker(resort, index, index === selectedIndex)) });
-  },
-
-  onClearFocus() {
-    this.setData({ focusRegion: null, selected: null });
-    this.renderMarkers(-1);
-    this.fitTo(regionPoints(resorts, null));
+  renderMarkers() {
+    this.setData({
+      markers: buildMapMarkers(resorts, {
+        scale: currentScale, focusRegion: this.data.focusRegion, selectedIndex, window: this.data.window, regions: REGIONS,
+      }),
+    });
   },
 
   fitTo(points: MapPoint[]) {
@@ -117,14 +119,56 @@ Page({
     wx.createMapContext('map', this).includePoints({ points, padding: FIT_PADDING });
   },
 
+  /** 看某个地区（null 为全国）：展开该地区的雪场并把镜头移过去 */
+  focus(region: Region | null) {
+    selectedIndex = -1;
+    this.setData({ focusRegion: region, selected: null });
+    if (resorts.length === 0) return;
+    this.renderMarkers();
+    this.fitTo(regionPoints(resorts, region));
+  },
+
+  onRegionChipTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { region: string }>) {
+    const region = event.currentTarget.dataset.region;
+    this.focus(region ? (region as Region) : null);
+  },
+
+  /** 缩放跨过分层界线时重新出标记（地区气泡 ↔ 雪场） */
+  onRegionChange(event: WechatMiniprogram.CustomEvent) {
+    if (event.type !== 'end') return;
+    wx.createMapContext('map', this).getScale({
+      success: (res) => {
+        const crossed = (res.scale >= REGION_SPLIT_SCALE) !== (currentScale >= REGION_SPLIT_SCALE);
+        currentScale = res.scale;
+        if (crossed) this.renderMarkers();
+      },
+    });
+  },
+
   onMarkerTap(event: WechatMiniprogram.MarkerTap) {
-    const index = event.detail.markerId;
-    const resort = resorts[index];
+    const id = Number(event.detail.markerId);
+    if (id >= REGION_ID_BASE) {
+      const region = REGIONS[id - REGION_ID_BASE];
+      if (region) this.focus(region);
+      return;
+    }
+    const resort = resorts[id];
     if (!resort) return;
-    this.renderMarkers(index);
-    // 与列表页相同的全国尺子
-    const scale = barScale(resorts.flatMap((item) => item.forecast.slice(0, MAP_BAR_DAYS).map((day) => day.snowfallCm)));
-    this.setData({ selected: toCard(resort, chinaToday(), scale) });
+    selectedIndex = id;
+    this.renderMarkers();
+    this.setData({ selected: toCard(resort) });
+  },
+
+  onWindowTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { window: SnowWindow }>) {
+    const window = event.currentTarget.dataset.window;
+    if (window === this.data.window) return;
+    try {
+      wx.setStorageSync(WINDOW_KEY, window);
+    } catch {
+      // 记不住只影响下次打开的默认值
+    }
+    this.setData({ window, windowLabel: SNOW_WINDOWS.find((w) => w.id === window)?.label ?? '' });
+    this.renderMarkers();
   },
 
   onLayerTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { satellite: boolean }>) {
@@ -135,7 +179,8 @@ Page({
   },
 
   onCloseCard() {
-    this.renderMarkers(-1);
+    selectedIndex = -1;
+    this.renderMarkers();
     this.setData({ selected: null });
   },
 

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { buildMockResorts } from '../miniprogram/data/mockResorts';
 import { Resort } from '../miniprogram/models/types';
-import { buildResortMarker, estimateLabelWidth, markerIconPath, regionPoints, SNOW_LEGEND } from '../miniprogram/utils/mapView';
+import { buildMapMarkers, buildResortMarker, estimateLabelWidth, markerIconPath, REGION_ID_BASE, regionPoints, SNOW_LEGEND, windowSnow } from '../miniprogram/utils/mapView';
+import { REGIONS } from '../miniprogram/data/catalog';
 import { markForecastUnavailable } from '../miniprogram/utils/forecast';
 
 const resorts = buildMockResorts(new Date(2026, 10, 20));
@@ -25,7 +26,7 @@ describe('buildResortMarker', () => {
       assert.equal(marker.id, 7);
       assert.equal(marker.label?.content, label);
       assert.equal(marker.iconPath, markerIconPath(level as '1-3'));
-      assert.equal(marker.joinCluster, true);
+      assert.equal(marker.joinCluster, false);
       assert.equal(marker.label?.anchorX, -Math.round(estimateLabelWidth(label) / 2));
     }
   });
@@ -91,5 +92,40 @@ describe('locationLabel', () => {
     const { locationLabel } = await import('../miniprogram/utils/labels');
     assert.equal(locationLabel('新疆', '新疆'), '新疆');
     assert.equal(locationLabel('河北', '崇礼'), '河北 · 崇礼');
+  });
+});
+
+describe('region layering', () => {
+  const live = resorts.map((r, i) => ({ ...withSnow(r, r.region === '新疆' ? 2 : 0), forecastSource: 'live' as const, last24hCm: i === 0 ? 4 : 0 }));
+  const opts = { scale: 4, focusRegion: null, selectedIndex: -1, window: '5d' as const, regions: REGIONS };
+
+  it('shows one bubble per region with only its name when zoomed out', () => {
+    const markers = buildMapMarkers(live, opts);
+    const regionsWithResorts = new Set(live.map((r) => r.region));
+    assert.equal(markers.length, regionsWithResorts.size);
+    assert.ok(markers.every((m) => m.id >= REGION_ID_BASE));
+    const xinjiang = markers.find((m) => m.label?.content === '新疆');
+    assert.equal(xinjiang?.iconPath, markerIconPath('10-20')); // 5 天 × 2cm
+    const quiet = markers.find((m) => m.label?.content === '吉林');
+    assert.equal(quiet?.iconPath, markerIconPath('none'));
+    // 黑龙江紧挨在吉林北边：名字放到圆点上方
+    assert.ok((markers.find((m) => m.label?.content === '黑龙江')?.label?.anchorY ?? 0) < 0);
+    assert.ok((quiet?.label?.anchorY ?? 0) > 0);
+  });
+
+  it('expands the focused region and everything once zoomed in', () => {
+    const focused = buildMapMarkers(live, { ...opts, focusRegion: '新疆' });
+    const xjCount = live.filter((r) => r.region === '新疆').length;
+    assert.equal(focused.filter((m) => m.id < REGION_ID_BASE).length, xjCount);
+    assert.equal(buildMapMarkers(live, { ...opts, scale: 8 }).length, live.length);
+  });
+
+  it('switches the time window', () => {
+    assert.equal(windowSnow(live[0], '24h'), 4);
+    const xj = live.find((r) => r.region === '新疆') as Resort;
+    assert.equal(windowSnow(xj, '10d'), Math.min(10, xj.forecast.length) * 2);
+    assert.equal(windowSnow(markForecastUnavailable([live[0]])[0], '5d'), null);
+    const marker = buildResortMarker(live[0], 0, false, '24h');
+    assert.equal(marker.label?.content, `${live[0].shortName} 4.0cm`);
   });
 });
