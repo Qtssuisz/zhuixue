@@ -25,9 +25,12 @@ export interface ResortTrails {
   lifts: Lift[];
 }
 
-/** 雪场地形贴图（山体阴影 + 等高线），范围为 GCJ-02 */
+/** 雪场地形贴图（山体阴影 + 等高线），存放在云存储；范围为 GCJ-02 */
 export interface TerrainOverlay {
+  /** 标准底图版（云文件 ID） */
   src: string;
+  /** 卫星底图版：白色等高线、无阴影（云文件 ID） */
+  srcSatellite: string;
   south: number;
   west: number;
   north: number;

@@ -8,6 +8,7 @@ import {
 import { loadSatellite, loadTerrain, saveSatellite, saveTerrain } from '../../services/mapLayer';
 import { TERRAIN } from '../data/terrain';
 import { labelImage } from '../../services/labelImages';
+import { cloudImageUrl } from '../../services/cloudImages';
 import { TRAILS } from '../data/trails';
 
 /** 自动缩放留白（px，上右下左）：避开顶部筛选与底部信息卡 */
@@ -26,6 +27,8 @@ let resortId = '';
 let labelTargets: Selection[] = [];
 /** 标签生成是异步的：每次重建换一个令牌，过期结果直接丢弃 */
 let labelToken = 0;
+/** 地形贴图加载令牌：快速切换开关 / 底图时只认最后一次 */
+let terrainToken = 0;
 const TERRAIN_OVERLAY_ID = 1;
 
 /**
@@ -84,23 +87,26 @@ Page({
     if (this.data.terrain) this.showTerrain(true);
   },
 
-  /** 等高线 + 山体阴影贴图：开则添加，关则移除 */
+  /** 等高线贴图：开则按当前底图（标准 / 卫星）加载对应版本，关则移除 */
   showTerrain(on: boolean) {
     const terrain = TERRAIN[resortId];
     if (!terrain) return;
+    terrainToken += 1;
+    const token = terrainToken;
     const map = groundOverlays(wx.createMapContext('trailmap', this));
-    if (!on) {
-      map.removeGroundOverlay({ id: TERRAIN_OVERLAY_ID });
-      return;
-    }
-    map.addGroundOverlay({
-      id: TERRAIN_OVERLAY_ID,
-      src: terrain.src,
-      bounds: terrainBounds(terrain),
-      opacity: 1,
-      zIndex: 1,
-      fail: () => this.setData({ terrainAvailable: false }),
-    });
+    map.removeGroundOverlay({ id: TERRAIN_OVERLAY_ID });
+    if (!on) return;
+    cloudImageUrl(this.data.satellite ? terrain.srcSatellite : terrain.src)
+      .then((src) => {
+        if (token !== terrainToken) return;
+        map.addGroundOverlay({
+          id: TERRAIN_OVERLAY_ID, src, bounds: terrainBounds(terrain), opacity: 1, zIndex: 1,
+          fail: () => this.setData({ terrainAvailable: false }),
+        });
+      })
+      .catch(() => {
+        if (token === terrainToken) this.setData({ terrainAvailable: false });
+      });
   },
 
   onTerrainTap() {
@@ -226,6 +232,7 @@ Page({
     saveSatellite(satellite);
     this.setData({ satellite });
     this.render();
+    if (this.data.terrain) this.showTerrain(true);
   },
 
   onCloseInfo() {

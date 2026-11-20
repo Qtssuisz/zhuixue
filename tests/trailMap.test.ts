@@ -170,15 +170,13 @@ describe('exported trail data', () => {
 });
 
 describe('terrain overlays', () => {
-  it('ships a PNG for every entry, covering all of that resort’s trails, small enough for the subpackage', async () => {
-    const { existsSync, statSync } = await import('node:fs');
+  it('points every entry at both cloud images and covers all of that resort’s trails', async () => {
     const { TERRAIN } = await import('../miniprogram/packageTrails/data/terrain');
     const { terrainBounds } = await import('../miniprogram/utils/trailMap');
     assert.ok(Object.keys(TERRAIN).length > 0);
     for (const [id, terrain] of Object.entries(TERRAIN)) {
-      const file = `miniprogram${terrain.src}`;
-      assert.ok(existsSync(file), `${id}: missing ${file}`);
-      assert.ok(statSync(file).size < 400 * 1024, `${id}: ${file} too large`);
+      assert.match(terrain.src, new RegExp(`^cloud://.+/terrain/${id}\\.png$`));
+      assert.match(terrain.srcSatellite, new RegExp(`^cloud://.+/terrain/${id}-sat\\.png$`));
       const box = terrainBounds(terrain);
       for (const p of boundsPoints(TRAILS[id])) {
         assert.ok(p.latitude > box.southwest.latitude && p.latitude < box.northeast.latitude
