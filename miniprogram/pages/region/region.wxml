@@ -1,0 +1,16 @@
+<import src="../../templates/snow-rows.wxml" />
+
+<view wx:if="{{errorText}}" class="empty">{{errorText}}</view>
+<block wx:else>
+  <view class="page-header">
+    <text class="page-title">{{region}} <text class="count">{{rows.length}} 家雪场</text></text>
+    <text class="page-sub">{{headline}}</text>
+  </view>
+  <view wx:if="{{loading}}" class="empty">加载中…</view>
+  <view wx:else class="panel">
+    <template is="snowRows" data="{{rows, days, ranked: false}}" />
+  </view>
+  <view class="actions">
+    <view class="btn btn-ghost" hover-class="row-hover" bindtap="onMapTap">在地图上看{{region}}</view>
+  </view>
+</block>

@@ -4,7 +4,7 @@ import { buildMockResorts } from '../miniprogram/data/mockResorts';
 import { DailyForecast, Resort } from '../miniprogram/models/types';
 import { buildBars, peakDay } from '../miniprogram/utils/detail';
 import { markForecastUnavailable } from '../miniprogram/utils/forecast';
-import { dateLine, dayLabels, headline, rankRows, toHomeRow } from '../miniprogram/utils/home';
+import { dateLine, dayLabels, headline, rankRows, regionHeadline, regionTiles, toHomeRow } from '../miniprogram/utils/home';
 import { shortDayLabel } from '../miniprogram/utils/snow';
 import { formatSnowCm, snowCell } from '../miniprogram/utils/snowCells';
 
@@ -86,5 +86,65 @@ describe('detail bars', () => {
   it('finds the snowiest day, ignoring traces under 1cm', () => {
     assert.equal(peakDay(forecast, TODAY), '周二');
     assert.equal(peakDay(forecast.map((d) => ({ ...d, snowfallCm: 0.5 })), TODAY), null);
+  });
+});
+
+describe('regionTiles', () => {
+  const resorts = buildMockResorts(TODAY);
+  const pick = (id: string) => {
+    const resort = resorts.find((r) => r.id === id);
+    if (!resort) throw new Error(`missing ${id}`);
+    return resort;
+  };
+  const rows = [
+    toHomeRow(withSnow(pick('wanlong'), [0, 0, 0, 0, 0, 0, 0])),
+    toHomeRow(withSnow(pick('nanshan'), [0, 0, 0, 0, 0, 0, 0])),
+    toHomeRow(withSnow(pick('beidahu'), [0, 0, 1.9, 0.1, 0, 0, 0])),
+    toHomeRow(withSnow(pick('wanfeng'), [0, 0, 3.7, 2.4, 0, 0, 0])),
+    toHomeRow(withSnow(pick('hemu'), [0, 0, 0, 0, 6.7, 2.2, 0])),
+    toHomeRow(withSnow(pick('yabuli'), [0, 0, 0, 0.5, 0, 0, 0])),
+    toHomeRow(markForecastUnavailable([pick('xiling')])[0]),
+  ];
+  const order = ['崇礼', '京津冀', '吉林', '黑龙江', '新疆', '西南', '华东'] as const;
+
+  it('pins popular regions first, then sorts the rest by max snowfall', () => {
+    const tiles = regionTiles(rows, [...order]);
+    assert.deepEqual(tiles.map((t) => t.region), ['崇礼', '京津冀', '新疆', '吉林', '黑龙江', '西南']);
+  });
+
+  it('describes each region and skips regions without resorts', () => {
+    const tiles = new Map(regionTiles(rows, [...order]).map((t) => [t.region, t]));
+    assert.equal(tiles.get('新疆')?.note, '最多 6.7 cm · 禾木');
+    assert.equal(tiles.get('吉林')?.note, '最多 6.1 cm · 万峰通化');
+    assert.equal(tiles.get('吉林')?.count, 2);
+    assert.equal(tiles.get('黑龙江')?.note, '仅有微量降雪');
+    assert.equal(tiles.get('崇礼')?.note, '暂无降雪');
+    assert.equal(tiles.get('西南')?.note, '预报暂不可用');
+    assert.equal(tiles.has('华东'), false);
+    assert.equal(tiles.get('新疆')?.snowy, true);
+    assert.equal(tiles.get('黑龙江')?.snowy, false);
+  });
+
+  it('writes the region headline', () => {
+    assert.equal(regionHeadline(rows.slice(2, 4)), '未来 5 天，万峰通化 降雪最多，约 6.1 cm');
+    assert.equal(regionHeadline(rows.slice(0, 1)), '未来 5 天暂无明显降雪');
+    assert.equal(regionHeadline([rows[6]]), '预报暂不可用，请稍后重试');
+  });
+});
+
+describe('mapFocus', () => {
+  it('hands the requested region to the map once', async () => {
+    const { requestMapFocus, takeMapFocus } = await import('../miniprogram/services/mapFocus');
+    assert.equal(takeMapFocus(), null);
+    requestMapFocus('吉林');
+    assert.equal(takeMapFocus(), '吉林');
+    assert.equal(takeMapFocus(), null);
+  });
+});
+
+describe('formatSnowTotal', () => {
+  it('writes trace totals as numbers instead of a dot', async () => {
+    const { formatSnowTotal } = await import('../miniprogram/utils/snowCells');
+    assert.deepEqual([0, 0.5, 2.44, 12.6].map(formatSnowTotal), ['0', '0.5', '2.4', '13']);
   });
 });

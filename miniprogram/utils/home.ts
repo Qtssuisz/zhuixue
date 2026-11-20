@@ -1,6 +1,6 @@
 import { Resort } from '../models/types';
 import { shortDayLabel, sumSnowfall } from './snow';
-import { formatSnowCm, SnowCell, snowCell } from './snowCells';
+import { formatSnowCm, formatSnowTotal, SnowCell, snowCell } from './snowCells';
 
 export const HOME_WINDOW_DAYS = 5;
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
@@ -26,7 +26,7 @@ export function toHomeRow(resort: Resort): HomeRow {
     region: resort.region,
     available,
     totalCm,
-    totalText: available ? formatSnowCm(totalCm) || '0' : '—',
+    totalText: available ? formatSnowTotal(totalCm) : '—',
     cells: available ? resort.forecast.map((day) => snowCell(day.snowfallCm)) : [],
   };
 }
@@ -52,4 +52,50 @@ export function headline(rows: readonly HomeRow[]): { lead: string; name: string
 
 export function dateLine(today: Date): string {
   return `${today.getMonth() + 1}月${today.getDate()}日 ${WEEKDAYS[today.getDay()]}`;
+}
+
+export const HOME_TOP_COUNT = 5;
+/** 热门地区固定排在地区格最前，不随降雪多少移动，方便回访用户找到常去的雪场 */
+export const PINNED_REGIONS: readonly Resort['region'][] = ['崇礼', '京津冀'];
+
+export interface RegionTile {
+  region: Resort['region'];
+  count: number;
+  maxCm: number;
+  /** 「最多 6.7 cm · 禾木」/「仅有微量降雪」/「暂无降雪」/「预报暂不可用」 */
+  note: string;
+  snowy: boolean;
+}
+
+/** 汇总每个地区：最大 5 天降雪及对应雪场。地区顺序：固定热门在前，其余按最大降雪降序，并列保持目录顺序。 */
+export function regionTiles(rows: readonly HomeRow[], regionOrder: readonly Resort['region'][]): RegionTile[] {
+  const tiles = regionOrder.map((region): RegionTile => {
+    const inRegion = rows.filter((row) => row.region === region);
+    const available = inRegion.filter((row) => row.available);
+    const best = rankRows(available)[0];
+    const maxCm = best ? best.totalCm : 0;
+    let note = '暂无降雪';
+    if (available.length === 0) note = '预报暂不可用';
+    else if (maxCm >= 1 && best) note = `最多 ${formatSnowCm(maxCm)} cm · ${best.shortName}`;
+    else if (maxCm > 0) note = '仅有微量降雪';
+    return { region, count: inRegion.length, maxCm, note, snowy: maxCm >= 1 };
+  }).filter((tile) => tile.count > 0);
+
+  const pinned = PINNED_REGIONS
+    .map((region) => tiles.find((tile) => tile.region === region))
+    .filter((tile): tile is RegionTile => tile !== undefined);
+  const rest = tiles
+    .filter((tile) => !PINNED_REGIONS.includes(tile.region))
+    .map((tile, index) => ({ tile, index }))
+    .sort((a, b) => b.tile.maxCm - a.tile.maxCm || a.index - b.index)
+    .map(({ tile }) => tile);
+  return [...pinned, ...rest];
+}
+
+/** 地区页标题下的一句话 */
+export function regionHeadline(rows: readonly HomeRow[]): string {
+  const top = rankRows(rows)[0];
+  if (!top || !top.available) return '预报暂不可用，请稍后重试';
+  if (top.totalCm < 1) return `未来 ${HOME_WINDOW_DAYS} 天暂无明显降雪`;
+  return `未来 ${HOME_WINDOW_DAYS} 天，${top.shortName} 降雪最多，约 ${formatSnowCm(top.totalCm)} cm`;
 }

@@ -1,22 +1,16 @@
-.header { display: flex; flex-direction: column; padding: 32rpx 40rpx 8rpx; }
-.date { font-size: 26rpx; color: var(--muted); }
-.title { font-size: 52rpx; font-weight: 700; line-height: 1.4; margin-top: 8rpx; }
-.subtitle { font-size: 28rpx; color: var(--text-2); }
-.accent { color: var(--accent); font-weight: 600; }
-.chips { white-space: nowrap; padding: 32rpx 32rpx 8rpx; box-sizing: border-box; }
-.panel {
-  margin: 20rpx 32rpx 32rpx; background: var(--card); border: 1rpx solid var(--border);
-  border-radius: var(--radius-xl); overflow: hidden;
+.section-head { display: flex; justify-content: space-between; align-items: baseline; padding: 12rpx 40rpx 20rpx; }
+.section-title { font-size: 32rpx; font-weight: 600; }
+.section-note { font-size: 24rpx; color: var(--muted); }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20rpx; padding: 0 32rpx 48rpx; }
+.tile {
+  min-height: 152rpx; box-sizing: border-box; padding: 24rpx 28rpx; border-radius: 32rpx;
+  background: var(--card); border: 1rpx solid var(--border);
+  display: flex; flex-direction: column; justify-content: space-between;
 }
-.panel-head { display: flex; justify-content: space-between; align-items: center; padding: 28rpx 32rpx 8rpx; }
-.panel-title { font-size: 30rpx; font-weight: 600; }
-.panel-note { font-size: 24rpx; color: var(--muted); }
-.row { display: flex; align-items: center; padding: 22rpx 32rpx; border-top: 1rpx solid var(--divider); }
-.row-head { border-top: none; padding-top: 4rpx; padding-bottom: 8rpx; }
-.row-hover { background: var(--card-alt); }
-.name-col { width: 176rpx; flex: none; display: flex; flex-direction: column; margin-right: 16rpx; }
-.name { font-size: 28rpx; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.meta { font-size: 22rpx; color: var(--muted); margin-top: 4rpx; }
-.total { color: var(--text); font-weight: 600; }
-.grow { flex: 1; min-width: 0; }
-.unavailable { font-size: 24rpx; color: var(--faint); }
+.tile-snowy { background: var(--accent-soft); border-color: #CFE2FB; }
+.tile-hover { opacity: 0.8; }
+.tile-top { display: flex; justify-content: space-between; align-items: baseline; }
+.tile-name { font-size: 32rpx; font-weight: 700; }
+.tile-count { font-size: 22rpx; color: var(--muted); }
+.tile-note { font-size: 24rpx; color: var(--muted); margin-top: 12rpx; }
+.tile-snowy .tile-note { color: #1747A6; font-weight: 600; }

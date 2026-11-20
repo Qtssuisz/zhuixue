@@ -1,0 +1,28 @@
+<!-- 雪场行列表：名称 + 逐日雪量格。数据：rows(HomeRow[])、days(string[])、ranked(boolean)。点击触发页面的 onResortTap。 -->
+<template name="snowRows">
+  <view class="row row-head">
+    <view wx:if="{{ranked}}" class="rank"></view>
+    <view class="name-col"></view>
+    <view class="day-labels grow">
+      <text wx:for="{{days}}" wx:key="index">{{item}}</text>
+    </view>
+  </view>
+  <view
+    wx:for="{{rows}}"
+    wx:key="id"
+    class="row"
+    hover-class="row-hover"
+    data-id="{{item.id}}"
+    bindtap="onResortTap"
+  >
+    <text wx:if="{{ranked}}" class="rank">{{index + 1}}</text>
+    <view class="name-col">
+      <text class="name">{{item.shortName}}</text>
+      <text class="meta">{{item.province}} · <text class="total">{{item.totalText}}</text> cm</text>
+    </view>
+    <view wx:if="{{item.available}}" class="cells grow">
+      <view wx:for="{{item.cells}}" wx:for-item="cell" wx:key="index" class="cell" style="background: {{cell.bg}}; color: {{cell.fg}}">{{cell.text}}</view>
+    </view>
+    <text wx:else class="grow unavailable">预报暂不可用</text>
+  </view>
+</template>

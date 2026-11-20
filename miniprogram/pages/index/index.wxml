@@ -1,51 +1,41 @@
-<view class="header">
-  <text class="date">{{dateText}} · 和风天气</text>
-  <text class="title" bindlongpress="onTitleLongPress">这周去哪滑？</text>
-  <text class="subtitle">{{headline.lead}}<text class="accent">{{headline.name}}</text>{{headline.tail}}</text>
+<import src="../../templates/snow-rows.wxml" />
+
+<view class="page-header">
+  <text class="page-kicker">{{dateText}} · 和风天气</text>
+  <text class="page-title" bindlongpress="onTitleLongPress">这周去哪滑？</text>
+  <text class="page-sub">{{headline.lead}}<text class="accent">{{headline.name}}</text>{{headline.tail}}</text>
 </view>
 
-<scroll-view class="chips" scroll-x enhanced show-scrollbar="{{false}}">
-  <view
-    wx:for="{{regions}}"
-    wx:key="*this"
-    class="chip {{item === activeRegion ? 'chip-active' : ''}}"
-    data-region="{{item}}"
-    bindtap="onRegionTap"
-  >{{item}}</view>
-</scroll-view>
-
-<view class="panel">
-  <view class="panel-head">
-    <text class="panel-title">{{windowDays}} 天降雪排行</text>
-    <text class="panel-note">逐日降雪 cm</text>
+<view wx:if="{{loading}}" class="empty">加载中…</view>
+<view wx:elif="{{errorText}}" class="empty">{{errorText}}</view>
+<block wx:else>
+  <view class="panel">
+    <view class="panel-head">
+      <text class="panel-title">全国粉雪榜 · {{windowDays}} 天</text>
+      <text class="panel-note">逐日 cm</text>
+    </view>
+    <template is="snowRows" data="{{rows: top, days, ranked: true}}" />
+    <view class="panel-link" hover-class="row-hover" bindtap="onRankingTap">查看完整榜单（{{totalCount}} 家）›</view>
   </view>
 
-  <view wx:if="{{loading}}" class="empty">加载中…</view>
-  <view wx:elif="{{errorText}}" class="empty">{{errorText}}</view>
-  <view wx:elif="{{rows.length === 0}}" class="empty">该地区暂无雪场</view>
-  <block wx:else>
-    <view class="row row-head">
-      <view class="name-col"></view>
-      <view class="day-labels grow">
-        <text wx:for="{{days}}" wx:key="index">{{item}}</text>
-      </view>
-    </view>
+  <view class="section-head">
+    <text class="section-title">按地区</text>
+    <text class="section-note">未来 {{windowDays}} 天最大降雪</text>
+  </view>
+  <view class="tiles">
     <view
-      wx:for="{{rows}}"
-      wx:key="id"
-      class="row"
-      hover-class="row-hover"
-      data-id="{{item.id}}"
-      bindtap="onResortTap"
+      wx:for="{{tiles}}"
+      wx:key="region"
+      class="tile {{item.snowy ? 'tile-snowy' : ''}}"
+      hover-class="tile-hover"
+      data-region="{{item.region}}"
+      bindtap="onRegionTap"
     >
-      <view class="name-col">
-        <text class="name">{{item.shortName}}</text>
-        <text class="meta">{{item.province}} · <text class="total">{{item.totalText}}</text> cm</text>
+      <view class="tile-top">
+        <text class="tile-name">{{item.region}}</text>
+        <text class="tile-count">{{item.count}} 家</text>
       </view>
-      <view wx:if="{{item.available}}" class="cells grow">
-        <view wx:for="{{item.cells}}" wx:for-item="cell" wx:key="index" class="cell" style="background: {{cell.bg}}; color: {{cell.fg}}">{{cell.text}}</view>
-      </view>
-      <text wx:else class="grow unavailable">预报暂不可用</text>
+      <text class="tile-note">{{item.note}}</text>
     </view>
-  </block>
-</view>
+  </view>
+</block>

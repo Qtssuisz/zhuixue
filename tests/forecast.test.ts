@@ -64,3 +64,22 @@ describe('isForecastStale', () => {
     assert.equal(isForecastStale('2026-11-20T08:59:00Z', now), true);
   });
 });
+
+describe('createLiveRepository cache', () => {
+  it('reuses one fetch within the TTL, refetches when fresh or expired', async () => {
+    const { createLiveRepository, LIST_CACHE_TTL_MS } = await import('../miniprogram/services/resortRepository');
+    let forecastCalls = 0;
+    let now = new Date(2026, 10, 20, 12, 0);
+    const forecastClient = { fetchForecasts: async () => { forecastCalls += 1; return { provider: 'qweather' as const, attribution: 'x', results: [] }; } };
+    const conditionsClient = { list: async () => [], whoami: async () => ({ openid: 'o', isAdmin: false }), update: async () => { throw new Error('unused'); } };
+    const repo = createLiveRepository(forecastClient, conditionsClient, () => now);
+    await repo.listResorts();
+    await repo.getResort('wanlong');
+    assert.equal(forecastCalls, 1);
+    await repo.listResorts(true);
+    assert.equal(forecastCalls, 2);
+    now = new Date(now.getTime() + LIST_CACHE_TTL_MS + 1);
+    await repo.listResorts();
+    assert.equal(forecastCalls, 3);
+  });
+});

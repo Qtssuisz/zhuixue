@@ -8,13 +8,7 @@
   bindmarkertap="onMarkerTap"
 ></map>
 
-<scroll-view class="chips" scroll-x enhanced show-scrollbar="{{false}}">
-  <view
-    wx:for="{{regions}}" wx:key="*this"
-    class="chip floating {{item === activeRegion ? 'chip-active' : ''}}"
-    data-region="{{item}}" bindtap="onRegionTap"
-  >{{item}}</view>
-</scroll-view>
+<view wx:if="{{focusRegion}}" class="focus chip chip-active floating" bindtap="onClearFocus">{{focusRegion}}  ×</view>
 
 <view wx:if="{{errorText}}" class="error">{{errorText}}</view>
 
