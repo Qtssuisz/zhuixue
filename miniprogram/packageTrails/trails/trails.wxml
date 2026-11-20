@@ -9,6 +9,9 @@
     polyline="{{polylines}}"
     polygons="{{polygons}}"
     enable-overlooking="{{false}}"
+    enable-rotate
+    enable-satellite="{{satellite}}"
+    show-compass
     bindtap="onMapTap"
   ></map>
 
@@ -19,6 +22,11 @@
       data-id="{{item.id}}" bindtap="onFilterTap"
     >{{item.label}}</view>
   </scroll-view>
+
+  <view class="layer-toggle" style="top: 120rpx">
+    <view class="layer-option {{!satellite ? 'layer-option-active' : ''}}" data-satellite="{{false}}" bindtap="onLayerTap">地图</view>
+    <view class="layer-option {{satellite ? 'layer-option-active' : ''}}" data-satellite="{{true}}" bindtap="onLayerTap">卫星</view>
+  </view>
 
   <view wx:if="{{!info}}" class="legend">
     <view wx:for="{{legend}}" wx:key="label" class="legend-row">

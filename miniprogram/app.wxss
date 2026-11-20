@@ -99,3 +99,10 @@ page {
 .star-col { width: 72rpx; flex: none; }
 .star { height: 88rpx; display: flex; align-items: center; justify-content: flex-end; font-size: 36rpx; color: var(--faint); }
 .star-on { color: var(--accent); }
+/* 地图底图切换（标准 / 卫星） */
+.layer-toggle {
+  position: fixed; right: 32rpx; display: flex; border-radius: 999rpx; overflow: hidden;
+  background: var(--card); border: 1rpx solid var(--border); box-shadow: 0 4rpx 16rpx rgba(15, 26, 42, 0.12); font-size: 24rpx;
+}
+.layer-option { padding: 12rpx 24rpx; color: var(--text-2); }
+.layer-option-active { background: var(--text); color: #FFFFFF; font-weight: 600; }

@@ -1,5 +1,5 @@
 .map { width: 100vw; height: 100vh; }
-.filters { position: fixed; top: 24rpx; left: 0; right: 0; white-space: nowrap; padding: 0 32rpx; box-sizing: border-box; }
+.filters { position: fixed; top: 24rpx; left: 0; right: 120rpx; /* 右侧留给指南针 */ white-space: nowrap; padding: 0 32rpx; box-sizing: border-box; }
 .floating { box-shadow: 0 4rpx 16rpx rgba(15, 26, 42, 0.12); }
 .legend {
   position: fixed; left: 32rpx; bottom: 64rpx; padding: 20rpx 24rpx; border-radius: 20rpx;

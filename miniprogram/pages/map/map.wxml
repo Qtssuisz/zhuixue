@@ -5,8 +5,14 @@
   longitude="{{longitude}}"
   scale="{{scale}}"
   markers="{{markers}}"
+  enable-satellite="{{satellite}}"
   bindmarkertap="onMarkerTap"
 ></map>
+
+<view class="layer-toggle" style="top: 24rpx">
+  <view class="layer-option {{!satellite ? 'layer-option-active' : ''}}" data-satellite="{{false}}" bindtap="onLayerTap">地图</view>
+  <view class="layer-option {{satellite ? 'layer-option-active' : ''}}" data-satellite="{{true}}" bindtap="onLayerTap">卫星</view>
+</view>
 
 <view wx:if="{{focusRegion}}" class="focus chip chip-active floating" bindtap="onClearFocus">{{focusRegion}}  ×</view>
 

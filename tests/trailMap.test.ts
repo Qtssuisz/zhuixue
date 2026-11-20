@@ -5,7 +5,8 @@ import { RESORT_CATALOG } from '../miniprogram/data/catalog';
 import { ResortTrails } from '../miniprogram/models/trails';
 import { TRAILS } from '../miniprogram/packageTrails/data/trails';
 import {
-  boundsPoints, buildOverlays, describeFeature, distanceToLineM, groupOf, legendFor, lineLengthM, matchesFilter, pickFeature,
+  boundsPoints, buildOverlays, describeFeature, distanceToLineM, featurePoints, groupOf, legendFor, LIFT_COLOR, lineLengthM, matchesFilter,
+  metersPerPixel, pickFeature, tapToleranceM,
 } from '../miniprogram/utils/trailMap';
 
 // 约 111 米 / 0.001 纬度：一条南北向 222 米的初级道、一条东西向的高级道、一条缆车、一个中级雪道面
@@ -63,6 +64,47 @@ describe('pickFeature', () => {
   it('measures distance to a line in metres', () => {
     const d = distanceToLineM([40.001, 115.001], trails.pistes[0].points);
     assert.ok(d > 80 && d < 90, `got ${d}`); // 0.001 经度 ≈ 85 米（纬度 40°）
+  });
+});
+
+describe('finger-sized tap tolerance', () => {
+  it('converts map scale to metres per pixel (Web Mercator)', () => {
+    assert.ok(Math.abs(metersPerPixel(14, 0) - 9.55) < 0.05);
+    assert.ok(Math.abs(metersPerPixel(15, 40) - metersPerPixel(14, 40) / 2) < 1e-9);
+  });
+  it('scales tolerance with zoom so a fingertip always counts, with a 40m floor', () => {
+    assert.ok(tapToleranceM(14, 41) > 150, `zoomed-out tolerance ${tapToleranceM(14, 41)}`);
+    assert.equal(tapToleranceM(20, 41), 40);
+    // 缩放 14 时手指偏出约 120 米也能点中初级道
+    assert.deepEqual(pickFeature(trails, 'all', [40.001, 114.9986], tapToleranceM(14, 40)), { kind: 'piste', id: 1 });
+  });
+  it('selects a piste area when tapping inside it', () => {
+    assert.deepEqual(pickFeature(trails, 'all', [40.0107, 115.0103], 1), { kind: 'piste', id: 3 });
+  });
+});
+
+describe('featurePoints', () => {
+  it('returns the selected feature geometry for focusing the camera', () => {
+    assert.equal(featurePoints(trails, { kind: 'piste', id: 1 }).length, 2);
+    assert.deepEqual(featurePoints(trails, { kind: 'lift', id: 9 })[0], { latitude: 40, longitude: 115.01 });
+    assert.deepEqual(featurePoints(trails, null), []);
+  });
+});
+
+describe('satellite outline', () => {
+  it('outlines every line in white on satellite imagery only', () => {
+    assert.ok(buildOverlays(trails, 'all', null).polylines.every((l) => l.borderWidth === 0));
+    assert.ok(buildOverlays(trails, 'all', null, true).polylines.every((l) => l.borderWidth === 1 && l.borderColor === '#FFFFFF'));
+  });
+});
+
+describe('lift style', () => {
+  it('draws lifts as red dashed lines and lists them that way in the legend', () => {
+    const lift = buildOverlays(trails, 'all', null).polylines[0];
+    assert.equal(lift.color, LIFT_COLOR);
+    assert.equal(lift.dottedLine, true);
+    assert.equal(LIFT_COLOR, '#DC2626');
+    assert.deepEqual(legendFor(trails).at(-1), { label: '缆车', color: '#DC2626', dotted: true });
   });
 });
 

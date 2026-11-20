@@ -7,6 +7,7 @@ import { buildResortMarker, MAP_FORECAST_DAYS, regionPoints, SNOW_LEGEND } from 
 import { shortDayLabel, sumSnowfall } from '../../utils/snow';
 import { barScale, MiniBar, miniBars } from '../../utils/snowBars';
 import { formatSnowTotal } from '../../utils/snowCells';
+import { loadSatellite, saveSatellite } from '../../services/mapLayer';
 
 /** 中国大致中心，数据加载前的初始视野 */
 const INITIAL_CENTER = { latitude: 40, longitude: 108 };
@@ -64,9 +65,11 @@ Page({
     windowDays: MAP_FORECAST_DAYS,
     selected: null as ResortCard | null,
     errorText: '',
+    satellite: false,
   },
 
   onLoad() {
+    this.setData({ satellite: loadSatellite() });
     this.loadResorts();
   },
 
@@ -119,6 +122,13 @@ Page({
     // 与列表页相同的全国尺子
     const scale = barScale(resorts.flatMap((item) => item.forecast.map((day) => day.snowfallCm)));
     this.setData({ selected: toCard(resort, new Date(), scale) });
+  },
+
+  onLayerTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { satellite: boolean }>) {
+    const satellite = event.currentTarget.dataset.satellite === true;
+    if (satellite === this.data.satellite) return;
+    saveSatellite(satellite);
+    this.setData({ satellite });
   },
 
   onCloseCard() {

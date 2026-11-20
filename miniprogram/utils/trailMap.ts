@@ -9,7 +9,7 @@ export const GROUP_STYLE: Record<TrailGroup, { label: string; color: string; dot
   easy: { label: '初级', color: '#16A34A', dotted: false },
   intermediate: { label: '中级', color: '#1F5FD1', dotted: false },
   advanced: { label: '高级', color: '#111827', dotted: false },
-  freeride: { label: '野雪', color: '#C2410C', dotted: true },
+  freeride: { label: '野雪', color: '#D97706', dotted: true },
   unknown: { label: '未标注', color: '#8A97AA', dotted: false },
 };
 
@@ -21,13 +21,26 @@ export const FILTERS: { id: TrailFilter; label: string }[] = [
   { id: 'other', label: '其他' },
 ];
 
-const LIFT_COLOR = '#3D4B61';
+/** 缆车：红色虚线，与绿 / 蓝 / 黑雪道一眼区分 */
+export const LIFT_COLOR = '#DC2626';
 const LIFT_LABEL: Record<string, string> = {
   cable_car: '索道', gondola: '吊厢', chair_lift: '吊椅', mixed_lift: '吊厢吊椅混合',
   drag_lift: '拖牵', 't-bar': 'T 型拖牵', 'j-bar': '拖牵', platter: '拖牵', rope_tow: '拖绳', magic_carpet: '魔毯',
 };
-/** 点击时认为「点中」的最大距离（米） */
+/** 点击时认为「点中」的最小距离（米）；实际容差随缩放按手指大小放大，见 tapToleranceM */
 export const TAP_TOLERANCE_M = 40;
+/** 手指点击的有效半径（屏幕 px） */
+const FINGER_RADIUS_PX = 24;
+
+/** Web Mercator 下某缩放级别每个屏幕 px 对应的地面米数 */
+export function metersPerPixel(scale: number, latitude: number): number {
+  return (156_543.033_92 * Math.cos((latitude * Math.PI) / 180)) / 2 ** scale;
+}
+
+/** 当前缩放下手指半径对应的米数；放大到很近时不低于 TAP_TOLERANCE_M */
+export function tapToleranceM(scale: number, latitude: number): number {
+  return Math.max(TAP_TOLERANCE_M, metersPerPixel(scale, latitude) * FINGER_RADIUS_PX);
+}
 const PISTE_WIDTH = 4;
 const SELECTED_WIDTH = 8;
 
@@ -55,8 +68,9 @@ export interface TrailOverlays {
   polygons: MapPolygon[];
 }
 
-/** 生成地图覆盖物；选中的雪道加粗并加白边，绘制在最上层 */
-export function buildOverlays(trails: ResortTrails, filter: TrailFilter, selection: Selection): TrailOverlays {
+/** 生成地图覆盖物；选中的雪道加粗并加白边，绘制在最上层。卫星底图较暗，所有线条都描 1px 白边 */
+export function buildOverlays(trails: ResortTrails, filter: TrailFilter, selection: Selection, satellite = false): TrailOverlays {
+  const outline = satellite ? 1 : 0;
   const visible = trails.pistes.filter((piste) => matchesFilter(piste, filter));
   const isSelected = (kind: 'piste' | 'lift', id: number) => selection !== null && selection.kind === kind && selection.id === id;
   const pisteLine = (piste: Piste): MapPolyline => {
@@ -68,7 +82,7 @@ export function buildOverlays(trails: ResortTrails, filter: TrailFilter, selecti
       width: selected ? SELECTED_WIDTH : PISTE_WIDTH,
       dottedLine: style.dotted,
       borderColor: '#FFFFFF',
-      borderWidth: selected ? 2 : 0,
+      borderWidth: selected ? 2 : outline,
       level: 'abovelabels',
     };
   };
@@ -78,7 +92,7 @@ export function buildOverlays(trails: ResortTrails, filter: TrailFilter, selecti
     width: isSelected('lift', lift.id) ? 5 : 2,
     dottedLine: true,
     borderColor: '#FFFFFF',
-    borderWidth: isSelected('lift', lift.id) ? 2 : 0,
+    borderWidth: isSelected('lift', lift.id) ? 2 : outline,
     level: 'abovelabels',
   });
   const lines = visible.filter((piste) => !piste.area);
@@ -116,13 +130,23 @@ export function distanceToLineM(point: LatLngTuple, line: readonly LatLngTuple[]
   return best;
 }
 
-/** 找出点击位置附近最近的可见雪道或缆车；超出容差返回 null */
+/** 射线法判断点是否在多边形内 */
+function insidePolygon([lat, lng]: LatLngTuple, ring: readonly LatLngTuple[]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+    const [yi, xi] = ring[i]; const [yj, xj] = ring[j];
+    if ((yi > lat) !== (yj > lat) && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** 找出点击位置附近最近的可见雪道或缆车；超出容差返回 null。点在雪道面内部算距离 0 */
 export function pickFeature(trails: ResortTrails, filter: TrailFilter, point: LatLngTuple, toleranceM = TAP_TOLERANCE_M): Selection {
   let best: Selection = null;
   let bestDist = toleranceM;
   for (const piste of trails.pistes) {
     if (!matchesFilter(piste, filter)) continue;
-    const d = distanceToLineM(point, piste.points);
+    const d = piste.area && insidePolygon(point, piste.points) ? 0 : distanceToLineM(point, piste.points);
     if (d <= bestDist) { bestDist = d; best = { kind: 'piste', id: piste.id }; }
   }
   for (const lift of trails.lifts) {
@@ -160,6 +184,14 @@ export function describeFeature(trails: ResortTrails, selection: Selection): Fea
     subtitle: `${LIFT_LABEL[lift.kind] ?? '缆车'} · 约 ${Math.round(lineLengthM(lift.points) / 10) * 10} 米`,
     color: LIFT_COLOR,
   };
+}
+
+/** 选中要素的几何点，用于把镜头对准它 */
+export function featurePoints(trails: ResortTrails, selection: Selection): MapPoint[] {
+  if (!selection) return [];
+  const list: readonly (Piste | Lift)[] = selection.kind === 'piste' ? trails.pistes : trails.lifts;
+  const feature = list.find((f) => f.id === selection.id);
+  return feature ? toPoints(feature.points) : [];
 }
 
 /** 视野范围：每条线取首尾点，足够框住整个雪场 */
