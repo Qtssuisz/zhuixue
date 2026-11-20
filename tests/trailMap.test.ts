@@ -190,16 +190,29 @@ describe('terrain overlays', () => {
 
 describe('trail labels', () => {
   it('labels named, visible pistes and lifts at their middle, coloured like the line', async () => {
-    const { buildLabels, midpointAlong } = await import('../miniprogram/utils/trailMap');
-    const { markers, targets } = buildLabels(trails, 'all');
-    assert.deepEqual(markers.map((m) => m.label?.content), ['初级道', '中级面', 'A 索']); // 无名高级道不标
-    assert.deepEqual(targets, [{ kind: 'piste', id: 1 }, { kind: 'piste', id: 3 }, { kind: 'lift', id: 9 }]);
-    assert.equal(markers[0].label?.color, '#16A34A');
-    assert.equal(markers[2].label?.color, LIFT_COLOR);
-    assert.ok(Math.abs(markers[0].latitude - 40.001) < 1e-9); // 南北向 222 米的中点
-    assert.ok(markers.every((m, i) => m.id === i && m.collision === 'marker'));
-    assert.deepEqual(buildLabels(trails, 'advanced').markers.map((m) => m.label?.content), ['A 索']);
-    assert.deepEqual(midpointAlong([[40, 115], [40, 115]]), [40, 115]);
+    const { labelPlacements } = await import('../miniprogram/utils/trailMap');
+    const labels = labelPlacements(trails, 'all');
+    assert.deepEqual(labels.map((l) => l.text), ['初级道', '中级面', 'A 索']); // 无名高级道不标
+    assert.deepEqual(labels.map((l) => l.target), [{ kind: 'piste', id: 1 }, { kind: 'piste', id: 3 }, { kind: 'lift', id: 9 }]);
+    assert.equal(labels[0].color, '#16A34A');
+    assert.equal(labels[2].color, LIFT_COLOR);
+    assert.ok(Math.abs(labels[0].latitude - 40.001) < 1e-9); // 南北向 222 米的中点
+    assert.equal(labels[1].rotate, 0); // 雪道面水平标注
+    assert.deepEqual(labelPlacements(trails, 'advanced').map((l) => l.text), ['A 索']);
+  });
+  it('runs text along the line and never upside down', async () => {
+    const { uprightAngle } = await import('../miniprogram/utils/trailMap');
+    assert.equal(uprightAngle([40, 115], [40, 115.01]), 0); // 向东
+    assert.equal(uprightAngle([40, 115.01], [40, 115]), 0); // 向西也正着读
+    assert.equal(Math.abs(uprightAngle([40, 115], [40.01, 115])), 90); // 南北向竖排
+    assert.ok(uprightAngle([40, 115], [40.01, 115.01]) < 0); // 往东北走：文字向右上倾斜（逆时针）
+    assert.ok(uprightAngle([40.01, 115.01], [40, 115]) < 0); // 反方向画的线，结果一样
+    assert.equal(uprightAngle([40, 115], [40, 115]), 0);
+  });
+  it('darkens the pale unknown grey for legibility', async () => {
+    const { labelColor, GROUP_STYLE: styles } = await import('../miniprogram/utils/trailMap');
+    assert.equal(labelColor(styles.unknown.color), '#5B6678');
+    assert.equal(labelColor('#1F5FD1'), '#1F5FD1');
   });
 });
 

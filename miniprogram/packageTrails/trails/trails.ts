@@ -2,11 +2,12 @@ import { RESORT_CATALOG } from '../../data/catalog';
 import { MapMarker, MapPoint, MapPolygon, MapPolyline } from '../../models/mapMarker';
 import { ResortTrails } from '../../models/trails';
 import {
-  boundsPoints, buildLabels, buildOverlays, isComfortablyVisible, sameSelection, slotOf, LABEL_MIN_SCALE, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, pickFeature, Selection, tapToleranceM,
+  boundsPoints, buildOverlays, labelPlacements, isComfortablyVisible, sameSelection, slotOf, LABEL_MIN_SCALE, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, pickFeature, Selection, tapToleranceM,
   terrainBounds, TrailFilter,
 } from '../../utils/trailMap';
 import { loadSatellite, loadTerrain, saveSatellite, saveTerrain } from '../../services/mapLayer';
 import { TERRAIN } from '../data/terrain';
+import { labelImage } from '../../services/labelImages';
 import { TRAILS } from '../data/trails';
 
 /** 自动缩放留白（px，上右下左）：避开顶部筛选与底部信息卡 */
@@ -23,6 +24,8 @@ let selection: Selection = null;
 let resortId = '';
 /** 当前标签对应的要素（marker id = 下标） */
 let labelTargets: Selection[] = [];
+/** 标签生成是异步的：每次重建换一个令牌，过期结果直接丢弃 */
+let labelToken = 0;
 const TERRAIN_OVERLAY_ID = 1;
 
 /**
@@ -166,17 +169,35 @@ Page({
     });
   },
 
-  /** 放大后显示名称；缩小时清空，避免满屏文字 */
+  /** 放大后显示名称（沿线方向、白色描边的文字图片）；缩小时清空，避免满屏文字 */
   renderLabels() {
+    labelToken += 1;
+    const token = labelToken;
     if (!trails || currentScale < LABEL_MIN_SCALE) {
       labelTargets = [];
       if (this.data.markers.length > 0) this.setData({ markers: [] });
       return;
     }
-    const labels = buildLabels(trails, this.data.filter);
-    labelTargets = labels.targets;
-    this.setData({ markers: labels.markers });
+    const placements = labelPlacements(trails, this.data.filter);
+    Promise.all(placements.map((p) => labelImage(p.text, p.color).catch(() => null))).then((images) => {
+      if (token !== labelToken) return;
+      const markers: MapMarker[] = [];
+      const targets: Selection[] = [];
+      placements.forEach((p, i) => {
+        const image = images[i];
+        if (!image) return;
+        markers.push({
+          id: markers.length, latitude: p.latitude, longitude: p.longitude, iconPath: image.path,
+          width: image.width, height: image.height, rotate: p.rotate, anchor: { x: 0.5, y: 0.5 },
+          joinCluster: false, collision: 'marker', collisionRelation: 'alone',
+        });
+        targets.push(p.target);
+      });
+      labelTargets = targets;
+      this.setData({ markers });
+    });
   },
+
 
   onLabelTap(event: WechatMiniprogram.MarkerTap) {
     const target = labelTargets[Number(event.detail.markerId)];

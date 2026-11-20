@@ -31,6 +31,10 @@ export interface MapMarker {
   collision?: string;
   /** alone：只和其他 marker 互相避让 */
   collisionRelation?: 'alone' | 'together';
+  /** 图标顺时针旋转角度（度） */
+  rotate?: number;
+  /** 图标锚点，0–1，默认底边中点 */
+  anchor?: { x: number; y: number };
 }
 
 export interface MapPoint {

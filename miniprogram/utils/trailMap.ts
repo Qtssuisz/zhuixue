@@ -1,4 +1,4 @@
-import { MapMarker, MapPoint, MapPolygon, MapPolyline } from '../models/mapMarker';
+import { MapPoint, MapPolygon, MapPolyline } from '../models/mapMarker';
 import { LatLngTuple, Lift, Piste, ResortTrails, TerrainOverlay } from '../models/trails';
 
 export type TrailGroup = 'easy' | 'intermediate' | 'advanced' | 'freeride' | 'unknown';
@@ -240,63 +240,78 @@ export function terrainBounds(terrain: TerrainOverlay): { southwest: MapPoint; n
 
 /** 放大到这个缩放级别及以上才显示雪道 / 缆车名称（与 Slopes 一样，缩小时只看线） */
 export const LABEL_MIN_SCALE = 15;
-const LABEL_FONT = 11;
-const LABEL_PADDING = 3;
-const LABEL_ICON = '/packageTrails/label-anchor.png';
 
-/** 折线按长度取中点，标签放在线的正中 */
-export function midpointAlong(points: readonly LatLngTuple[]): LatLngTuple {
+/** 文字颜色：与线同色，但浅灰的「未标注」加深一点，保证在白色描边上读得清 */
+export function labelColor(color: string): string {
+  return color === GROUP_STYLE.unknown.color ? '#5B6678' : color;
+}
+
+/** 折线按长度取中点，并返回中点所在线段（用于确定文字方向） */
+export function midpointAlong(points: readonly LatLngTuple[]): { at: LatLngTuple; from: LatLngTuple; to: LatLngTuple } {
   const half = lineLengthM(points) / 2;
   let walked = 0;
   for (let i = 1; i < points.length; i += 1) {
     const seg = lineLengthM([points[i - 1], points[i]]);
     if (walked + seg >= half && seg > 0) {
       const t = (half - walked) / seg;
-      return [points[i - 1][0] + (points[i][0] - points[i - 1][0]) * t, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * t];
+      const at: LatLngTuple = [points[i - 1][0] + (points[i][0] - points[i - 1][0]) * t, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * t];
+      return { at, from: points[i - 1], to: points[i] };
     }
     walked += seg;
   }
-  return points[0];
+  return { at: points[0], from: points[0], to: points[points.length - 1] };
 }
 
-/** 面状雪道取顶点平均作为标签位置 */
+/**
+ * 文字沿线方向的屏幕角度（度，顺时针为正，以正东为 0），并保证文字不倒着读：结果在 (-90, 90]。
+ */
+export function uprightAngle(from: LatLngTuple, to: LatLngTuple): number {
+  const cos = Math.cos((from[0] * Math.PI) / 180);
+  const dx = (to[1] - from[1]) * cos;
+  const dy = -(to[0] - from[0]);
+  if (dx === 0 && dy === 0) return 0;
+  let angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+  if (angle > 90) angle -= 180;
+  if (angle <= -90) angle += 180;
+  return Math.round(angle * 10) / 10 || 0; // 去掉 -0
+}
+
 function centroid(points: readonly LatLngTuple[]): LatLngTuple {
   const sum = points.reduce<LatLngTuple>((acc, [lat, lng]) => [acc[0] + lat, acc[1] + lng], [0, 0]);
   return [sum[0] / points.length, sum[1] / points.length];
 }
 
-export interface TrailLabels {
-  markers: MapMarker[];
-  /** marker id（数组下标）→ 对应要素，点标签即选中 */
-  targets: Selection[];
+export interface LabelPlacement {
+  text: string;
+  color: string;
+  latitude: number;
+  longitude: number;
+  /** 顺时针旋转角度（度） */
+  rotate: number;
+  target: Selection;
 }
 
-/** 有名字的可见雪道与缆车标签；同色文字 + 白底，互相重叠时由地图自动隐藏 */
-export function buildLabels(trails: ResortTrails, filter: TrailFilter): TrailLabels {
-  const markers: MapMarker[] = [];
-  const targets: Selection[] = [];
-  const add = (name: string, at: LatLngTuple, color: string, target: Selection) => {
-    markers.push({
-      id: markers.length, latitude: at[0], longitude: at[1], iconPath: LABEL_ICON, width: 1, height: 1, joinCluster: false,
-      collision: 'marker', collisionRelation: 'alone',
-      label: {
-        // 地图已按 textAlign 居中标签（实测），anchorX 不再偏移
-        content: name, color, fontSize: LABEL_FONT, anchorX: 0, anchorY: -(LABEL_FONT / 2 + LABEL_PADDING),
-        borderWidth: 1, borderColor: `${color}55`, borderRadius: 6, bgColor: '#FFFFFFE6', padding: LABEL_PADDING, textAlign: 'center',
-      },
-    });
-    targets.push(target);
-  };
+/** 有名字的可见雪道与缆车：标在线的中点，文字顺着线走（像 Slopes）；雪道面标在中心、水平 */
+export function labelPlacements(trails: ResortTrails, filter: TrailFilter): LabelPlacement[] {
+  const out: LabelPlacement[] = [];
   for (const piste of trails.pistes) {
     if (!piste.name || !matchesFilter(piste, filter)) continue;
-    add(piste.name, piste.area ? centroid(piste.points) : midpointAlong(piste.points), GROUP_STYLE[groupOf(piste.difficulty)].color,
-      { kind: 'piste', id: piste.id });
+    const color = labelColor(GROUP_STYLE[groupOf(piste.difficulty)].color);
+    const target: Selection = { kind: 'piste', id: piste.id };
+    if (piste.area) {
+      const [latitude, longitude] = centroid(piste.points);
+      out.push({ text: piste.name, color, latitude, longitude, rotate: 0, target });
+    } else {
+      const mid = midpointAlong(piste.points);
+      out.push({ text: piste.name, color, latitude: mid.at[0], longitude: mid.at[1], rotate: uprightAngle(mid.from, mid.to), target });
+    }
   }
   for (const lift of trails.lifts) {
     if (!lift.name) continue;
-    add(lift.name, midpointAlong(lift.points), LIFT_COLOR, { kind: 'lift', id: lift.id });
+    const mid = midpointAlong(lift.points);
+    out.push({ text: lift.name, color: LIFT_COLOR, latitude: mid.at[0], longitude: mid.at[1], rotate: uprightAngle(mid.from, mid.to), target: { kind: 'lift', id: lift.id } });
   }
-  return { markers, targets };
+  return out;
 }
 
 /** 选中项占用哪个高亮槽：线状雪道与缆车用线槽，雪道面用面槽 */
