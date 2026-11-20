@@ -264,6 +264,8 @@ export function terrainBounds(terrain: TerrainOverlay): { southwest: MapPoint; n
 
 /** 放大到这个缩放级别及以上才显示雪道 / 缆车名称（与 Slopes 一样，缩小时只看线） */
 export const LABEL_MIN_SCALE = 15;
+/** 沿线排字时的字间距（px）：逐字旋转后紧贴在一起不好认，拉开一点 */
+export const LETTER_SPACING_PX = 3.5;
 
 /** 文字颜色：与线同色，但浅灰的「未标注」加深一点，保证在白色描边上读得清 */
 export function labelColor(color: string): string {
@@ -338,7 +340,7 @@ export function layoutLabels(
   for (const source of sources) {
     if (source.path) {
       const chars = Array.from(source.text);
-      const placed = placeAlongPath(source.path, chars.map((c) => advance(c, source.color)), mpp, frame);
+      const placed = placeAlongPath(source.path, chars.map((c) => advance(c, source.color) + LETTER_SPACING_PX), mpp, frame);
       if (!placed || !occupancy.tryClaim(placed)) continue;
       out.push({
         target: source.target,

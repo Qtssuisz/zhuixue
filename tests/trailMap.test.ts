@@ -253,3 +253,14 @@ describe('zoom-dependent line style', () => {
     assert.equal(buildOverlays(trails, 'all', true, lineStyleFor(13)).polylines[1].color, '#16A34A');
   });
 });
+
+describe('letter spacing', () => {
+  it('spaces glyph centres by the character width plus tracking', async () => {
+    const { labelSources, layoutLabels, LETTER_SPACING_PX, metersPerPixel } = await import('../miniprogram/utils/trailMap');
+    const laid = layoutLabels(labelSources(trails, 'easy'), 18, () => 11).find((l) => l.glyphs.length === 3);
+    assert.ok(laid);
+    const gapM = Math.abs(laid.glyphs[1].latitude - laid.glyphs[0].latitude) * 111_320; // 初级道南北向
+    const expected = (11 + LETTER_SPACING_PX) * metersPerPixel(18, 40);
+    assert.ok(Math.abs(gapM - expected) < 0.05, `gap ${gapM} vs ${expected}`);
+  });
+});
