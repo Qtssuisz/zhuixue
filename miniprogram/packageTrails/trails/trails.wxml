@@ -29,6 +29,8 @@
     <view class="layer-option {{satellite ? 'layer-option-active' : ''}}" data-satellite="{{true}}" bindtap="onLayerTap">卫星</view>
   </view>
 
+  <view wx:if="{{terrainAvailable}}" class="terrain-toggle {{terrain ? 'terrain-on' : ''}}" bindtap="onTerrainTap">等高线</view>
+
   <view wx:if="{{!info}}" class="legend">
     <view wx:for="{{legend}}" wx:key="label" class="legend-row">
       <view class="legend-line {{item.dotted ? 'legend-dotted' : ''}}" style="border-color: {{item.color}}"></view>
@@ -46,5 +48,5 @@
     <view class="close" bindtap="onCloseInfo">×</view>
   </view>
 
-  <text class="attribution">© OpenStreetMap contributors</text>
+  <text class="attribution">© OpenStreetMap contributors{{terrainAvailable && terrain ? " · 地形 © Copernicus DEM" : ""}}</text>
 </block>

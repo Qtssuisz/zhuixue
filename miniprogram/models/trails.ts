@@ -24,3 +24,12 @@ export interface ResortTrails {
   pistes: Piste[];
   lifts: Lift[];
 }
+
+/** 雪场地形贴图（山体阴影 + 等高线），范围为 GCJ-02 */
+export interface TerrainOverlay {
+  src: string;
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+}

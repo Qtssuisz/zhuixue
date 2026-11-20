@@ -1,5 +1,5 @@
 import { MapPoint, MapPolygon, MapPolyline } from '../models/mapMarker';
-import { LatLngTuple, Lift, Piste, ResortTrails } from '../models/trails';
+import { LatLngTuple, Lift, Piste, ResortTrails, TerrainOverlay } from '../models/trails';
 
 export type TrailGroup = 'easy' | 'intermediate' | 'advanced' | 'freeride' | 'unknown';
 export type TrailFilter = 'all' | 'easy' | 'intermediate' | 'advanced' | 'other';
@@ -228,4 +228,12 @@ export function legendFor(trails: ResortTrails): { label: string; color: string;
   const present = new Set(trails.pistes.map((p) => groupOf(p.difficulty)));
   const groups = (Object.keys(GROUP_STYLE) as TrailGroup[]).filter((g) => present.has(g)).map((g) => GROUP_STYLE[g]);
   return trails.lifts.length > 0 ? [...groups, { label: '缆车', color: LIFT_COLOR, dotted: true }] : groups;
+}
+
+/** 地形贴图的地图参数；贴在雪道线下方（雪道线 level 为 abovelabels） */
+export function terrainBounds(terrain: TerrainOverlay): { southwest: MapPoint; northeast: MapPoint } {
+  return {
+    southwest: { latitude: terrain.south, longitude: terrain.west },
+    northeast: { latitude: terrain.north, longitude: terrain.east },
+  };
 }

@@ -3,3 +3,4 @@ node_modules/
 .review/
 project.private.config.json
 .DS_Store
+.cache/

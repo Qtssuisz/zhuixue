@@ -3,9 +3,10 @@ import { MapPoint, MapPolygon, MapPolyline } from '../../models/mapMarker';
 import { ResortTrails } from '../../models/trails';
 import {
   boundsPoints, buildOverlays, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, pickFeature, Selection, tapToleranceM,
-  TrailFilter,
+  terrainBounds, TrailFilter,
 } from '../../utils/trailMap';
-import { loadSatellite, saveSatellite } from '../../services/mapLayer';
+import { loadSatellite, loadTerrain, saveSatellite, saveTerrain } from '../../services/mapLayer';
+import { TERRAIN } from '../data/terrain';
 import { TRAILS } from '../data/trails';
 
 /** 自动缩放留白（px，上右下左）：避开顶部筛选与底部信息卡 */
@@ -17,6 +18,18 @@ const DEFAULT_SCALE = 14;
 
 let trails: ResortTrails | null = null;
 let selection: Selection = null;
+let resortId = '';
+const TERRAIN_OVERLAY_ID = 1;
+
+/**
+ * miniprogram-api-typings 把图片图层 id 声明成 string，但基础库实际要求 Number
+ * （实测：「parameter.id should be Number instead of String」）。按真实签名包一层，只在这里转换类型。
+ */
+interface GroundOverlayApi {
+  addGroundOverlay(option: Omit<WechatMiniprogram.AddGroundOverlayOption, 'id'> & { id: number }): void;
+  removeGroundOverlay(option: Omit<WechatMiniprogram.RemoveGroundOverlayOption, 'id'> & { id: number }): void;
+}
+const groundOverlays = (map: WechatMiniprogram.MapContext): GroundOverlayApi => map as unknown as GroundOverlayApi;
 /** 当前缩放，随 regionchange 更新；点击时直接用，避免每次异步 getScale */
 let currentScale = DEFAULT_SCALE;
 
@@ -31,6 +44,9 @@ Page({
     center: { latitude: 40, longitude: 115 } as MapPoint,
     errorText: '',
     satellite: false,
+    /** 本雪场有地形贴图 */
+    terrainAvailable: false,
+    terrain: true,
   },
 
   onLoad(query: Record<string, string | undefined>) {
@@ -42,6 +58,8 @@ Page({
       return;
     }
     trails = found;
+    resortId = id;
+    this.setData({ terrainAvailable: TERRAIN[id] !== undefined, terrain: loadTerrain() });
     this.setData({ satellite: loadSatellite() });
     selection = null;
     currentScale = DEFAULT_SCALE;
@@ -54,6 +72,33 @@ Page({
   onReady() {
     if (!trails) return;
     wx.createMapContext('trailmap', this).includePoints({ points: boundsPoints(trails), padding: FIT_PADDING });
+    if (this.data.terrain) this.showTerrain(true);
+  },
+
+  /** 等高线 + 山体阴影贴图：开则添加，关则移除 */
+  showTerrain(on: boolean) {
+    const terrain = TERRAIN[resortId];
+    if (!terrain) return;
+    const map = groundOverlays(wx.createMapContext('trailmap', this));
+    if (!on) {
+      map.removeGroundOverlay({ id: TERRAIN_OVERLAY_ID });
+      return;
+    }
+    map.addGroundOverlay({
+      id: TERRAIN_OVERLAY_ID,
+      src: terrain.src,
+      bounds: terrainBounds(terrain),
+      opacity: 1,
+      zIndex: 1,
+      fail: () => this.setData({ terrainAvailable: false }),
+    });
+  },
+
+  onTerrainTap() {
+    const terrain = !this.data.terrain;
+    saveTerrain(terrain);
+    this.setData({ terrain });
+    this.showTerrain(terrain);
   },
 
   /** 全量重画：只在进入、切换筛选或底图时用 */
