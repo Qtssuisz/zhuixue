@@ -1,1 +1,25 @@
 .all-link { text-align: center; padding: 16rpx 32rpx 56rpx; font-size: 26rpx; color: var(--accent); }
+
+/* 追 POW 开关 */
+.header-row { display: flex; justify-content: space-between; align-items: center; }
+.pow-switch { display: flex; align-items: center; padding: 8rpx 12rpx 8rpx 20rpx; border-radius: 999rpx; border: 1rpx solid var(--border); background: var(--card); }
+.pow-label { font-size: 24rpx; font-weight: 700; color: var(--muted); margin-right: 12rpx; letter-spacing: 1rpx; }
+.pow-knob-track { width: 64rpx; height: 36rpx; border-radius: 999rpx; background: #D5DDE8; position: relative; transition: background 0.2s; }
+.pow-knob { position: absolute; top: 4rpx; left: 4rpx; width: 28rpx; height: 28rpx; border-radius: 50%; background: #FFFFFF; box-shadow: 0 2rpx 6rpx rgba(15, 26, 42, 0.2); transition: left 0.2s; }
+.pow-on { border-color: var(--accent); background: #EEF4FD; }
+.pow-on .pow-label { color: var(--accent); }
+.pow-on .pow-knob-track { background: var(--accent); }
+.pow-on .pow-knob { left: 32rpx; }
+/* 排行 */
+.rank-col { width: 44rpx; flex: none; }
+.rank { font-size: 30rpx; font-weight: 700; color: var(--faint); }
+.rank-top { color: var(--accent); }
+.pow-total { color: var(--accent); font-weight: 700; }
+/* 飘雪 */
+.snowfall { position: fixed; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; pointer-events: none; z-index: 50; }
+.flake { position: absolute; top: -60rpx; color: #9DBDEB; animation-name: flake-fall; animation-timing-function: linear; animation-iteration-count: infinite; }
+@keyframes flake-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(40rpx, 55vh, 0) rotate(180deg); }
+  100% { transform: translate3d(-20rpx, 110vh, 0) rotate(360deg); }
+}

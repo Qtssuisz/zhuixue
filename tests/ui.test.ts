@@ -236,3 +236,22 @@ describe('chinaToday', () => {
     assert.equal(chinaToday(new Date('2026-11-20T20:13:00Z')).getHours(), 4);
   });
 });
+
+describe('pow ranking', () => {
+  it('lists only resorts with snow in the next 7 days, deepest first, catalog order on ties', async () => {
+    const { powRanking } = await import('../miniprogram/utils/home');
+    const resorts = buildMockResorts(TODAY);
+    const pick = (id: string) => resorts.find((r) => r.id === id) as Resort;
+    const rows = [
+      toHomeRow(withSnow(pick('wanlong'), [0, 0, 0, 0, 0, 0, 3])),
+      toHomeRow(withSnow(pick('beidahu'), [0, 5, 0, 0, 0, 0, 7])),
+      toHomeRow(withSnow(pick('genting'), [0, 0, 0, 0, 0, 0, 0.5])),
+      toHomeRow(withSnow(pick('hemu'), [3, 0, 0, 0, 0, 0, 0])),
+      toHomeRow(markForecastUnavailable([pick('yabuli')])[0]),
+    ];
+    const ranked = powRanking(rows);
+    assert.deepEqual(ranked.map((r) => [r.rank, r.id, r.weekText]), [[1, 'beidahu', '12'], [2, 'wanlong', '3.0'], [3, 'hemu', '3.0']]);
+    assert.equal(ranked[0].bars.length, 7);
+    assert.deepEqual(powRanking([]), []);
+  });
+});

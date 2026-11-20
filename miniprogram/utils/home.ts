@@ -6,6 +6,8 @@ import { barScale, MiniBar, miniBars } from './snowBars';
 export const HOME_WINDOW_DAYS = 5;
 /** 列表里逐日柱状图显示几天（今天起） */
 export const HOME_BAR_DAYS = 7;
+/** 追 POW 模式：今天起几天的累计降雪拿来排序 */
+export const POW_WINDOW_DAYS = 7;
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 
 export interface HomeRow {
@@ -25,6 +27,8 @@ export interface HomeRow {
   bars: MiniBar[];
   /** 当前用户是否关注 */
   followed: boolean;
+  /** 今天起 POW_WINDOW_DAYS 天累计（追 POW 模式排序用） */
+  weekCm: number;
 }
 
 export function toHomeRow(resort: Resort): HomeRow {
@@ -44,6 +48,7 @@ export function toHomeRow(resort: Resort): HomeRow {
     daily: available ? shown.map((day) => day.snowfallCm) : [],
     bars: [],
     followed: false,
+    weekCm: available ? sumSnowfall(resort.forecast, POW_WINDOW_DAYS) : 0,
   };
 }
 
@@ -145,4 +150,23 @@ export function followsHeadline(rows: readonly HomeRow[]): string {
   const snowy = available.filter(isSnowy).length;
   if (snowy === 0) return `${rows.length} 家关注 · 未来 ${HOME_WINDOW_DAYS} 天都没有明显降雪`;
   return `${rows.length} 家关注 · 其中 ${snowy} 家未来 ${HOME_WINDOW_DAYS} 天有降雪`;
+}
+
+/** 追 POW 排行的一行 */
+export interface PowRow extends HomeRow {
+  rank: number;
+  weekText: string;
+}
+
+/**
+ * 追 POW 模式：只列未来 POW_WINDOW_DAYS 天累计 ≥1cm 的雪场，从多到少排；雪量相同按目录顺序。
+ * 柱状图在这组行里共用一把尺子。
+ */
+export function powRanking(rows: readonly HomeRow[]): PowRow[] {
+  const snowy = rows
+    .map((row, index) => ({ row, index }))
+    .filter(({ row }) => row.available && row.weekCm >= 1)
+    .sort((a, b) => b.row.weekCm - a.row.weekCm || a.index - b.index)
+    .map(({ row }) => row);
+  return withBars(snowy).map((row, i) => ({ ...row, rank: i + 1, weekText: formatSnowTotal(row.weekCm) }));
 }

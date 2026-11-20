@@ -54,3 +54,35 @@
     <view wx:if="{{group.hasMore}}" class="panel-link" hover-class="row-hover" data-region="{{group.region}}" bindtap="onRegionTap">查看{{group.region}}全部 {{group.count}} 家 ›</view>
   </view>
 </template>
+
+<!-- 追 POW 排行：数据 rows(PowRow[])、days。按 7 天累计从多到少，左侧名次。点击触发 onResortTap。 -->
+<template name="powRows">
+  <view class="panel pow-panel">
+    <view class="panel-head">
+      <text class="panel-title">未来 7 天降雪排行</text>
+      <text class="panel-note">{{rows.length}} 家有雪</text>
+    </view>
+    <view class="row row-head">
+      <view class="rank-col"></view>
+      <view class="name-col"></view>
+      <view class="day-labels grow">
+        <text wx:for="{{days}}" wx:key="index">{{item}}</text>
+      </view>
+    </view>
+    <view wx:for="{{rows}}" wx:key="id" class="row" hover-class="row-hover" data-id="{{item.id}}" bindtap="onResortTap">
+      <text class="rank-col rank {{item.rank <= 3 ? 'rank-top' : ''}}">{{item.rank}}</text>
+      <view class="name-col">
+        <text class="name">{{item.shortName}}</text>
+        <text class="meta">{{item.province}} · <text class="pow-total">{{item.weekText}}</text> cm</text>
+      </view>
+      <view class="minibars grow">
+        <view wx:for="{{item.bars}}" wx:for-item="bar" wx:key="index" class="minibar-col">
+          <text class="minibar-label">{{bar.label}}</text>
+          <view class="minibar-track">
+            <view class="minibar {{bar.trace ? 'minibar-trace' : ''}}" style="height: {{bar.heightPct}}%"></view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+</template>
