@@ -1,6 +1,6 @@
 import { ResortClimate } from '../data/climate';
 import { DailyForecast, Resort } from '../models/types';
-import { dayLabel, parseLocalDate, toDateKey } from './snow';
+import { dayLabel, parseLocalDate, shortDayLabel, toDateKey } from './snow';
 import { formatSnowCm, formatSnowTotal } from './snowCells';
 
 /** 雪场页时间轴：过去几天 + 今天起几天 */
@@ -89,4 +89,51 @@ export function buildTimeline(resort: Resort, today: Date): TimelineBar[] {
       wind: `${d.windKmh}`,
     };
   });
+}
+
+/** 未来 10 天分两段（1–5、6–10），每段顶上标合计，柱子共用一把尺子（OpenSnow 式） */
+export interface OutlookBar {
+  date: string;
+  /** 今 / 六 / 日 … */
+  day: string;
+  /** 几号 */
+  dateNum: string;
+  /** 柱高占柱区高度的百分比；无雪为 0（只画一条底线） */
+  heightPct: number;
+  /** ≥1cm 才在柱顶标数 */
+  amount: string;
+  weekend: boolean;
+}
+
+export interface OutlookGroup {
+  label: string;
+  totalText: string;
+  /** 这段有 ≥1cm 的雪：合计数字高亮 */
+  snowy: boolean;
+  bars: OutlookBar[];
+}
+
+/** 柱子满高对应的降雪：至少 10cm，免得零星小雪也顶满 */
+const OUTLOOK_MIN_SCALE_CM = 10;
+
+export function buildOutlook(forecast: readonly DailyForecast[], today: Date): OutlookGroup[] {
+  const days = forecast.slice(0, 10);
+  if (days.length === 0) return [];
+  const scale = Math.max(OUTLOOK_MIN_SCALE_CM, ...days.map((d) => d.snowfallCm));
+  const bar = (d: DailyForecast): OutlookBar => {
+    const date = parseLocalDate(d.date);
+    return {
+      date: d.date,
+      day: shortDayLabel(d.date, today),
+      dateNum: String(date.getDate()),
+      heightPct: d.snowfallCm > 0 ? Math.max(6, Math.round((d.snowfallCm / scale) * 100)) : 0,
+      amount: d.snowfallCm >= 1 ? formatSnowCm(d.snowfallCm) : '',
+      weekend: date.getDay() === 0 || date.getDay() === 6,
+    };
+  };
+  const group = (label: string, part: readonly DailyForecast[]): OutlookGroup => {
+    const total = sum(part);
+    return { label, totalText: formatSnowTotal(total), snowy: total >= 1, bars: part.map(bar) };
+  };
+  return [group('未来 1–5 天', days.slice(0, 5)), ...(days.length > 5 ? [group('未来 6–10 天', days.slice(5, 10))] : [])];
 }

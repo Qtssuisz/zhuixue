@@ -14,19 +14,30 @@
   </view>
 
   <view class="card snow-card">
-    <view class="stats">
-      <view class="stat">
-        <text class="stat-label">过去 24 小时</text>
-        <text class="stat-value accent">{{view.snow.last24hText}}<text class="unit"> cm</text></text>
+    <!-- 左：过去 24 小时；右：未来 10 天柱状图，两段顶上各标合计（OpenSnow 式） -->
+    <view class="outlook">
+      <view class="ol-now">
+        <text class="ol-label">过去 24 小时</text>
+        <view class="ol-now-box">
+          <text class="ol-now-value">{{view.snow.last24hText}}</text>
+          <text class="unit">cm</text>
+        </view>
       </view>
-      <view class="stat">
-        <text class="stat-label">未来 1–5 天</text>
-        <text class="stat-value">{{view.snow.next5Text}}<text class="unit"> cm</text></text>
+      <view wx:if="{{outlook.length}}" class="ol-groups">
+        <view wx:for="{{outlook}}" wx:for-item="group" wx:key="label" class="ol-group">
+          <text class="ol-label">{{group.label}}</text>
+          <view class="ol-bracket"><text class="ol-total {{group.snowy ? 'ol-total-snowy' : ''}}">{{group.totalText}} cm</text></view>
+          <view class="ol-bars">
+            <view wx:for="{{group.bars}}" wx:key="date" class="ol-col">
+              <text class="ol-amount">{{item.amount}}</text>
+              <view class="ol-track"><view class="ol-bar" style="height: {{item.heightPct}}%"></view></view>
+              <text class="ol-day {{item.weekend ? 'ol-weekend' : ''}}">{{item.day}}</text>
+              <text class="ol-date {{item.weekend ? 'ol-weekend' : ''}}">{{item.dateNum}}</text>
+            </view>
+          </view>
+        </view>
       </view>
-      <view class="stat">
-        <text class="stat-label">未来 6–10 天</text>
-        <text class="stat-value">{{view.snow.next6to10Text}}<text class="unit"> cm</text></text>
-      </view>
+      <view wx:else class="ol-groups ol-empty">预报暂不可用</view>
     </view>
     <view class="stats stats-minor">
       <view class="stat">
@@ -63,7 +74,7 @@
 
   <view class="card forecast">
     <view class="forecast-head">
-      <text class="section-title">逐日降雪</text>
+      <text class="section-title">逐日详情</text>
       <text class="section-note">cm · 气温 · 风速 km/h</text>
     </view>
     <view wx:if="{{!view.forecastAvailable}}" class="empty">预报暂不可用，请稍后重试</view>
