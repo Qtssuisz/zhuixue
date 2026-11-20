@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.chinaDateKey = chinaDateKey;
+exports.chinaHourKey = chinaHourKey;
 exports.addDays = addDays;
 exports.seasonStartFor = seasonStartFor;
 exports.dateRange = dateRange;
@@ -10,6 +11,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** 某时刻在中国的日期 YYYY-MM-DD */
 function chinaDateKey(at) {
     return new Date(at.getTime() + CHINA_UTC_OFFSET_MS).toISOString().slice(0, 10);
+}
+/** 某时刻在中国的整点「YYYY-MM-DDTHH:00」 */
+function chinaHourKey(at) {
+    return `${new Date(at.getTime() + CHINA_UTC_OFFSET_MS).toISOString().slice(0, 13)}:00`;
 }
 /** 日期加减天数 */
 function addDays(dateKey, days) {

@@ -7,6 +7,11 @@ export function chinaDateKey(at: Date): string {
   return new Date(at.getTime() + CHINA_UTC_OFFSET_MS).toISOString().slice(0, 10);
 }
 
+/** 某时刻在中国的整点「YYYY-MM-DDTHH:00」 */
+export function chinaHourKey(at: Date): string {
+  return `${new Date(at.getTime() + CHINA_UTC_OFFSET_MS).toISOString().slice(0, 13)}:00`;
+}
+
 /** 日期加减天数 */
 export function addDays(dateKey: string, days: number): string {
   return new Date(Date.parse(`${dateKey}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);

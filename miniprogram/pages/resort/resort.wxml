@@ -16,8 +16,8 @@
   <view class="card snow-card">
     <view class="stats">
       <view class="stat">
-        <text class="stat-label">昨天</text>
-        <text class="stat-value accent">{{view.snow.yesterdayText}}<text class="unit"> cm</text></text>
+        <text class="stat-label">过去 24 小时</text>
+        <text class="stat-value accent">{{view.snow.last24hText}}<text class="unit"> cm</text></text>
       </view>
       <view class="stat">
         <text class="stat-label">未来 1–5 天</text>

@@ -56,7 +56,7 @@ function buildView(resort: Resort, now: Date): ResortView {
     shortName: resort.shortName,
     subtitle: today && available ? `${location} · 今日 ${today.tempMinC}° / ${today.tempMaxC}°` : location,
     forecastAvailable: available,
-    snow: snowSummary(resort, RESORT_CLIMATE[resort.id], chinaToday(now)),
+    snow: snowSummary(resort, RESORT_CLIMATE[resort.id]),
     conditions: visibleConditions(resort),
     conditionsText: resort.conditionsUpdatedAt ? `雪场实况 · ${formatUpdatedAt(resort.conditionsUpdatedAt, now)} 更新` : '',
     sourceText: describeSource(resort, now),

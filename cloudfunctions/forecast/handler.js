@@ -4,6 +4,7 @@ exports.InvalidRequestError = exports.ATTRIBUTION = void 0;
 exports.firstMissing = firstMissing;
 exports.refresh = refresh;
 exports.seasonSnow = seasonSnow;
+exports.last24h = last24h;
 exports.toResult = toResult;
 exports.listForecasts = listForecasts;
 exports.parseEvent = parseEvent;
@@ -12,7 +13,7 @@ const openMeteo_1 = require("./openMeteo");
 exports.ATTRIBUTION = '天气数据：Open-Meteo 模型估算（CC BY 4.0）';
 const message = (error) => (error instanceof Error ? error.message : String(error));
 function emptyDoc(id, seasonStart) {
-    return { resortId: id, days: [], history: {}, seasonStart, lastSuccessAt: null, lastAttemptAt: new Date(0).toISOString(), lastError: null };
+    return { resortId: id, days: [], hourly: [], history: {}, seasonStart, lastSuccessAt: null, lastAttemptAt: new Date(0).toISOString(), lastError: null };
 }
 /** 换季时清空历史；否则沿用 */
 function forSeason(doc, seasonStart) {
@@ -67,9 +68,10 @@ async function refresh(deps) {
             const all = await (0, openMeteo_1.fetchForecast)(deps.fetchImpl, deps.sites, deps.refresh.pastDays, deps.refresh.forecastDays);
             const next = docs.map((doc, i) => ({
                 ...doc,
-                days: all[i],
+                days: all[i].days,
+                hourly: all[i].hourly,
                 // 预报接口给的过去几天比历史接口更新，覆盖写
-                history: mergeHistory(doc.history, all[i], seasonStart, todayKey, true),
+                history: mergeHistory(doc.history, all[i].days, seasonStart, todayKey, true),
                 lastSuccessAt: attemptedAt,
                 lastAttemptAt: attemptedAt,
                 lastError: null,
@@ -112,6 +114,19 @@ function seasonSnow(doc, todayKey) {
     const total = range.reduce((acc, d) => acc + (history[d] ?? 0), 0);
     return { startDate, totalCm: Math.round(total * 10) / 10, complete: range.every((d) => history[d] !== undefined) };
 }
+/**
+ * 截至 now 的过去 24 小时降雪：逐小时数据里时间落在 (now-24h, now] 的累加。
+ * 数据太旧（覆盖不到 now 前一小时）时返回 null，免得把旧数据当成「过去 24 小时」。
+ */
+function last24h(hourly, now) {
+    const end = (0, dates_1.chinaHourKey)(now);
+    const start = (0, dates_1.chinaHourKey)(new Date(now.getTime() - 24 * 60 * 60 * 1000));
+    const covered = hourly.some((h) => h.time >= (0, dates_1.chinaHourKey)(new Date(now.getTime() - 60 * 60 * 1000)));
+    if (!covered)
+        return null;
+    const total = hourly.filter((h) => h.time > start && h.time <= end).reduce((acc, h) => acc + h.snowfallCm, 0);
+    return Math.round(total * 10) / 10;
+}
 /** 按今天切分：今天之前的放 past（最多 pastDays 天），今天及以后放 days */
 function toResult(doc, now, pastDays) {
     const todayKey = (0, dates_1.chinaDateKey)(now);
@@ -125,6 +140,7 @@ function toResult(doc, now, pastDays) {
         days,
         past: doc.days.filter((d) => d.date < todayKey).slice(-pastDays),
         season: seasonSnow(doc, todayKey),
+        last24hCm: last24h(doc.hourly, now),
         updatedAt: doc.lastSuccessAt,
     };
 }

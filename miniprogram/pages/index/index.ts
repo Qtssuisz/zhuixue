@@ -30,7 +30,7 @@ Page({
       const now = chinaToday();
       const resorts = await resortRepository.listResorts(fresh);
       // 目录固定顺序；全国共用一把柱状图尺子
-      const rows = withBars(resorts.map((r) => toHomeRow(r, now)));
+      const rows = withBars(resorts.map((r) => toHomeRow(r)));
       const groups = regionGroups(rows, REGIONS, REGION_PREVIEW_ROWS);
       this.setData({
         groups,

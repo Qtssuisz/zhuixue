@@ -46,7 +46,7 @@ Page({
       const resorts = all.filter((resort) => resort.region === region);
       // 用全国同一把尺子，柱高与首页、榜单可直接比较
       // 目录固定顺序，不按雪量排序
-      const rows = markFollowed(withBars(all.map((r) => toHomeRow(r, chinaToday()))), followIds).filter((row) => row.region === region);
+      const rows = markFollowed(withBars(all.map((r) => toHomeRow(r))), followIds).filter((row) => row.region === region);
       this.setData({ rows, days: dayLabels(resorts, chinaToday()), headline: `未来 ${HOME_WINDOW_DAYS} 天：${regionSummary(rows)}` });
     } catch (error) {
       this.setData({ errorText: `加载失败：${error instanceof Error ? error.message : String(error)}` });

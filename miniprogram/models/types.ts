@@ -68,6 +68,8 @@ export interface Resort {
   pastSnow: DailyForecast[];
   /** 雪季累计；演示或不可用时为 null */
   season: SeasonSnow | null;
+  /** 过去 24 小时降雪（按小时累加）；没有数据时为 null */
+  last24hCm: number | null;
   forecastSource: ForecastSource;
   forecastAttribution: string | null;
   /** 预报最近一次成功拉取的时间（ISO）；演示或不可用时为 null */

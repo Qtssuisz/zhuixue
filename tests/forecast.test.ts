@@ -11,7 +11,7 @@ describe('parseForecastResponse', () => {
   it('accepts a well-formed cloud function result', () => {
     const parsed = parseForecastResponse({
       provider: 'open-meteo', attribution: '天气数据：Open-Meteo',
-      results: [{ id: 'a', ok: true, days: [day], past, season, updatedAt: '2026-11-20T06:00:00.000Z' }, { id: 'b', ok: false, error: 'http 403' }],
+      results: [{ id: 'a', ok: true, days: [day], past, season, last24hCm: 1.2, updatedAt: '2026-11-20T06:00:00.000Z' }, { id: 'b', ok: false, error: 'http 403' }],
     });
     assert.equal(parsed.results.length, 2);
   });
@@ -19,10 +19,10 @@ describe('parseForecastResponse', () => {
     assert.throws(() => parseForecastResponse(null));
     assert.throws(() => parseForecastResponse({ provider: 'other', attribution: '', results: [] }));
     assert.throws(() => parseForecastResponse({
-      provider: 'open-meteo', attribution: '', results: [{ id: 'a', ok: true, days: [{ ...day, snowfallCm: 'x' }], past, season, updatedAt: '2026-11-20T06:00:00.000Z' }],
+      provider: 'open-meteo', attribution: '', results: [{ id: 'a', ok: true, days: [{ ...day, snowfallCm: 'x' }], past, season, last24hCm: 1.2, updatedAt: '2026-11-20T06:00:00.000Z' }],
     }), /snowfallCm/);
     assert.throws(() => parseForecastResponse({
-      provider: 'open-meteo', attribution: '', results: [{ id: 'a', ok: true, days: [day], past, season: { ...season, complete: 'yes' }, updatedAt: '2026-11-20T06:00:00.000Z' }],
+      provider: 'open-meteo', attribution: '', results: [{ id: 'a', ok: true, days: [day], past, season: { ...season, complete: 'yes' }, last24hCm: null, updatedAt: '2026-11-20T06:00:00.000Z' }],
     }), /season\.complete/);
   });
 });
@@ -32,11 +32,12 @@ describe('mergeForecasts', () => {
     const [first, second] = buildMockResorts(new Date(2027, 0, 1));
     const merged = mergeForecasts([first, second], {
       provider: 'open-meteo', attribution: '天气数据：Open-Meteo',
-      results: [{ id: first.id, ok: true, days: [day], past, season, updatedAt: '2026-11-20T06:00:00.000Z' }, { id: second.id, ok: false, error: 'x' }],
+      results: [{ id: first.id, ok: true, days: [day], past, season, last24hCm: 1.2, updatedAt: '2026-11-20T06:00:00.000Z' }, { id: second.id, ok: false, error: 'x' }],
     });
     assert.equal(merged[0].forecastSource, 'live');
     assert.deepEqual(merged[0].pastSnow, past);
     assert.deepEqual(merged[0].season, season);
+    assert.equal(merged[0].last24hCm, 1.2);
     assert.deepEqual(merged[0].forecast, [day]);
     assert.equal(merged[0].forecastAttribution, '天气数据：Open-Meteo');
     assert.equal(merged[0].forecastUpdatedAt, '2026-11-20T06:00:00.000Z');
@@ -58,7 +59,7 @@ describe('mergeForecasts', () => {
 describe('parseForecastResponse updatedAt', () => {
   it('rejects ok results without a valid updatedAt', () => {
     assert.throws(() => parseForecastResponse({
-      provider: 'open-meteo', attribution: '', results: [{ id: 'a', ok: true, days: [day], past, season }],
+      provider: 'open-meteo', attribution: '', results: [{ id: 'a', ok: true, days: [day], past, season, last24hCm: null }],
     }), /updatedAt/);
   });
 });

@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { addDays, chinaDateKey, dateRange, seasonStartFor } from '../server/forecast/dates';
-import { HandlerDeps, InvalidRequestError, listForecasts, parseEvent, refresh, seasonSnow, toResult } from '../server/forecast/handler';
+import { HandlerDeps, InvalidRequestError, last24h, listForecasts, parseEvent, refresh, seasonSnow, toResult } from '../server/forecast/handler';
 import { buildArchiveUrl, buildForecastUrl, FetchLike, parseArchive, parseForecast, Site } from '../server/forecast/openMeteo';
 import { ForecastStore, fromDocument, StoredForecast } from '../server/forecast/store';
 
 const MINUTE = 60 * 1000;
+/** UTC 小时 → 北京时间「YYYY-MM-DDTHH」 */
+const chinaDay = (utcHour: string) => new Date(Date.parse(`${utcHour}:00:00Z`) + 8 * 3600 * 1000).toISOString().slice(0, 13);
 /** 北京时间 2026-11-20 20:00 */
 const NOW = new Date('2026-11-20T12:00:00Z');
 const TODAY = '2026-11-20';
@@ -18,7 +20,10 @@ const sites: Site[] = [
 /** Open-Meteo 风格的一个坐标的 daily 结果：从 start 起 n 天，每天降雪 snow(i) */
 function omEntry(start: string, n: number, snow: (i: number) => number | null = () => 1) {
   const time = dateRange(start, addDays(start, n - 1));
+  // 逐小时：北京时间 11-19 19:00 起 30 小时，每小时 0.5cm
+  const hours = Array.from({ length: 30 }, (_, h) => new Date(Date.parse('2026-11-19T11:00:00Z') + h * 3600 * 1000).toISOString().slice(0, 13));
   return {
+    hourly: { time: hours.map((t) => `${chinaDay(t)}:00`), snowfall: hours.map(() => 0.5) },
     daily: {
       time,
       snowfall_sum: time.map((_, i) => snow(i)),
@@ -31,7 +36,7 @@ function omEntry(start: string, n: number, snow: (i: number) => number | null = 
 
 function stored(id: string, minutesAgo: number, extra: Partial<StoredForecast> = {}): StoredForecast {
   const at = new Date(NOW.getTime() - minutesAgo * MINUTE).toISOString();
-  return { resortId: id, days: [], history: {}, seasonStart: '2026-10-01', lastSuccessAt: at, lastAttemptAt: at, lastError: null, ...extra };
+  return { resortId: id, days: [], hourly: [], history: {}, seasonStart: '2026-10-01', lastSuccessAt: at, lastAttemptAt: at, lastError: null, ...extra };
 }
 
 function memoryStore(initial: StoredForecast[]) {
@@ -71,16 +76,19 @@ describe('open-meteo client', () => {
     assert.match(url, /latitude=40\.9000%2C43\.4000/);
     assert.match(url, /elevation=1800%2Cnan/);
     assert.match(url, /past_days=10&forecast_days=11/);
+    assert.match(url, /hourly=snowfall&past_hours=30&forecast_hours=1/);
     assert.match(buildArchiveUrl(sites, '2026-10-01', '2026-11-09'), /archive-api.*start_date=2026-10-01&end_date=2026-11-09/);
   });
   it('parses per-site daily series and stops at the first missing value', () => {
     const [a, b] = parseForecast([omEntry(TODAY, 3), omEntry(TODAY, 3, (i) => (i === 2 ? null : 0.26))], 2);
-    assert.deepEqual(a[0], { date: TODAY, snowfallCm: 1, tempMinC: -10, tempMaxC: -3, windKmh: 20 });
-    assert.equal(b.length, 2);
-    assert.equal(b[0].snowfallCm, 0.3);
+    assert.deepEqual(a.days[0], { date: TODAY, snowfallCm: 1, tempMinC: -10, tempMaxC: -3, windKmh: 20 });
+    assert.equal(b.days.length, 2);
+    assert.equal(b.days[0].snowfallCm, 0.3);
+    assert.equal(a.hourly.length, 30);
+    assert.deepEqual(a.hourly[0], { time: '2026-11-19T19:00', snowfallCm: 0.5 });
   });
   it('accepts a single-site object and rejects a count mismatch', () => {
-    assert.equal(parseForecast(omEntry(TODAY, 2), 1)[0].length, 2);
+    assert.equal(parseForecast(omEntry(TODAY, 2), 1)[0].days.length, 2);
     assert.throws(() => parseForecast([omEntry(TODAY, 2)], 2), /expected 2 locations/);
     assert.deepEqual(parseArchive(omEntry(TODAY, 2, (i) => (i ? null : 3)), 1), [{ [TODAY]: 3 }]);
   });
@@ -96,6 +104,7 @@ describe('refresh', () => {
     assert.deepEqual(summary.succeeded, ['a', 'b']);
     const a = docs.get('a');
     assert.equal(a?.days.length, 7);
+    assert.equal(a?.hourly.length, 30);
     // 过去 3 天（降雪 0、1、2）进了历史，今天及以后没有
     assert.deepEqual(a?.history, { '2026-11-17': 0, '2026-11-18': 1, '2026-11-19': 2 });
   });
@@ -156,6 +165,13 @@ describe('results', () => {
     if (!result.ok) return;
     assert.deepEqual(result.days.map((d) => d.date), [TODAY, '2026-11-21', '2026-11-22']);
     assert.deepEqual(result.past.map((d) => d.date), ['2026-11-17', '2026-11-18', '2026-11-19']);
+  });
+  it('sums the last 24 hours up to now and refuses stale hourly data', () => {
+    // 北京时间 11-19 19:00 起每小时 0.5cm；NOW = 11-20 20:00，窗口 (11-19 20:00, 11-20 20:00]，数据到 11-21 00:00
+    const hourly = Array.from({ length: 30 }, (_, h) => ({ time: `${chinaDay(new Date(Date.parse('2026-11-19T11:00:00Z') + h * 3600 * 1000).toISOString().slice(0, 13))}:00`, snowfallCm: 0.5 }));
+    assert.equal(last24h(hourly, NOW), 12);
+    assert.equal(last24h(hourly.slice(0, 10), NOW), null);
+    assert.equal(last24h([], NOW), null);
   });
   it('sums the season to yesterday and flags gaps', () => {
     assert.deepEqual(seasonSnow(doc, TODAY), { startDate: '2026-10-01', totalCm: 12.5, complete: false });

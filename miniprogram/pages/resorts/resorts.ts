@@ -27,7 +27,7 @@ Page({
     this.setData({ errorText: '' });
     try {
       const [resorts, followIds] = await Promise.all([resortRepository.listResorts(fresh), followStore.load()]);
-      const rows = markFollowed(withBars(resorts.map((r) => toHomeRow(r, chinaToday()))), followIds);
+      const rows = markFollowed(withBars(resorts.map((r) => toHomeRow(r))), followIds);
       this.setData({ groups: regionGroups(rows, REGIONS, null), days: dayLabels(resorts, chinaToday()), totalCount: rows.length });
     } catch (error) {
       this.setData({ errorText: `加载失败：${error instanceof Error ? error.message : String(error)}` });

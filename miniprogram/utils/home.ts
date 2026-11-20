@@ -1,6 +1,5 @@
 import { Resort } from '../models/types';
 import { shortDayLabel, sumSnowfall } from './snow';
-import { yesterdaySnow } from './snowSummary';
 import { formatSnowTotal, SnowCell, snowCell } from './snowCells';
 import { barScale, MiniBar, miniBars } from './snowBars';
 
@@ -17,8 +16,8 @@ export interface HomeRow {
   available: boolean;
   totalCm: number;
   totalText: string;
-  /** 昨天下了雪才有：「昨天 3.2cm」；没下或没有数据为空 */
-  yesterdayText: string;
+  /** 过去 24 小时下了雪才有：「24小时 3.2cm」；没下或没有数据为空 */
+  last24hText: string;
   cells: SnowCell[];
   /** 每日降雪 cm（与 cells 对应），用于按页面统一尺子生成柱状图 */
   daily: number[];
@@ -28,10 +27,9 @@ export interface HomeRow {
   followed: boolean;
 }
 
-export function toHomeRow(resort: Resort, today: Date): HomeRow {
+export function toHomeRow(resort: Resort): HomeRow {
   const available = resort.forecastSource !== 'unavailable';
   const shown = resort.forecast.slice(0, HOME_BAR_DAYS);
-  const yesterday = yesterdaySnow(resort.pastSnow, today);
   const totalCm = available ? sumSnowfall(resort.forecast, HOME_WINDOW_DAYS) : 0;
   return {
     id: resort.id,
@@ -41,7 +39,7 @@ export function toHomeRow(resort: Resort, today: Date): HomeRow {
     available,
     totalCm,
     totalText: available ? formatSnowTotal(totalCm) : '—',
-    yesterdayText: yesterday !== null && yesterday >= 0.1 ? `昨天 ${formatSnowTotal(yesterday)}cm` : '',
+    last24hText: resort.last24hCm !== null && resort.last24hCm >= 0.1 ? `过去24小时 ${formatSnowTotal(resort.last24hCm)}cm` : '',
     cells: available ? shown.map((day) => snowCell(day.snowfallCm)) : [],
     daily: available ? shown.map((day) => day.snowfallCm) : [],
     bars: [],

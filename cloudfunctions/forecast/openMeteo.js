@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.OpenMeteoError = void 0;
+exports.PAST_HOURS = exports.OpenMeteoError = void 0;
 exports.buildForecastUrl = buildForecastUrl;
 exports.buildArchiveUrl = buildArchiveUrl;
 exports.parseForecast = parseForecast;
@@ -27,10 +27,14 @@ function coords(sites) {
     };
 }
 const query = (params) => Object.entries(params).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+/** 逐小时降雪往回取多少小时：比 24 多留一些，云函数两次刷新之间也够算「过去 24 小时」 */
+exports.PAST_HOURS = 30;
 function buildForecastUrl(sites, pastDays, forecastDays) {
     return `https://api.open-meteo.com/v1/forecast?${query({
         ...coords(sites), daily: FORECAST_DAILY.join(','), timezone: TIMEZONE, wind_speed_unit: 'kmh',
         past_days: String(pastDays), forecast_days: String(forecastDays),
+        // 逐小时降雪：过去 PAST_HOURS 小时 + 当前这一小时
+        hourly: 'snowfall', past_hours: String(exports.PAST_HOURS), forecast_hours: '1',
     })}`;
 }
 function buildArchiveUrl(sites, startDate, endDate) {
@@ -71,22 +75,34 @@ function times(daily, i) {
     return time;
 }
 const round1 = (n) => Math.round(n * 10) / 10;
-/** 预报：每个雪场一组逐日数据；某天缺值（模型末端偶有 null）就截掉那天及之后 */
+function hourlyOf(entry, i) {
+    const hourly = typeof entry === 'object' && entry !== null ? entry.hourly : undefined;
+    if (typeof hourly !== 'object' || hourly === null)
+        throw new OpenMeteoError(`[${i}].hourly missing`);
+    const time = hourly.time;
+    if (!Array.isArray(time) || !time.every((t) => typeof t === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:00$/.test(t))) {
+        throw new OpenMeteoError(`[${i}].hourly.time invalid`);
+    }
+    const snow = column(hourly, 'snowfall', i, time.length);
+    return time.flatMap((t, h) => (snow[h] === null ? [] : [{ time: t, snowfallCm: Math.max(0, snow[h]) }]));
+}
+/** 预报：每个雪场一组逐日数据和逐小时降雪；某天缺值（模型末端偶有 null）就截掉那天及之后 */
 function parseForecast(body, count) {
-    return entries(body, count).map((entry, i) => {
-        const daily = dailyOf(entry, i);
-        const time = times(daily, i);
-        const [snow, tmin, tmax, wind] = FORECAST_DAILY.map((key) => column(daily, key, i, time.length));
-        const out = [];
-        for (let d = 0; d < time.length; d += 1) {
-            const values = [snow[d], tmin[d], tmax[d], wind[d]];
-            if (values.some((v) => v === null))
-                break;
-            const [s, lo, hi, w] = values;
-            out.push({ date: time[d], snowfallCm: round1(Math.max(0, s)), tempMinC: Math.round(lo), tempMaxC: Math.round(hi), windKmh: Math.round(w) });
-        }
-        return out;
-    });
+    return entries(body, count).map((entry, i) => ({ days: parseDays(entry, i), hourly: hourlyOf(entry, i) }));
+}
+function parseDays(entry, i) {
+    const daily = dailyOf(entry, i);
+    const time = times(daily, i);
+    const [snow, tmin, tmax, wind] = FORECAST_DAILY.map((key) => column(daily, key, i, time.length));
+    const out = [];
+    for (let d = 0; d < time.length; d += 1) {
+        const values = [snow[d], tmin[d], tmax[d], wind[d]];
+        if (values.some((v) => v === null))
+            break;
+        const [s, lo, hi, w] = values;
+        out.push({ date: time[d], snowfallCm: round1(Math.max(0, s)), tempMinC: Math.round(lo), tempMaxC: Math.round(hi), windKmh: Math.round(w) });
+    }
+    return out;
 }
 /** 历史：每个雪场 日期 → 降雪 cm（缺值的日子不给，留待下次补） */
 function parseArchive(body, count) {

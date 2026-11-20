@@ -93,7 +93,7 @@ describe('mini bars', () => {
   it('shares one scale across rows so resorts compare directly', async () => {
     const { withBars } = await import('../miniprogram/utils/home');
     const [a, b] = buildMockResorts(TODAY);
-    const rows = withBars([toHomeRow(withSnow(a, [0, 0, 0, 0, 12, 0, 0]), TODAY), toHomeRow(withSnow(b, [0, 0, 6, 0, 0, 0, 0]), TODAY)]);
+    const rows = withBars([toHomeRow(withSnow(a, [0, 0, 0, 0, 12, 0, 0])), toHomeRow(withSnow(b, [0, 0, 6, 0, 0, 0, 0]))]);
     assert.equal(rows[0].bars[4].heightPct, 100);
     assert.equal(rows[1].bars[2].heightPct, 50);
   });
@@ -108,13 +108,13 @@ describe('region groups (fixed order, no ranking)', () => {
   };
   // 目录顺序：吉林 = 北大湖、松花湖、万峰通化、长白山…；万峰通化雪更多但不应被排到前面
   const rows = [
-    toHomeRow(withSnow(pick('wanlong'), [0, 0, 0, 0, 0, 0, 0]), TODAY),
-    toHomeRow(withSnow(pick('beidahu'), [0, 0, 1.9, 0.1, 0, 0, 0]), TODAY),
-    toHomeRow(withSnow(pick('songhuahu'), [0, 0, 0.4, 0, 0, 0, 0]), TODAY),
-    toHomeRow(withSnow(pick('wanfeng'), [0, 0, 3.7, 2.4, 0, 0, 0]), TODAY),
-    toHomeRow(withSnow(pick('changbaishan'), [0, 0, 0.3, 4.2, 0.1, 0, 0]), TODAY),
-    toHomeRow(withSnow(pick('yabuli'), [0, 0, 0, 0.5, 0, 0, 0]), TODAY),
-    toHomeRow(markForecastUnavailable([pick('hemu')])[0], TODAY),
+    toHomeRow(withSnow(pick('wanlong'), [0, 0, 0, 0, 0, 0, 0])),
+    toHomeRow(withSnow(pick('beidahu'), [0, 0, 1.9, 0.1, 0, 0, 0])),
+    toHomeRow(withSnow(pick('songhuahu'), [0, 0, 0.4, 0, 0, 0, 0])),
+    toHomeRow(withSnow(pick('wanfeng'), [0, 0, 3.7, 2.4, 0, 0, 0])),
+    toHomeRow(withSnow(pick('changbaishan'), [0, 0, 0.3, 4.2, 0.1, 0, 0])),
+    toHomeRow(withSnow(pick('yabuli'), [0, 0, 0, 0.5, 0, 0, 0])),
+    toHomeRow(markForecastUnavailable([pick('hemu')])[0]),
   ];
   const order = ['崇礼', '京津冀', '吉林', '黑龙江', '新疆'] as const;
 
@@ -153,7 +153,7 @@ describe('region groups (fixed order, no ranking)', () => {
 describe('follow helpers', () => {
   it('lists followed resorts in follow order and ignores unknown ids', async () => {
     const { followedRows, markFollowed } = await import('../miniprogram/utils/home');
-    const rows = buildMockResorts(TODAY).map((r) => toHomeRow(r, TODAY));
+    const rows = buildMockResorts(TODAY).map((r) => toHomeRow(r)) ;
     const followed = followedRows(rows, ['hemu', 'gone-resort', 'wanlong']);
     assert.deepEqual(followed.map((r) => r.id), ['hemu', 'wanlong']);
     assert.ok(followed.every((r) => r.followed));
@@ -167,12 +167,12 @@ describe('followsHeadline', () => {
   it('states how many followed resorts get snow, without ranking', async () => {
     const { followsHeadline } = await import('../miniprogram/utils/home');
     const [a, b] = buildMockResorts(TODAY);
-    const snowy = toHomeRow(withSnow(a, [0, 0, 3, 0, 0, 0, 0]), TODAY);
-    const dry = toHomeRow(withSnow(b, [0, 0, 0, 0, 0, 0, 0]), TODAY);
+    const snowy = toHomeRow(withSnow(a, [0, 0, 3, 0, 0, 0, 0]));
+    const dry = toHomeRow(withSnow(b, [0, 0, 0, 0, 0, 0, 0]));
     assert.equal(followsHeadline([]), '还没有关注的雪场');
     assert.equal(followsHeadline([snowy, dry]), '2 家关注 · 其中 1 家未来 5 天有降雪');
     assert.equal(followsHeadline([dry]), '1 家关注 · 未来 5 天都没有明显降雪');
-    assert.equal(followsHeadline([toHomeRow(markForecastUnavailable([a])[0], TODAY)]), '1 家关注 · 预报暂不可用');
+    assert.equal(followsHeadline([toHomeRow(markForecastUnavailable([a])[0])]), '1 家关注 · 预报暂不可用');
   });
 });
 
@@ -185,12 +185,13 @@ describe('snow summary and timeline', () => {
     pastSnow: ['2026-11-14', '2026-11-15', '2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19'].map((d, i) => mk(d, i)),
     forecast: Array.from({ length: 11 }, (_, i) => mk(`2026-11-${20 + i}`, i === 7 ? 12 : 1)),
     season: { startDate: '2026-10-01', totalCm: 41.5, complete: false },
+    last24hCm: 3.5,
   });
 
-  it('summarises yesterday, the past five days, both forecast windows and the season', async () => {
+  it('summarises the last 24 hours, the past five days, both forecast windows and the season', async () => {
     const { snowSummary } = await import('../miniprogram/utils/snowSummary');
-    const view = snowSummary(resort(), { baseM: 500, topM: 1400, avgSeasonSnowCm: 74 }, today);
-    assert.equal(view.yesterdayText, '5.0');
+    const view = snowSummary(resort(), { baseM: 500, topM: 1400, avgSeasonSnowCm: 74 });
+    assert.equal(view.last24hText, '3.5');
     assert.equal(view.past5Text, '15'); // 1+2+3+4+5
     assert.equal(view.next5Text, '5.0');
     assert.equal(view.next6to10Text, '16'); // 1+1+12+1+1
@@ -202,15 +203,16 @@ describe('snow summary and timeline', () => {
 
   it('shows dashes when there is no live data', async () => {
     const { snowSummary } = await import('../miniprogram/utils/snowSummary');
-    const view = snowSummary(buildMockResorts(today)[0], undefined, today);
-    assert.deepEqual([view.yesterdayText, view.seasonText, view.avgText, view.elevationText], ['—', '—', '—', '']);
+    const view = snowSummary(buildMockResorts(today)[0], undefined);
+    assert.deepEqual([view.last24hText, view.seasonText, view.avgText, view.elevationText], ['—', '—', '—', '']);
   });
 
-  it('adds a yesterday line to list rows only when it snowed', () => {
-    const snowy = toHomeRow(resort(), today);
-    assert.equal(snowy.yesterdayText, '昨天 5.0cm');
+  it('adds a last-24-hours line to list rows only when it snowed', () => {
+    const snowy = toHomeRow(resort());
+    assert.equal(snowy.last24hText, '过去24小时 3.5cm');
     assert.equal(snowy.daily.length, 7);
-    assert.equal(toHomeRow({ ...resort(), pastSnow: [mk('2026-11-19', 0)] }, today).yesterdayText, '');
+    assert.equal(toHomeRow({ ...resort(), last24hCm: 0 }).last24hText, '');
+    assert.equal(toHomeRow({ ...resort(), last24hCm: null }).last24hText, '');
   });
 
   it('lays out five past days then today and nine more on one scale', async () => {

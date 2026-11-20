@@ -9,16 +9,9 @@ export const TIMELINE_FUTURE_DAYS = 10;
 
 const sum = (days: readonly DailyForecast[]) => Math.round(days.reduce((acc, d) => acc + Math.max(0, d.snowfallCm), 0) * 10) / 10;
 
-/** 昨天的降雪；没有昨天的数据时为 null */
-export function yesterdaySnow(past: readonly DailyForecast[], today: Date): number | null {
-  const key = toDateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1));
-  const day = past.find((d) => d.date === key);
-  return day ? day.snowfallCm : null;
-}
-
 export interface SnowSummaryView {
-  /** 昨天 */
-  yesterdayText: string;
+  /** 过去 24 小时（按小时累加） */
+  last24hText: string;
   /** 过去 5 天（不含今天） */
   past5Text: string;
   /** 今天起 5 天 */
@@ -35,16 +28,15 @@ export interface SnowSummaryView {
   elevationText: string;
 }
 
-export function snowSummary(resort: Resort, climate: ResortClimate | undefined, today: Date): SnowSummaryView {
+export function snowSummary(resort: Resort, climate: ResortClimate | undefined): SnowSummaryView {
   const live = resort.forecastSource !== 'unavailable';
-  const yesterday = yesterdaySnow(resort.pastSnow, today);
   const season = resort.season;
   const start = season ? parseLocalDate(season.startDate) : null;
   const elevation = climate && climate.baseM !== null && climate.topM !== null
     ? `海拔 ${climate.baseM}—${climate.topM} m · 落差 ${climate.topM - climate.baseM} m`
     : '';
   return {
-    yesterdayText: yesterday === null ? '—' : formatSnowTotal(yesterday),
+    last24hText: resort.last24hCm === null ? '—' : formatSnowTotal(resort.last24hCm),
     past5Text: resort.pastSnow.length > 0 ? formatSnowTotal(sum(resort.pastSnow.slice(-TIMELINE_PAST_DAYS))) : '—',
     next5Text: live ? formatSnowTotal(sum(resort.forecast.slice(0, 5))) : '—',
     next6to10Text: live && resort.forecast.length > 5 ? formatSnowTotal(sum(resort.forecast.slice(5, 10))) : '—',

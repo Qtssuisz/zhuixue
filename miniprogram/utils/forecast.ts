@@ -44,6 +44,9 @@ function parseResult(raw: unknown, index: number): ForecastResult {
   if (raw.ok === true) {
     if (!Array.isArray(raw.days)) throw new ForecastResponseError(`${path}.days not an array`);
     if (!Array.isArray(raw.past)) throw new ForecastResponseError(`${path}.past not an array`);
+    if (raw.last24hCm !== null && (typeof raw.last24hCm !== 'number' || !Number.isFinite(raw.last24hCm))) {
+      throw new ForecastResponseError(`${path}.last24hCm invalid`);
+    }
     if (typeof raw.updatedAt !== 'string' || Number.isNaN(Date.parse(raw.updatedAt))) {
       throw new ForecastResponseError(`${path}.updatedAt invalid`);
     }
@@ -53,6 +56,7 @@ function parseResult(raw: unknown, index: number): ForecastResult {
       days: raw.days.map((day: unknown, i: number) => parseDay(day, `${path}.days[${i}]`)),
       past: raw.past.map((day: unknown, i: number) => parseDay(day, `${path}.past[${i}]`)),
       season: parseSeason(raw.season, `${path}.season`),
+      last24hCm: raw.last24hCm as number | null,
       updatedAt: raw.updatedAt,
     };
   }
@@ -79,12 +83,13 @@ export function mergeForecasts(resorts: readonly Resort[], response: ForecastRes
         forecast: result.days,
         pastSnow: result.past,
         season: result.season,
+        last24hCm: result.last24hCm,
         forecastSource: 'live',
         forecastAttribution: response.attribution,
         forecastUpdatedAt: result.updatedAt,
       };
     }
-    return { ...resort, forecast: [], pastSnow: [], season: null, forecastSource: 'unavailable', forecastAttribution: null, forecastUpdatedAt: null };
+    return { ...resort, forecast: [], pastSnow: [], season: null, last24hCm: null, forecastSource: 'unavailable', forecastAttribution: null, forecastUpdatedAt: null };
   });
 }
 
@@ -95,6 +100,7 @@ export function markForecastUnavailable(resorts: readonly Resort[]): Resort[] {
     forecast: [],
     pastSnow: [],
     season: null,
+    last24hCm: null,
     forecastSource: 'unavailable',
     forecastAttribution: null,
     forecastUpdatedAt: null,

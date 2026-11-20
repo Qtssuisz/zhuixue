@@ -29,6 +29,8 @@ export type ForecastResult =
     /** 今天之前最近几天的逐日估算（按日期升序） */
     past: DailyForecast[];
     season: SeasonSnow;
+    /** 截至查询时刻的过去 24 小时降雪（按小时累加）；没有逐小时数据时为 null */
+    last24hCm: number | null;
     updatedAt: string;
   }
   | { id: string; ok: false; error: string };

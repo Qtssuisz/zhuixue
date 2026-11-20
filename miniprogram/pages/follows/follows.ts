@@ -35,7 +35,7 @@ Page({
     try {
       const now = chinaToday();
       const [resorts] = await Promise.all([resortRepository.listResorts(fresh), followStore.load()]);
-      allRows = withBars(resorts.map((r) => toHomeRow(r, now)));
+      allRows = withBars(resorts.map((r) => toHomeRow(r)));
       this.setData({ days: dayLabels(resorts, now), dateText: dateLine(now) });
       this.refreshFollowed();
     } catch (error) {

@@ -41,11 +41,22 @@ function coords(sites: readonly Site[]): Record<string, string> {
 
 const query = (params: Record<string, string>) => Object.entries(params).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
+/** 逐小时降雪往回取多少小时：比 24 多留一些，云函数两次刷新之间也够算「过去 24 小时」 */
+export const PAST_HOURS = 30;
+
 export function buildForecastUrl(sites: readonly Site[], pastDays: number, forecastDays: number): string {
   return `https://api.open-meteo.com/v1/forecast?${query({
     ...coords(sites), daily: FORECAST_DAILY.join(','), timezone: TIMEZONE, wind_speed_unit: 'kmh',
     past_days: String(pastDays), forecast_days: String(forecastDays),
+    // 逐小时降雪：过去 PAST_HOURS 小时 + 当前这一小时
+    hourly: 'snowfall', past_hours: String(PAST_HOURS), forecast_hours: '1',
   })}`;
+}
+
+/** 某一小时的降雪；time 为北京时间「YYYY-MM-DDTHH:00」，表示截至该时刻的前一小时 */
+export interface HourlySnow {
+  time: string;
+  snowfallCm: number;
 }
 
 export function buildArchiveUrl(sites: readonly Site[], startDate: string, endDate: string): string {
@@ -89,21 +100,39 @@ function times(daily: Daily, i: number): string[] {
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-/** 预报：每个雪场一组逐日数据；某天缺值（模型末端偶有 null）就截掉那天及之后 */
-export function parseForecast(body: unknown, count: number): DailyForecast[][] {
-  return entries(body, count).map((entry, i) => {
-    const daily = dailyOf(entry, i);
-    const time = times(daily, i);
-    const [snow, tmin, tmax, wind] = FORECAST_DAILY.map((key) => column(daily, key, i, time.length));
-    const out: DailyForecast[] = [];
-    for (let d = 0; d < time.length; d += 1) {
-      const values = [snow[d], tmin[d], tmax[d], wind[d]];
-      if (values.some((v) => v === null)) break;
-      const [s, lo, hi, w] = values as number[];
-      out.push({ date: time[d], snowfallCm: round1(Math.max(0, s)), tempMinC: Math.round(lo), tempMaxC: Math.round(hi), windKmh: Math.round(w) });
-    }
-    return out;
-  });
+function hourlyOf(entry: unknown, i: number): HourlySnow[] {
+  const hourly = typeof entry === 'object' && entry !== null ? (entry as Record<string, unknown>).hourly : undefined;
+  if (typeof hourly !== 'object' || hourly === null) throw new OpenMeteoError(`[${i}].hourly missing`);
+  const time = (hourly as Record<string, unknown>).time;
+  if (!Array.isArray(time) || !time.every((t) => typeof t === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:00$/.test(t))) {
+    throw new OpenMeteoError(`[${i}].hourly.time invalid`);
+  }
+  const snow = column(hourly as Daily, 'snowfall', i, time.length);
+  return (time as string[]).flatMap((t, h) => (snow[h] === null ? [] : [{ time: t, snowfallCm: Math.max(0, snow[h] as number) }]));
+}
+
+export interface SiteForecast {
+  days: DailyForecast[];
+  hourly: HourlySnow[];
+}
+
+/** 预报：每个雪场一组逐日数据和逐小时降雪；某天缺值（模型末端偶有 null）就截掉那天及之后 */
+export function parseForecast(body: unknown, count: number): SiteForecast[] {
+  return entries(body, count).map((entry, i) => ({ days: parseDays(entry, i), hourly: hourlyOf(entry, i) }));
+}
+
+function parseDays(entry: unknown, i: number): DailyForecast[] {
+  const daily = dailyOf(entry, i);
+  const time = times(daily, i);
+  const [snow, tmin, tmax, wind] = FORECAST_DAILY.map((key) => column(daily, key, i, time.length));
+  const out: DailyForecast[] = [];
+  for (let d = 0; d < time.length; d += 1) {
+    const values = [snow[d], tmin[d], tmax[d], wind[d]];
+    if (values.some((v) => v === null)) break;
+    const [s, lo, hi, w] = values as number[];
+    out.push({ date: time[d], snowfallCm: round1(Math.max(0, s)), tempMinC: Math.round(lo), tempMaxC: Math.round(hi), windKmh: Math.round(w) });
+  }
+  return out;
 }
 
 /** 历史：每个雪场 日期 → 降雪 cm（缺值的日子不给，留待下次补） */
@@ -127,7 +156,7 @@ async function getJson(fetchImpl: FetchLike, url: string): Promise<unknown> {
   return response.json();
 }
 
-export async function fetchForecast(fetchImpl: FetchLike, sites: readonly Site[], pastDays: number, forecastDays: number): Promise<DailyForecast[][]> {
+export async function fetchForecast(fetchImpl: FetchLike, sites: readonly Site[], pastDays: number, forecastDays: number): Promise<SiteForecast[]> {
   return parseForecast(await getJson(fetchImpl, buildForecastUrl(sites, pastDays, forecastDays)), sites.length);
 }
 
