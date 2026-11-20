@@ -1,5 +1,6 @@
 /**
- * 把 miniprogram/terrain-staging/*.png 上传到云存储 terrain/（同名覆盖），全部成功后删除暂存目录，
+ * 把 miniprogram/terrain-staging/*.png 上传到云存储 terrain/（同名覆盖）。每张上传成功就从暂存目录删掉，
+ * 中途失败重跑时只会传剩下的；全部成功后删除暂存目录，
  * 避免这些大图被打进小程序代码包（packOptions.ignore 会让模拟器也读不到，所以不用它）。
  * 借开发者工具模拟器里的 wx.cloud.uploadFile 完成，免去在本机保存云开发密钥。
  *
@@ -7,7 +8,7 @@
  *   cli open --project <项目> && cli auto --project <项目> --auto-port 9420
  * 用法：node scripts/terrain/upload.mjs
  */
-import { readdirSync, rmSync } from 'node:fs';
+import { readdirSync, rmSync, unlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -37,7 +38,8 @@ try {
       result = await mp.evaluate((name) => getApp().terrainUpload[name], file);
     }
     console.log(`${file}: ${result}`);
-    if (!result.startsWith('ok')) process.exitCode = 1;
+    if (result.startsWith('ok')) unlinkSync(new URL(file, staging));
+    else process.exitCode = 1;
   }
   if (process.exitCode !== 1) {
     rmSync(staging, { recursive: true });
