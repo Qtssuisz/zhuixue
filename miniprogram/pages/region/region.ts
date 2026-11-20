@@ -2,7 +2,7 @@ import { REGIONS } from '../../data/catalog';
 import { Region } from '../../models/types';
 import { requestMapFocus } from '../../services/mapFocus';
 import { resortRepository } from '../../services/resortRepository';
-import { dayLabels, HomeRow, rankRows, regionHeadline, toHomeRow, withBars } from '../../utils/home';
+import { dayLabels, HOME_WINDOW_DAYS, HomeRow, regionSummary, toHomeRow, withBars } from '../../utils/home';
 
 function parseRegion(value: string | undefined): Region | null {
   const name = value ? decodeURIComponent(value) : '';
@@ -42,8 +42,9 @@ Page({
       const all = await resortRepository.listResorts(fresh);
       const resorts = all.filter((resort) => resort.region === region);
       // 用全国同一把尺子，柱高与首页、榜单可直接比较
-      const rows = rankRows(withBars(all.map(toHomeRow)).filter((row) => row.region === region));
-      this.setData({ rows, days: dayLabels(resorts, new Date()), headline: regionHeadline(rows) });
+      // 目录固定顺序，不按雪量排序
+      const rows = withBars(all.map(toHomeRow)).filter((row) => row.region === region);
+      this.setData({ rows, days: dayLabels(resorts, new Date()), headline: `未来 ${HOME_WINDOW_DAYS} 天：${regionSummary(rows)}` });
     } catch (error) {
       this.setData({ errorText: `加载失败：${error instanceof Error ? error.message : String(error)}` });
     } finally {

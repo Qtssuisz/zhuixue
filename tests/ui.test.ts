@@ -4,7 +4,7 @@ import { buildMockResorts } from '../miniprogram/data/mockResorts';
 import { DailyForecast, Resort } from '../miniprogram/models/types';
 import { buildBars, peakDay } from '../miniprogram/utils/detail';
 import { markForecastUnavailable } from '../miniprogram/utils/forecast';
-import { dateLine, dayLabels, headline, rankRows, regionHeadline, regionTiles, toHomeRow } from '../miniprogram/utils/home';
+import { dateLine, dayLabels, homeHeadline, regionGroups, regionSummary, toHomeRow } from '../miniprogram/utils/home';
 import { shortDayLabel } from '../miniprogram/utils/snow';
 import { formatSnowCm, snowCell } from '../miniprogram/utils/snowCells';
 
@@ -52,25 +52,9 @@ describe('shortDayLabel', () => {
 });
 
 describe('home rows', () => {
-  const [a, b, c] = buildMockResorts(TODAY);
+  const [a, , c] = buildMockResorts(TODAY);
   const snowy = withSnow(a, [0, 0, 0, 0, 6.7, 2.2, 0]);
-  const light = withSnow(b, [0, 0, 1.9, 0.1, 0, 0, 0]);
   const [down] = markForecastUnavailable([c]);
-
-  it('ranks by 5-day snowfall and puts unavailable last', () => {
-    const rows = rankRows([down, light, snowy].map(toHomeRow));
-    assert.deepEqual(rows.map((r) => r.id), [snowy.id, light.id, down.id]);
-    assert.equal(rows[0].totalText, '6.7');
-    assert.equal(rows[0].cells.length, 7);
-    assert.equal(rows[2].totalText, '—');
-    assert.deepEqual(rows[2].cells, []);
-  });
-
-  it('builds the headline for normal, quiet and unavailable weeks', () => {
-    assert.deepEqual(headline([snowy, light].map(toHomeRow)), { lead: '未来 5 天，', name: snowy.shortName, tail: ' 预计降雪最多' });
-    assert.equal(headline([withSnow(a, [0.2, 0, 0, 0, 0, 0, 0])].map(toHomeRow)).tail, '降雪都不多');
-    assert.equal(headline([down].map(toHomeRow)).lead, '预报暂不可用，');
-  });
 
   it('derives day labels from the first resort with a forecast', () => {
     assert.deepEqual(dayLabels([down, snowy], TODAY), ['今', '六', '日', '一', '二', '三', '四']);
@@ -103,49 +87,6 @@ describe('detail bars', () => {
   });
 });
 
-describe('regionTiles', () => {
-  const resorts = buildMockResorts(TODAY);
-  const pick = (id: string) => {
-    const resort = resorts.find((r) => r.id === id);
-    if (!resort) throw new Error(`missing ${id}`);
-    return resort;
-  };
-  const rows = [
-    toHomeRow(withSnow(pick('wanlong'), [0, 0, 0, 0, 0, 0, 0])),
-    toHomeRow(withSnow(pick('nanshan'), [0, 0, 0, 0, 0, 0, 0])),
-    toHomeRow(withSnow(pick('beidahu'), [0, 0, 1.9, 0.1, 0, 0, 0])),
-    toHomeRow(withSnow(pick('wanfeng'), [0, 0, 3.7, 2.4, 0, 0, 0])),
-    toHomeRow(withSnow(pick('hemu'), [0, 0, 0, 0, 6.7, 2.2, 0])),
-    toHomeRow(withSnow(pick('yabuli'), [0, 0, 0, 0.5, 0, 0, 0])),
-    toHomeRow(markForecastUnavailable([pick('xiling')])[0]),
-  ];
-  const order = ['崇礼', '京津冀', '吉林', '黑龙江', '新疆', '西南', '华东'] as const;
-
-  it('pins popular regions first, then sorts the rest by max snowfall', () => {
-    const tiles = regionTiles(rows, [...order]);
-    assert.deepEqual(tiles.map((t) => t.region), ['崇礼', '京津冀', '新疆', '吉林', '黑龙江', '西南']);
-  });
-
-  it('describes each region and skips regions without resorts', () => {
-    const tiles = new Map(regionTiles(rows, [...order]).map((t) => [t.region, t]));
-    assert.equal(tiles.get('新疆')?.note, '最多 6.7 cm · 禾木');
-    assert.equal(tiles.get('吉林')?.note, '最多 6.1 cm · 万峰通化');
-    assert.equal(tiles.get('吉林')?.count, 2);
-    assert.equal(tiles.get('黑龙江')?.note, '仅有微量降雪');
-    assert.equal(tiles.get('崇礼')?.note, '暂无降雪');
-    assert.equal(tiles.get('西南')?.note, '预报暂不可用');
-    assert.equal(tiles.has('华东'), false);
-    assert.equal(tiles.get('新疆')?.snowy, true);
-    assert.equal(tiles.get('黑龙江')?.snowy, false);
-  });
-
-  it('writes the region headline', () => {
-    assert.equal(regionHeadline(rows.slice(2, 4)), '未来 5 天，万峰通化 降雪最多，约 6.1 cm');
-    assert.equal(regionHeadline(rows.slice(0, 1)), '未来 5 天暂无明显降雪');
-    assert.equal(regionHeadline([rows[6]]), '预报暂不可用，请稍后重试');
-  });
-});
-
 describe('mapFocus', () => {
   it('hands the requested region to the map once', async () => {
     const { requestMapFocus, takeMapFocus } = await import('../miniprogram/services/mapFocus');
@@ -161,36 +102,6 @@ describe('formatSnowTotal', () => {
     const { formatSnowTotal } = await import('../miniprogram/utils/snowCells');
     assert.deepEqual([0, 0.5, 2.44, 12.6].map(formatSnowTotal), ['0', '0.5', '2.4', '13']);
   });
-});
-
-describe('regionSections', () => {
-  const resorts = buildMockResorts(TODAY);
-  const pick = (id: string) => {
-    const resort = resorts.find((r) => r.id === id);
-    if (!resort) throw new Error(`missing ${id}`);
-    return resort;
-  };
-  const rows = rankRows([
-    toHomeRow(withSnow(pick('wanlong'), [0, 0, 0, 0, 0, 0, 0])),
-    toHomeRow(withSnow(pick('beidahu'), [0, 0, 1.9, 0.1, 0, 0, 0])),
-    toHomeRow(withSnow(pick('wanfeng'), [0, 0, 3.7, 2.4, 0, 0, 0])),
-    toHomeRow(withSnow(pick('changbaishan'), [0, 0, 0.3, 4.2, 0.1, 0, 0])),
-    toHomeRow(withSnow(pick('songhuahu'), [0, 0, 1, 0, 0, 0, 0])),
-    toHomeRow(withSnow(pick('hemu'), [0, 0, 0, 0, 6.7, 2.2, 0])),
-    toHomeRow(withSnow(pick('yabuli'), [0, 0, 0, 0.5, 0, 0, 0])),
-  ]);
-
-  it('splits snowy regions (by max desc) from quiet ones (pinned first)', async () => {
-    const { regionSections } = await import('../miniprogram/utils/home');
-    const sections = regionSections(rows, ['崇礼', '京津冀', '吉林', '黑龙江', '新疆']);
-    assert.deepEqual(sections.snowy.map((c) => c.tile.region), ['新疆', '吉林']);
-    assert.deepEqual(sections.quiet.map((t) => t.region), ['崇礼', '黑龙江']);
-    const jilin = sections.snowy[1];
-    assert.deepEqual(jilin.rows.map((r) => r.shortName), ['万峰通化', '长白山', '北大湖']);
-    assert.equal(jilin.hasMore, true);
-    assert.equal(sections.snowy[0].hasMore, false);
-  });
-
 });
 
 describe('mini bars', () => {
@@ -217,5 +128,56 @@ describe('detail bar colour', () => {
   it('uses one colour for every snowy day', () => {
     const bars = buildBars([1.2, 6, 25].map((cm, i) => day(`2026-11-${20 + i}`, cm)), TODAY);
     assert.equal(new Set(bars.map((b) => b.color)).size, 1);
+  });
+});
+
+describe('region groups (fixed order, no ranking)', () => {
+  const resorts = buildMockResorts(TODAY);
+  const pick = (id: string) => {
+    const resort = resorts.find((r) => r.id === id);
+    if (!resort) throw new Error(`missing ${id}`);
+    return resort;
+  };
+  // 目录顺序：吉林 = 北大湖、松花湖、万峰通化、长白山…；万峰通化雪更多但不应被排到前面
+  const rows = [
+    toHomeRow(withSnow(pick('wanlong'), [0, 0, 0, 0, 0, 0, 0])),
+    toHomeRow(withSnow(pick('beidahu'), [0, 0, 1.9, 0.1, 0, 0, 0])),
+    toHomeRow(withSnow(pick('songhuahu'), [0, 0, 0.4, 0, 0, 0, 0])),
+    toHomeRow(withSnow(pick('wanfeng'), [0, 0, 3.7, 2.4, 0, 0, 0])),
+    toHomeRow(withSnow(pick('changbaishan'), [0, 0, 0.3, 4.2, 0.1, 0, 0])),
+    toHomeRow(withSnow(pick('yabuli'), [0, 0, 0, 0.5, 0, 0, 0])),
+    toHomeRow(markForecastUnavailable([pick('hemu')])[0]),
+  ];
+  const order = ['崇礼', '京津冀', '吉林', '黑龙江', '新疆'] as const;
+
+  it('keeps catalog order for regions and resorts regardless of snowfall', () => {
+    const groups = regionGroups(rows, [...order], 3);
+    assert.deepEqual(groups.map((g) => g.region), ['崇礼', '吉林', '黑龙江', '新疆']);
+    const jilin = groups[1];
+    assert.deepEqual(jilin.rows.map((r) => r.shortName), ['北大湖', '松花湖', '万峰通化']);
+    assert.equal(jilin.hasMore, true);
+    assert.equal(jilin.count, 4);
+  });
+
+  it('lists every resort when no preview limit is given', () => {
+    const jilin = regionGroups(rows, [...order], null)[1];
+    assert.equal(jilin.rows.length, 4);
+    assert.equal(jilin.hasMore, false);
+  });
+
+  it('summarises each region without comparing resorts', () => {
+    const byRegion = new Map(regionGroups(rows, [...order], 3).map((g) => [g.region, g]));
+    assert.equal(byRegion.get('吉林')?.summary, '3 家有降雪');
+    assert.equal(byRegion.get('吉林')?.snowy, true);
+    assert.equal(byRegion.get('黑龙江')?.summary, '仅有微量降雪');
+    assert.equal(byRegion.get('崇礼')?.summary, '暂无降雪');
+    assert.equal(byRegion.get('新疆')?.summary, '预报暂不可用');
+    assert.equal(regionSummary([]), '预报暂不可用');
+  });
+
+  it('writes a neutral headline naming the snowy regions in catalog order', () => {
+    assert.equal(homeHeadline(regionGroups(rows, [...order], 3)), '未来 5 天，吉林有降雪');
+    assert.equal(homeHeadline(regionGroups(rows.slice(0, 1), [...order], 3)), '未来 5 天各地暂无明显降雪');
+    assert.equal(homeHeadline(regionGroups(rows.slice(6), [...order], 3)), '预报暂不可用，请稍后下拉刷新');
   });
 });
