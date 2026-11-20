@@ -7,7 +7,7 @@ import { isForecastStale } from '../../utils/forecast';
 import { formatUpdatedAt } from '../../utils/form';
 import { DIFFICULTY_LABEL, FORECAST_SOURCE_LABEL, locationLabel, STATUS_LABEL } from '../../utils/labels';
 import { sumSnowfall } from '../../utils/snow';
-import { formatSnowCm } from '../../utils/snowCells';
+import { formatSnowTotal } from '../../utils/snowCells';
 
 interface StatusRow {
   id: string;
@@ -47,8 +47,8 @@ function buildView(resort: Resort, now: Date): ResortView {
     name: resort.name,
     subtitle: today && available ? `${location} · 今日 ${today.tempMinC}° / ${today.tempMaxC}°` : location,
     forecastAvailable: available,
-    snow5Text: available ? formatSnowCm(sumSnowfall(resort.forecast, 5)) || '0' : '—',
-    snow7Text: available ? formatSnowCm(sumSnowfall(resort.forecast, 7)) || '0' : '—',
+    snow5Text: available ? formatSnowTotal(sumSnowfall(resort.forecast, 5)) : '—',
+    snow7Text: available ? formatSnowTotal(sumSnowfall(resort.forecast, 7)) : '—',
     peakText: (available && peakDay(resort.forecast, now)) || '无',
     conditions: visibleConditions(resort),
     conditionsText: resort.conditionsUpdatedAt ? `雪场实况 · ${formatUpdatedAt(resort.conditionsUpdatedAt, now)} 更新` : '',

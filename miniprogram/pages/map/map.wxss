@@ -1,5 +1,5 @@
 .map { width: 100vw; height: 100vh; }
-.chips { position: fixed; top: 24rpx; left: 0; right: 0; white-space: nowrap; padding: 0 32rpx; box-sizing: border-box; }
+.focus { position: fixed; top: 24rpx; left: 32rpx; }
 .floating { box-shadow: 0 4rpx 16rpx rgba(15, 26, 42, 0.12); }
 .error { position: fixed; top: 110rpx; left: 32rpx; right: 32rpx; padding: 16rpx 24rpx; border-radius: 16rpx; background: var(--closed); color: #FFFFFF; font-size: 24rpx; text-align: center; }
 .legend {

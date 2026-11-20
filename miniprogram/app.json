@@ -3,7 +3,9 @@
     "pages/index/index",
     "pages/map/map",
     "pages/resort/resort",
-    "pages/admin/admin"
+    "pages/admin/admin",
+    "pages/ranking/ranking",
+    "pages/region/region"
   ],
   "window": {
     "navigationBarBackgroundColor": "#F3F6FA",

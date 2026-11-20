@@ -9,9 +9,13 @@ import { createCloudForecastClient, ForecastClient } from './forecastClient';
 
 /** 数据访问边界：页面只依赖这个接口。 */
 export interface ResortRepository {
-  listResorts(): Promise<Resort[]>;
+  /** fresh 为 true 时跳过缓存（下拉刷新用） */
+  listResorts(fresh?: boolean): Promise<Resort[]>;
   getResort(id: string): Promise<Resort>;
 }
+
+/** 页面间切换复用同一份数据，避免重复调用云函数；预报本身约每小时更新一次 */
+export const LIST_CACHE_TTL_MS = 2 * 60 * 1000;
 
 export class ResortNotFoundError extends Error {
   constructor(id: string) {
@@ -69,12 +73,22 @@ export function createLiveRepository(
     return mergeConditions(withLiveForecast, conditions);
   }
 
+  let cache: { at: number; resorts: Promise<Resort[]> } | null = null;
+
+  function listResorts(fresh = false): Promise<Resort[]> {
+    const at = now().getTime();
+    if (!fresh && cache && at - cache.at < LIST_CACHE_TTL_MS) return cache.resorts;
+    const resorts = load(buildMockResorts(now()));
+    cache = { at, resorts };
+    // 失败的请求不留在缓存里，下次重新拉取
+    resorts.catch(() => { cache = null; });
+    return resorts;
+  }
+
   return {
-    listResorts: () => load(buildMockResorts(now())),
+    listResorts,
     async getResort(id) {
-      const resort = findOrThrow(buildMockResorts(now()), id);
-      const [loaded] = await load([resort]);
-      return loaded;
+      return findOrThrow(await listResorts(), id);
     },
   };
 }

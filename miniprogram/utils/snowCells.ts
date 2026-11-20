@@ -22,6 +22,12 @@ export function formatSnowCm(cm: number): string {
   return cm > 0 ? '·' : '';
 }
 
+/** 累计量文字：与单日格不同，微量也写出数值（0.5），无雪写 0 */
+export function formatSnowTotal(cm: number): string {
+  if (cm >= 1) return formatSnowCm(cm);
+  return cm > 0 ? cm.toFixed(1) : '0';
+}
+
 export function snowCell(cm: number): SnowCell {
   const level = powderLevel(cm);
   const style = SNOW_TIER_STYLE[level];

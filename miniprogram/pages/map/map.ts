@@ -1,19 +1,16 @@
-import { REGIONS } from '../../data/catalog';
 import { MapMarker, MapPoint } from '../../models/mapMarker';
 import { Region, Resort } from '../../models/types';
+import { takeMapFocus } from '../../services/mapFocus';
 import { resortRepository } from '../../services/resortRepository';
 import { locationLabel } from '../../utils/labels';
 import { buildResortMarker, MAP_FORECAST_DAYS, regionPoints, SNOW_LEGEND } from '../../utils/mapView';
 import { shortDayLabel, sumSnowfall } from '../../utils/snow';
-import { formatSnowCm, SnowCell, snowCell } from '../../utils/snowCells';
+import { formatSnowTotal, SnowCell, snowCell } from '../../utils/snowCells';
 
-const ALL_REGIONS = '全部';
-type RegionFilter = Region | typeof ALL_REGIONS;
-const REGION_FILTERS: RegionFilter[] = [ALL_REGIONS, ...REGIONS];
 /** 中国大致中心，数据加载前的初始视野 */
 const INITIAL_CENTER = { latitude: 40, longitude: 108 };
 const INITIAL_SCALE = 4;
-/** 自动缩放时四周留白（px，上右下左）：避开顶部地区按钮、底部图例/卡片；左右为居中标签留出半宽 */
+/** 自动缩放时四周留白（px，上右下左）：避开顶部地区标签、底部图例/卡片；左右为居中标签留出半宽 */
 const FIT_PADDING: number[] = [90, 80, 150, 80];
 /** 屏幕上距离小于该像素的雪场聚合为一个气泡 */
 const CLUSTER_GRID_PX = 60;
@@ -42,7 +39,7 @@ function toCard(resort: Resort, now: Date): ResortCard {
     name: resort.name,
     subtitle: today && available ? `${location} · 今日 ${today.tempMinC}° / ${today.tempMaxC}°` : location,
     forecastAvailable: available,
-    snowText: available ? formatSnowCm(sumSnowfall(resort.forecast, MAP_FORECAST_DAYS)) || '0' : '—',
+    snowText: available ? formatSnowTotal(sumSnowfall(resort.forecast, MAP_FORECAST_DAYS)) : '—',
     cells: available ? resort.forecast.map((day) => ({ ...snowCell(day.snowfallCm), day: shortDayLabel(day.date, now) })) : [],
     latitude: resort.latitude,
     longitude: resort.longitude,
@@ -58,8 +55,8 @@ Page({
     longitude: INITIAL_CENTER.longitude,
     scale: INITIAL_SCALE,
     markers: [] as MapMarker[],
-    regions: REGION_FILTERS,
-    activeRegion: ALL_REGIONS as RegionFilter,
+    /** 从地区页跳来时聚焦的地区；null 为全国 */
+    focusRegion: null as Region | null,
     legend: SNOW_LEGEND,
     windowDays: MAP_FORECAST_DAYS,
     selected: null as ResortCard | null,
@@ -68,6 +65,17 @@ Page({
 
   onLoad() {
     this.loadResorts();
+  },
+
+  /** 地区页「在地图上看」通过 switchTab 跳来，带着待聚焦的地区 */
+  onShow() {
+    const region = takeMapFocus();
+    if (!region) return;
+    this.setData({ focusRegion: region, selected: null });
+    if (resorts.length > 0) {
+      this.renderMarkers(-1);
+      this.fitTo(regionPoints(resorts, region));
+    }
   },
 
   onReady() {
@@ -79,7 +87,7 @@ Page({
       resorts = await resortRepository.listResorts();
       this.renderMarkers(-1);
       this.setData({ errorText: '' });
-      this.fitTo(regionPoints(resorts, null));
+      this.fitTo(regionPoints(resorts, this.data.focusRegion));
     } catch (error) {
       this.setData({ errorText: `加载失败：${error instanceof Error ? error.message : String(error)}` });
     }
@@ -89,11 +97,10 @@ Page({
     this.setData({ markers: resorts.map((resort, index) => buildResortMarker(resort, index, index === selectedIndex)) });
   },
 
-  onRegionTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { region: RegionFilter }>) {
-    const region = event.currentTarget.dataset.region;
-    this.setData({ activeRegion: region, selected: null });
+  onClearFocus() {
+    this.setData({ focusRegion: null, selected: null });
     this.renderMarkers(-1);
-    this.fitTo(regionPoints(resorts, region === ALL_REGIONS ? null : region));
+    this.fitTo(regionPoints(resorts, null));
   },
 
   fitTo(points: MapPoint[]) {
