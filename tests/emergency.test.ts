@@ -40,3 +40,16 @@ describe('contact data', () => {
     }
   });
 });
+
+describe('official map links', () => {
+  it('only links over https to known resorts', async () => {
+    const { OFFICIAL_MAPS } = await import('../miniprogram/data/contacts');
+    const { RESORT_CATALOG } = await import('../miniprogram/data/catalog');
+    const entries = Object.entries(OFFICIAL_MAPS);
+    assert.ok(entries.length >= 26);
+    for (const [id, link] of entries) {
+      assert.ok(RESORT_CATALOG.some((r) => r.id === id), id);
+      assert.match(link.url, /^https:\/\/(www\.beidahu\.com|skimap\.org)\//, `${id} ${link.url}`);
+    }
+  });
+});

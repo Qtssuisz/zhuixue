@@ -65,3 +65,7 @@ page { padding-bottom: 200rpx; }
 .info-card .section-note { display: block; margin-top: 8rpx; line-height: 1.5; }
 .partner { margin: 8rpx 40rpx 0; padding: 16rpx 0; display: flex; justify-content: space-between; align-items: center; font-size: 22rpx; color: var(--muted); gap: 16rpx; }
 .partner-copy { flex: none; color: var(--accent); }
+.map-link { display: flex; align-items: center; justify-content: space-between; gap: 20rpx; padding: 8rpx 0; }
+.map-link-text { display: flex; flex-direction: column; min-width: 0; }
+.map-link-label { font-size: 28rpx; }
+.map-link-url { font-size: 22rpx; color: var(--muted); margin-top: 4rpx; word-break: break-all; }

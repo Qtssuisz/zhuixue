@@ -32,9 +32,39 @@ export const RESORT_CONTACTS: Readonly<Record<string, ResortContacts>> = {
   'hemu': { service: { phone: '400-004-5800', source: 'https://www.thepaper.cn/newsDetail_forward_26411610', checkedAt: '2026-11-20' }, rescue: { phone: '400-004-5800', source: 'https://www.thepaper.cn/newsDetail_forward_32331796', checkedAt: '2026-11-20' } },
 };
 
-/** 官方雪道图在哪看（只写核实过的入口；图片版权归雪场，小程序内不展示） */
-export const OFFICIAL_MAP_HINTS: Readonly<Record<string, string>> = {
-  'beidahu': '北大湖官网 beidahu.com →「滑雪场 · 雪道」页',
+export interface OfficialMapLink {
+  label: string;
+  url: string;
+}
+
+/** 官方雪道图链接：官网优先，其次 skimap.org 收录页（图片版权归雪场，小程序内只放链接） */
+export const OFFICIAL_MAPS: Readonly<Record<string, OfficialMapLink>> = {
+  'beidahu': { label: '北大湖官网 · 雪道页', url: 'https://www.beidahu.com/about/6.html' },
+  'wanlong': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/1181' },
+  'genting': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/3478' },
+  'thaiwoo': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/12311' },
+  'fulong': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/13871' },
+  'yinhe': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/13878' },
+  'duolemeidi': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/17533' },
+  'changchengling': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/12407' },
+  'nanshan': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/1180' },
+  'jundushan': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/13879' },
+  'shijinglong': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/13911' },
+  'yuyang': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/13836' },
+  'huaibei': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/4360' },
+  'songhuahu': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/1179' },
+  'wanfeng': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/15794' },
+  'changbaishan': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/14015' },
+  'lianhuashan': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/13885' },
+  'yabuli': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/1177' },
+  'koktokay': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/16651' },
+  'jiangjunshan': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/13918' },
+  'hemu': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/17601' },
+  'silkroad': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/13281' },
+  'meilingu': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/13931' },
+  'aoshan': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/13833' },
+  'xiling': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/1183' },
+  'jiudingshan': { label: 'skimap.org 收录的历年官方雪道图', url: 'https://skimap.org/skiareas/view/13882' },
 };
 
 /** 雪场官方联系我们（提供或更正资料）的微信号，与隐私政策中的联系方式一致 */

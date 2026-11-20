@@ -74,9 +74,14 @@ export const RESORT_CONTACTS: Readonly<Record<string, ResortContacts>> = {
 ${contactRows}
 };
 
-/** 官方雪道图在哪看（只写核实过的入口；图片版权归雪场，小程序内不展示） */
-export const OFFICIAL_MAP_HINTS: Readonly<Record<string, string>> = {
-${Object.entries(officialMaps).map(([id, hint]) => `  '${id}': '${hint}',`).join('\n')}
+export interface OfficialMapLink {
+  label: string;
+  url: string;
+}
+
+/** 官方雪道图链接：官网优先，其次 skimap.org 收录页（图片版权归雪场，小程序内只放链接） */
+export const OFFICIAL_MAPS: Readonly<Record<string, OfficialMapLink>> = {
+${Object.entries(officialMaps).map(([id, m]) => `  '${id}': { label: '${m.label}', url: '${m.url}' },`).join('\n')}
 };
 
 /** 雪场官方联系我们（提供或更正资料）的微信号，与隐私政策中的联系方式一致 */

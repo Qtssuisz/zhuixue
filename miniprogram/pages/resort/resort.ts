@@ -1,5 +1,5 @@
 import { SHOW_FACILITY_STATUS } from '../../config';
-import { OFFICIAL_MAP_HINTS, PARTNER_WECHAT, RESORT_CONTACTS } from '../../data/contacts';
+import { OfficialMapLink, OFFICIAL_MAPS, PARTNER_WECHAT, RESORT_CONTACTS } from '../../data/contacts';
 import { TRAIL_INDEX } from '../../data/trailIndex';
 import { callNumber, showEmergencySheet } from '../../services/emergency';
 import { getOfficialStatus } from '../../services/statusClient';
@@ -86,8 +86,8 @@ Page({
     contacts: [] as CallOption[],
     /** 官网公布的今日开放（目前仅北大湖，且只显示今天抓到的） */
     openStatus: null as OpenStatusView | null,
-    /** 官方雪道图在哪看；没核实过入口的雪场给通用说明 */
-    officialMapHint: '',
+    /** 官方雪道图链接（官网或 skimap.org 收录页）；没有的雪场为 null，显示通用说明 */
+    officialMap: null as OfficialMapLink | null,
     partnerWechat: PARTNER_WECHAT,
   },
 
@@ -104,7 +104,7 @@ Page({
       followed: followStore.current().includes(resortId),
       trailText: trailInfo ? `${trailInfo.pistes} 条雪道 · ${trailInfo.lifts} 条缆车` : '',
       contacts: contactRows(RESORT_CONTACTS[resortId]),
-      officialMapHint: OFFICIAL_MAP_HINTS[resortId] ?? '可在雪场官方公众号、官方小程序或现场导览牌查看',
+      officialMap: OFFICIAL_MAPS[resortId] ?? null,
     });
     followStore.load().then((ids) => this.setData({ followed: ids.includes(resortId) }));
     const shortName = RESORT_CATALOG.find((r) => r.id === resortId)?.shortName ?? '雪场';
@@ -175,6 +175,13 @@ Page({
     const group = this.data.openStatus?.groups[index];
     if (!group) return;
     this.setData({ [`openStatus.groups[${index}].expanded`]: !group.expanded });
+  },
+
+  /** 小程序不能直接打开外部网页：复制链接，用户到浏览器打开 */
+  onCopyMapLink() {
+    const link = this.data.officialMap;
+    if (!link) return;
+    wx.setClipboardData({ data: link.url, success: () => wx.showToast({ title: '链接已复制，请在浏览器打开', icon: 'none' }) });
   },
 
   /** 雪场合作：复制微信号（剪切板用途已在隐私指引中声明） */

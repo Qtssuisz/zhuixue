@@ -108,7 +108,14 @@
 
   <view class="card info-card">
     <text class="section-title">官方雪道图</text>
-    <text class="info-text">{{officialMapHint}}</text>
+    <view wx:if="{{officialMap}}" class="map-link" hover-class="row-hover" bindtap="onCopyMapLink">
+      <view class="map-link-text">
+        <text class="map-link-label">{{officialMap.label}}</text>
+        <text class="map-link-url">{{officialMap.url}}</text>
+      </view>
+      <text class="partner-copy">复制链接</text>
+    </view>
+    <text wx:else class="info-text">可在雪场官方公众号、官方小程序或现场导览牌查看</text>
     <text class="section-note">本小程序的雪道图根据 OpenStreetMap 数据绘制，仅供参考，以雪场官方为准。</text>
   </view>
 
