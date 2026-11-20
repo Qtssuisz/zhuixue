@@ -1,0 +1,14 @@
+<import src="../../templates/snow-rows.wxml" />
+
+<view class="page-header">
+  <text class="page-title">全部雪场</text>
+  <text class="page-sub">{{totalCount}} 家 · 柱高为当天降雪 · 右侧数字为未来 {{windowDays}} 天累计 cm</text>
+</view>
+
+<view wx:if="{{loading}}" class="empty">加载中…</view>
+<view wx:elif="{{errorText}}" class="empty">{{errorText}}</view>
+<block wx:else>
+  <block wx:for="{{groups}}" wx:for-item="group" wx:key="region">
+    <template is="regionGroup" data="{{group, days}}" />
+  </block>
+</block>

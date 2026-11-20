@@ -1,31 +1,16 @@
-import { HOME_LAYOUT } from '../../config';
 import { REGIONS } from '../../data/catalog';
 import { resortRepository } from '../../services/resortRepository';
-import { peakDay } from '../../utils/detail';
 import {
-  dateLine, dayLabels, headline, HOME_TOP_COUNT, HOME_WINDOW_DAYS, HomeRow, rankRows,
-  RegionCard, RegionTile, regionSections, regionTiles, toHomeRow, withBars,
+  dateLine, dayLabels, homeHeadline, REGION_PREVIEW_ROWS, RegionGroup, regionGroups, toHomeRow, withBars,
 } from '../../utils/home';
-import { locationLabel } from '../../utils/labels';
-
-interface Hero {
-  row: HomeRow;
-  subtitle: string;
-}
 
 Page({
   data: {
-    top: [] as HomeRow[],
-    tiles: [] as RegionTile[],
-    layout: HOME_LAYOUT,
-    hero: null as Hero | null,
-    snowyRegions: [] as RegionCard[],
-    quietRegions: [] as RegionTile[],
+    groups: [] as RegionGroup[],
     days: [] as string[],
     totalCount: 0,
     dateText: '',
-    headline: { lead: '', name: '', tail: '' },
-    windowDays: HOME_WINDOW_DAYS,
+    headline: '',
     loading: true,
     errorText: '',
   },
@@ -43,28 +28,15 @@ Page({
     try {
       const now = new Date();
       const resorts = await resortRepository.listResorts(fresh);
-      // 全国共用一把尺子：所有页面的柱高可直接比较
-      const rows = withBars(rankRows(resorts.map(toHomeRow)));
-      const days = dayLabels(resorts, now);
-      const sections = regionSections(rows, REGIONS);
-      const topRow = rows[0];
-      const topResort = topRow ? resorts.find((resort) => resort.id === topRow.id) : undefined;
-      const peak = topResort ? peakDay(topResort.forecast, now) : null;
+      // 目录固定顺序；全国共用一把柱状图尺子
+      const rows = withBars(resorts.map(toHomeRow));
+      const groups = regionGroups(rows, REGIONS, REGION_PREVIEW_ROWS);
       this.setData({
-        top: rows.slice(0, HOME_TOP_COUNT),
-        tiles: regionTiles(rows, REGIONS),
-        hero: topRow && topResort && topRow.totalCm >= 1
-          ? {
-            row: topRow,
-            subtitle: `${locationLabel(topResort.province, topResort.region)}${peak ? ` · ${peak}雪最大` : ''}`,
-          }
-          : null,
-        snowyRegions: sections.snowy,
-        quietRegions: sections.quiet,
-        days,
+        groups,
+        days: dayLabels(resorts, now),
         totalCount: rows.length,
         dateText: dateLine(now),
-        headline: headline(rows),
+        headline: homeHeadline(groups),
       });
     } catch (error) {
       this.setData({ errorText: `加载失败：${error instanceof Error ? error.message : String(error)}` });
@@ -77,8 +49,8 @@ Page({
     wx.navigateTo({ url: `/pages/resort/resort?id=${encodeURIComponent(event.currentTarget.dataset.id)}` });
   },
 
-  onRankingTap() {
-    wx.navigateTo({ url: '/pages/ranking/ranking' });
+  onAllTap() {
+    wx.navigateTo({ url: '/pages/resorts/resorts' });
   },
 
   onRegionTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { region: string }>) {

@@ -4,7 +4,7 @@
     "pages/map/map",
     "pages/resort/resort",
     "pages/admin/admin",
-    "pages/ranking/ranking",
+    "pages/resorts/resorts",
     "pages/region/region"
   ],
   "window": {
