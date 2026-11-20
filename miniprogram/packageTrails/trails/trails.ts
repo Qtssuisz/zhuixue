@@ -305,11 +305,27 @@ Page({
     this.pickAt(latitude, longitude);
   },
 
+  /**
+   * 点击位置 → 选中最近的要素。容差按「此刻」的缩放换算成约 32px：
+   * 缓存的缩放在镜头程序移动后可能是旧值（真机上选中后再点另一条，第一下会因容差算错而落空、
+   * 变成取消选中，第二下才选中），所以每次点击都现读一次缩放，读不到才用缓存。
+   */
   pickAt(latitude: number, longitude: number) {
     const current = trails;
     if (!current) return;
-    // 真机手指比模拟器鼠标粗得多：容差按当前缩放换算成约 32px
-    this.select(pickFeature(current, this.data.filter, [latitude, longitude], tapToleranceM(currentScale, latitude)));
+    const pick = (scale: number) => {
+      const tolerance = tapToleranceM(scale, latitude);
+      const point: [number, number] = [latitude, longitude];
+      // 正常半径没点中时放宽到两倍再找一次，都没有才算点空白（取消选中）
+      this.select(pickFeature(current, this.data.filter, point, tolerance) ?? pickFeature(current, this.data.filter, point, tolerance * 2));
+    };
+    wx.createMapContext('trailmap', this).getScale({
+      success: (res) => {
+        currentScale = res.scale;
+        pick(res.scale);
+      },
+      fail: () => pick(currentScale),
+    });
   },
 
   onLayerTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { satellite: boolean }>) {
