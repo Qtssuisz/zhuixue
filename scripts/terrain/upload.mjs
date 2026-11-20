@@ -1,6 +1,7 @@
 /**
- * 把 miniprogram/terrain-staging/*.png 上传到云存储 terrain/（同名覆盖）。每张上传成功就从暂存目录删掉，
- * 中途失败重跑时只会传剩下的；全部成功后删除暂存目录，
+ * 把 miniprogram/terrain-staging/*.png 上传到云存储 terrain/（同名覆盖）。上传成功的记在
+ * .cache/terrain/uploaded.json（按文件大小判断是否同一张），重跑时跳过；全部成功后删除暂存目录，
+ * 上传过程中不动暂存目录——改动文件会让开发者工具重新编译、断开自动化连接。
  * 避免这些大图被打进小程序代码包（packOptions.ignore 会让模拟器也读不到，所以不用它）。
  * 借开发者工具模拟器里的 wx.cloud.uploadFile 完成，免去在本机保存云开发密钥。
  *
@@ -8,14 +9,24 @@
  *   cli open --project <项目> && cli auto --project <项目> --auto-port 9420
  * 用法：node scripts/terrain/upload.mjs
  */
-import { readdirSync, rmSync, unlinkSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const automator = require('miniprogram-automator');
 const staging = new URL('../../miniprogram/terrain-staging/', import.meta.url);
-const files = readdirSync(staging).filter((f) => f.endsWith('.png'));
-if (files.length === 0) throw new Error('terrain-staging 里没有 PNG，先运行 render.py');
+const manifestUrl = new URL('../../.cache/terrain/uploaded.json', import.meta.url);
+const manifest = existsSync(manifestUrl) ? JSON.parse(readFileSync(manifestUrl, 'utf8')) : {};
+const allFiles = readdirSync(staging).filter((f) => f.endsWith('.png'));
+const sizeOf = (f) => statSync(new URL(f, staging)).size;
+const files = allFiles.filter((f) => manifest[f] !== sizeOf(f));
+console.log(`${allFiles.length - files.length} already uploaded, ${files.length} to go`);
+if (allFiles.length === 0) throw new Error('terrain-staging 里没有 PNG，先运行 render.py');
+if (files.length === 0) {
+  rmSync(staging, { recursive: true });
+  console.log('全部已上传，已删除 terrain-staging');
+  process.exit(0);
+}
 
 const mp = await automator.connect({ wsEndpoint: 'ws://127.0.0.1:9420' });
 try {
@@ -38,8 +49,10 @@ try {
       result = await mp.evaluate((name) => getApp().terrainUpload[name], file);
     }
     console.log(`${file}: ${result}`);
-    if (result.startsWith('ok')) unlinkSync(new URL(file, staging));
-    else process.exitCode = 1;
+    if (result.startsWith('ok')) {
+      manifest[file] = sizeOf(file);
+      writeFileSync(manifestUrl, JSON.stringify(manifest, null, 1));
+    } else process.exitCode = 1;
   }
   if (process.exitCode !== 1) {
     rmSync(staging, { recursive: true });

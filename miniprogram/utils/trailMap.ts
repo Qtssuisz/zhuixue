@@ -430,23 +430,3 @@ export function liftStations(trails: ResortTrails, scale: number, focus = false)
   }));
 }
 
-/** 选中要素的起点 / 终点圆点：起点白底彩边，终点实心白边，比站点圆点大一号 */
-const ENDPOINT_RADIUS_PX = 6;
-
-/**
- * 起止点：OSM 的雪道按下坡方向画（起点在上），缆车从下站画到上站；雪道面没有起止点。
- */
-export function selectionEndpoints(trails: ResortTrails, selection: Selection, scale: number): MapCircle[] {
-  if (!selection) return [];
-  const feature = selection.kind === 'lift'
-    ? trails.lifts.find((l) => l.id === selection.id)
-    : trails.pistes.find((p) => p.id === selection.id && !p.area);
-  if (!feature || feature.points.length < 2) return [];
-  const color = selection.kind === 'lift' ? LIFT_COLOR : GROUP_STYLE[groupOf((feature as Piste).difficulty)].color;
-  const radius = ENDPOINT_RADIUS_PX * metersPerPixel(Math.floor(scale), feature.points[0][0]);
-  const [start, end] = [feature.points[0], feature.points[feature.points.length - 1]];
-  return [
-    { latitude: start[0], longitude: start[1], radius, color, fillColor: '#FFFFFFFF', strokeWidth: 3 },
-    { latitude: end[0], longitude: end[1], radius, color: '#FFFFFF', fillColor: `${color}FF`, strokeWidth: 3 },
-  ];
-}

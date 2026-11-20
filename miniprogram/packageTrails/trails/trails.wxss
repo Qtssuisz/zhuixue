@@ -11,8 +11,9 @@
 .hint { display: block; margin-top: 8rpx; color: var(--muted); }
 .sheet {
   position: fixed; left: 24rpx; right: 24rpx; bottom: 64rpx; padding: 28rpx 32rpx; border-radius: 32rpx;
-  background: var(--card); box-shadow: 0 8rpx 32rpx rgba(15, 26, 42, 0.18); display: flex; align-items: center;
+  background: var(--card); box-shadow: 0 8rpx 32rpx rgba(15, 26, 42, 0.18); display: flex; flex-direction: column;
 }
+.sheet-head { display: flex; align-items: center; }
 .sheet-bar { width: 10rpx; align-self: stretch; border-radius: 6rpx; margin-right: 24rpx; }
 .sheet-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .sheet-title { font-size: 34rpx; font-weight: 700; }
@@ -39,4 +40,14 @@
 .diff-circle { width: 18rpx; height: 18rpx; border-radius: 50%; }
 .diff-square { width: 16rpx; height: 16rpx; border-radius: 2rpx; }
 .diff-diamond { width: 14rpx; height: 14rpx; transform: rotate(45deg); margin-left: 2rpx; margin-right: 12rpx; }
-.sheet-ends { font-size: 22rpx; color: var(--muted); margin-top: 6rpx; }
+.stat-row { display: flex; margin-top: 24rpx; padding-top: 20rpx; border-top: 1rpx solid var(--divider); }
+.stat { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.stat + .stat { padding-left: 20rpx; border-left: 1rpx solid var(--divider); }
+.stat-value { font-size: 36rpx; font-weight: 700; color: var(--text); }
+.stat-unit { font-size: 22rpx; font-weight: 500; color: var(--muted); margin-left: 2rpx; }
+.stat-label { font-size: 22rpx; color: var(--muted); margin-top: 2rpx; }
+.profile { display: flex; height: 120rpx; margin-top: 20rpx; }
+.profile-axis { flex: none; width: 92rpx; display: flex; flex-direction: column; justify-content: space-between; font-size: 20rpx; color: var(--muted); }
+.profile-bars { flex: 1; display: flex; align-items: flex-end; gap: 3rpx; border-bottom: 1rpx solid var(--divider); }
+.profile-bar { flex: 1; border-radius: 3rpx 3rpx 0 0; opacity: 0.75; }
+.stat-note { font-size: 20rpx; color: var(--faint); margin-top: 12rpx; }

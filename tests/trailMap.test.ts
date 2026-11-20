@@ -290,15 +290,6 @@ describe('focus mode', () => {
     assert.ok(buildOverlays(trails, 'all', true, undefined, true).polylines.slice(0, -1).every((l) => l.color.endsWith('59')));
     assert.ok(buildOverlays(trails, 'all').polylines.slice(0, -1).every((l) => !l.color.endsWith('40')));
   });
-  it('marks start and end of the selected piste or lift; areas have none', async () => {
-    const { selectionEndpoints } = await import('../miniprogram/utils/trailMap');
-    const piste = selectionEndpoints(trails, { kind: 'piste', id: 1 }, 16);
-    assert.deepEqual(piste.map((c) => [c.latitude, c.fillColor]), [[40.0, '#FFFFFFFF'], [40.002, '#16A34AFF']]);
-    const lift = selectionEndpoints(trails, { kind: 'lift', id: 9 }, 16);
-    assert.equal(lift[0].color, LIFT_COLOR);
-    assert.deepEqual(selectionEndpoints(trails, { kind: 'piste', id: 3 }, 16), []);
-    assert.deepEqual(selectionEndpoints(trails, null, 16), []);
-  });
   it('fades lift stations in focus mode', async () => {
     const { liftStations } = await import('../miniprogram/utils/trailMap');
     assert.ok(liftStations(trails, 16, true).every((c) => c.color.endsWith('40')));

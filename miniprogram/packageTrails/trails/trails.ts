@@ -2,11 +2,13 @@ import { RESORT_CATALOG } from '../../data/catalog';
 import { MapCircle, MapMarker, MapPoint, MapPolygon, MapPolyline } from '../../models/mapMarker';
 import { ResortTrails } from '../../models/trails';
 import {
-  boundsPoints, buildOverlays, labelSources, layoutLabels, isComfortablyVisible, sameSelection, LABEL_MIN_SCALE, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, LETTER_SPACING_PX, lineStyleFor, liftStations, selectionEndpoints, pickFeature, Selection, tapToleranceM,
+  boundsPoints, buildOverlays, labelSources, layoutLabels, isComfortablyVisible, sameSelection, LABEL_MIN_SCALE, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, LETTER_SPACING_PX, lineStyleFor, liftStations, pickFeature, Selection, tapToleranceM,
   terrainBounds, TrailFilter,
 } from '../../utils/trailMap';
 import { loadSatellite, loadTerrain, saveSatellite, saveTerrain } from '../../services/mapLayer';
 import { TERRAIN } from '../data/terrain';
+import { TRAIL_STATS } from '../data/trailStats';
+import { endpointMarkers, trailStatsView, TrailStatsView } from '../../utils/trailStatsView';
 import { labelImage, measureText } from '../../services/labelImages';
 import { mergeRuns } from '../../utils/curvedLabels';
 import { RESORT_CONTACTS } from '../../data/contacts';
@@ -34,6 +36,9 @@ let resortId = '';
 let openMatch: OpenMatch | null = null;
 /** 当前标签对应的要素（marker id = 下标） */
 let labelTargets: Selection[] = [];
+/** 当前的名称标签 marker（起止点 marker 追加在后面，id 不重叠） */
+let labelMarkers: MapMarker[] = [];
+const ENDPOINT_ID_BASE = 100000;
 /** 标签生成是异步的：每次重建换一个令牌，过期结果直接丢弃 */
 let labelToken = 0;
 /** 上次排版时的缩放；缩放变化够大才重排（字距按米算，随缩放变） */
@@ -82,6 +87,8 @@ Page({
     info: null as FeatureInfo | null,
     /** 选中要素在官网今日开放名单里的状态 */
     openNote: null as OpenNote | null,
+    /** 选中雪道 / 缆车的落差、坡度、长度与海拔剖面 */
+    stats: null as TrailStatsView | null,
     center: { latitude: 40, longitude: 115 } as MapPoint,
     errorText: '',
     satellite: false,
@@ -102,6 +109,7 @@ Page({
     }
     trails = found;
     resortId = id;
+    labelMarkers = [];
     openMatch = null;
     getOfficialStatus(id).then((result) => {
       if (!result || !result.ok || !isFetchedToday(result.fetchedAt, new Date()) || trails !== found) return;
@@ -167,8 +175,10 @@ Page({
     overlays.polylines[overlays.polylines.length - 1] = slots.line;
     overlays.polygons[overlays.polygons.length - 1] = slots.polygon;
     this.setData({
-      polylines: overlays.polylines, polygons: overlays.polygons, circles: [...liftStations(trails, currentScale, focus), ...selectionEndpoints(trails, selection, currentScale)],
+      polylines: overlays.polylines, polygons: overlays.polygons, circles: liftStations(trails, currentScale, focus),
       info: describeFeature(trails, selection),
+      stats: selection ? trailStatsView(this.statsFor(selection), selection.kind) : null,
+      markers: [...labelMarkers, ...endpointMarkers(trails, selection, this.statsFor(selection), ENDPOINT_ID_BASE)],
       openNote: openNote(openMatch, selection),
     });
   },
@@ -244,7 +254,8 @@ Page({
     if (!current || currentScale < LABEL_MIN_SCALE) {
       labelTargets = [];
       labelScale = 0;
-      if (this.data.markers.length > 0) this.setData({ markers: [] });
+      labelMarkers = [];
+      this.setData({ markers: this.withEndpoints([]) });
       return;
     }
     const scale = currentScale;
@@ -273,8 +284,21 @@ Page({
       });
       labelTargets = targets;
       labelScale = scale;
-      this.setData({ markers });
+      labelMarkers = markers;
+      this.setData({ markers: this.withEndpoints(markers) });
     });
+  },
+
+  /** 选中要素的地形统计 */
+  statsFor(sel: Selection) {
+    if (!sel) return undefined;
+    const table = TRAIL_STATS[resortId];
+    return sel.kind === 'lift' ? table?.lifts[String(sel.id)] : table?.pistes[String(sel.id)];
+  },
+
+  /** 名称标签 + 当前选中的起点 / 终点 */
+  withEndpoints(labels: MapMarker[]): MapMarker[] {
+    return trails ? [...labels, ...endpointMarkers(trails, selection, this.statsFor(selection), ENDPOINT_ID_BASE)] : labels;
   },
 
   onLabelTap(event: WechatMiniprogram.MarkerTap) {

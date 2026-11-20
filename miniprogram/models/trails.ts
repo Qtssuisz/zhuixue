@@ -36,3 +36,20 @@ export interface TerrainOverlay {
   north: number;
   east: number;
 }
+
+/** 雪道 / 缆车的地形统计（离线由 DEM 估算） */
+export interface TrailStats {
+  lengthM: number;
+  /** 垂直落差（米） */
+  dropM: number;
+  /** 最陡坡度（度，45 米窗口） */
+  maxDeg: number;
+  /** 平均坡度（度） */
+  avgDeg: number;
+  topM: number;
+  bottomM: number;
+  /** 沿线等距 24 点海拔：雪道自上而下，缆车自下而上 */
+  profile: number[];
+  /** OSM 画线方向与上面的方向相反（雪道从下往上画、缆车从上往下画） */
+  reversed: boolean;
+}

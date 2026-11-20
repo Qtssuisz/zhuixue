@@ -49,14 +49,33 @@
   </view>
 
   <view wx:if="{{info}}" class="sheet">
-    <view class="sheet-bar" style="background: {{info.color}}"></view>
-    <view class="sheet-text">
-      <text class="sheet-title">{{info.title}}</text>
-      <text class="sheet-sub">{{info.subtitle}}</text>
-      <text wx:if="{{info.endpoints}}" class="sheet-ends">○ 起点 · ● 终点</text>
-      <text wx:if="{{openNote}}" class="sheet-open {{openNote.open ? 'is-open' : 'is-unlisted'}}">{{openNote.text}}</text>
+    <view class="sheet-head">
+      <view class="sheet-bar" style="background: {{info.color}}"></view>
+      <view class="sheet-text">
+        <text class="sheet-title">{{info.title}}</text>
+        <text class="sheet-sub">{{info.subtitle}}</text>
+        <text wx:if="{{openNote}}" class="sheet-open {{openNote.open ? 'is-open' : 'is-unlisted'}}">{{openNote.text}}</text>
+      </view>
+      <view class="close" bindtap="onCloseInfo">×</view>
     </view>
-    <view class="close" bindtap="onCloseInfo">×</view>
+    <block wx:if="{{stats}}">
+      <view class="stat-row">
+        <view wx:for="{{stats.items}}" wx:key="label" class="stat">
+          <text class="stat-value">{{item.value}}<text class="stat-unit">{{item.unit}}</text></text>
+          <text class="stat-label">{{item.label}}</text>
+        </view>
+      </view>
+      <view class="profile">
+        <view class="profile-axis">
+          <text>{{stats.topText}}</text>
+          <text>{{stats.bottomText}}</text>
+        </view>
+        <view class="profile-bars">
+          <view wx:for="{{stats.bars}}" wx:key="index" class="profile-bar" style="height: {{item.heightPct}}%; background: {{info.color}}"></view>
+        </view>
+      </view>
+      <text class="stat-note">坡度与海拔由 30 米地形数据估算，仅供参考</text>
+    </block>
   </view>
 
   <view class="sos" hover-class="sos-hover" bindtap="onSosTap">SOS</view>
