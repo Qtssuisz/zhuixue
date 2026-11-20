@@ -27,6 +27,10 @@ export interface MapMarker {
   joinCluster: boolean;
   /** 无标签时只显示圆点 */
   label?: MapMarkerLabel;
+  /** 与哪些元素碰撞时隐藏自己（逗号分隔：marker、poi、label） */
+  collision?: string;
+  /** alone：只和其他 marker 互相避让 */
+  collisionRelation?: 'alone' | 'together';
 }
 
 export interface MapPoint {

@@ -187,3 +187,18 @@ describe('terrain overlays', () => {
     }
   });
 });
+
+describe('trail labels', () => {
+  it('labels named, visible pistes and lifts at their middle, coloured like the line', async () => {
+    const { buildLabels, midpointAlong } = await import('../miniprogram/utils/trailMap');
+    const { markers, targets } = buildLabels(trails, 'all');
+    assert.deepEqual(markers.map((m) => m.label?.content), ['初级道', '中级面', 'A 索']); // 无名高级道不标
+    assert.deepEqual(targets, [{ kind: 'piste', id: 1 }, { kind: 'piste', id: 3 }, { kind: 'lift', id: 9 }]);
+    assert.equal(markers[0].label?.color, '#16A34A');
+    assert.equal(markers[2].label?.color, LIFT_COLOR);
+    assert.ok(Math.abs(markers[0].latitude - 40.001) < 1e-9); // 南北向 222 米的中点
+    assert.ok(markers.every((m, i) => m.id === i && m.collision === 'marker'));
+    assert.deepEqual(buildLabels(trails, 'advanced').markers.map((m) => m.label?.content), ['A 索']);
+    assert.deepEqual(midpointAlong([[40, 115], [40, 115]]), [40, 115]);
+  });
+});

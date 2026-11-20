@@ -1,8 +1,8 @@
 import { RESORT_CATALOG } from '../../data/catalog';
-import { MapPoint, MapPolygon, MapPolyline } from '../../models/mapMarker';
+import { MapMarker, MapPoint, MapPolygon, MapPolyline } from '../../models/mapMarker';
 import { ResortTrails } from '../../models/trails';
 import {
-  boundsPoints, buildOverlays, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, pickFeature, Selection, tapToleranceM,
+  boundsPoints, buildLabels, buildOverlays, LABEL_MIN_SCALE, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, pickFeature, Selection, tapToleranceM,
   terrainBounds, TrailFilter,
 } from '../../utils/trailMap';
 import { loadSatellite, loadTerrain, saveSatellite, saveTerrain } from '../../services/mapLayer';
@@ -15,10 +15,14 @@ const FIT_PADDING: number[] = [80, 30, 160, 30];
 const FOCUS_PADDING: number[] = [110, 50, 200, 50];
 /** 初始缩放；之后以 regionchange 回报的为准 */
 const DEFAULT_SCALE = 14;
+/** 镜头动画大约时长，之后再读缩放 */
+const SCALE_SETTLE_MS = 600;
 
 let trails: ResortTrails | null = null;
 let selection: Selection = null;
 let resortId = '';
+/** 当前标签对应的要素（marker id = 下标） */
+let labelTargets: Selection[] = [];
 const TERRAIN_OVERLAY_ID = 1;
 
 /**
@@ -39,6 +43,8 @@ Page({
     filter: 'all' as TrailFilter,
     polylines: [] as MapPolyline[],
     polygons: [] as MapPolygon[],
+    /** 雪道 / 缆车名称标签，放大到 LABEL_MIN_SCALE 才有 */
+    markers: [] as MapMarker[],
     legend: [] as { label: string; color: string; dotted: boolean }[],
     info: null as FeatureInfo | null,
     center: { latitude: 40, longitude: 115 } as MapPoint,
@@ -122,15 +128,48 @@ Page({
     });
   },
 
-  /** 缩放结束时（type 为 end，detail 带 scale）记下当前缩放 */
-  onRegionChange(event: WechatMiniprogram.CustomEvent<{ scale?: number }>) {
-    if (event.type === 'end' && typeof event.detail.scale === 'number') currentScale = event.detail.scale;
+  /**
+   * 视野变化结束后读一次真实缩放：end 事件自带的 scale 在程序移动镜头（includePoints）时可能是旧值，
+   * 所以以 getScale 为准。这一步不在点击路径上，不影响点击响应。
+   */
+  onRegionChange(event: WechatMiniprogram.CustomEvent) {
+    if (event.type === 'end') this.refreshScale();
+  },
+
+  refreshScale() {
+    wx.createMapContext('trailmap', this).getScale({
+      success: (res) => {
+        const wasShown = currentScale >= LABEL_MIN_SCALE;
+        currentScale = res.scale;
+        if ((currentScale >= LABEL_MIN_SCALE) !== wasShown) this.renderLabels();
+      },
+    });
+  },
+
+  /** 放大后显示名称；缩小时清空，避免满屏文字 */
+  renderLabels() {
+    if (!trails || currentScale < LABEL_MIN_SCALE) {
+      labelTargets = [];
+      if (this.data.markers.length > 0) this.setData({ markers: [] });
+      return;
+    }
+    const labels = buildLabels(trails, this.data.filter);
+    labelTargets = labels.targets;
+    this.setData({ markers: labels.markers });
+  },
+
+  onLabelTap(event: WechatMiniprogram.MarkerTap) {
+    const target = labelTargets[Number(event.detail.markerId)];
+    if (!trails || !target) return;
+    selection = target;
+    this.renderSelection();
   },
 
   onFilterTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { id: TrailFilter }>) {
     selection = null;
     this.setData({ filter: event.currentTarget.dataset.id });
     this.render();
+    this.renderLabels();
   },
 
   onMapTap(event: WechatMiniprogram.MapTap) {
@@ -143,7 +182,12 @@ Page({
     selection = next;
     this.renderSelection();
     const points = featurePoints(current, selection);
-    if (points.length > 0) wx.createMapContext('trailmap', this).includePoints({ points, padding: FOCUS_PADDING });
+    if (points.length > 0) {
+      // 部分环境下程序移动镜头不触发 regionchange：动画结束后主动刷新缩放，放大后的名称才会出现
+      wx.createMapContext('trailmap', this).includePoints({
+        points, padding: FOCUS_PADDING, complete: () => setTimeout(() => this.refreshScale(), SCALE_SETTLE_MS),
+      });
+    }
   },
 
   onLayerTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { satellite: boolean }>) {

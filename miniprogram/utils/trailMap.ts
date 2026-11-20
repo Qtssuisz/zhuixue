@@ -1,4 +1,4 @@
-import { MapPoint, MapPolygon, MapPolyline } from '../models/mapMarker';
+import { MapMarker, MapPoint, MapPolygon, MapPolyline } from '../models/mapMarker';
 import { LatLngTuple, Lift, Piste, ResortTrails, TerrainOverlay } from '../models/trails';
 
 export type TrailGroup = 'easy' | 'intermediate' | 'advanced' | 'freeride' | 'unknown';
@@ -236,4 +236,65 @@ export function terrainBounds(terrain: TerrainOverlay): { southwest: MapPoint; n
     southwest: { latitude: terrain.south, longitude: terrain.west },
     northeast: { latitude: terrain.north, longitude: terrain.east },
   };
+}
+
+/** 放大到这个缩放级别及以上才显示雪道 / 缆车名称（与 Slopes 一样，缩小时只看线） */
+export const LABEL_MIN_SCALE = 15;
+const LABEL_FONT = 11;
+const LABEL_PADDING = 3;
+const LABEL_ICON = '/packageTrails/label-anchor.png';
+
+/** 折线按长度取中点，标签放在线的正中 */
+export function midpointAlong(points: readonly LatLngTuple[]): LatLngTuple {
+  const half = lineLengthM(points) / 2;
+  let walked = 0;
+  for (let i = 1; i < points.length; i += 1) {
+    const seg = lineLengthM([points[i - 1], points[i]]);
+    if (walked + seg >= half && seg > 0) {
+      const t = (half - walked) / seg;
+      return [points[i - 1][0] + (points[i][0] - points[i - 1][0]) * t, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * t];
+    }
+    walked += seg;
+  }
+  return points[0];
+}
+
+/** 面状雪道取顶点平均作为标签位置 */
+function centroid(points: readonly LatLngTuple[]): LatLngTuple {
+  const sum = points.reduce<LatLngTuple>((acc, [lat, lng]) => [acc[0] + lat, acc[1] + lng], [0, 0]);
+  return [sum[0] / points.length, sum[1] / points.length];
+}
+
+export interface TrailLabels {
+  markers: MapMarker[];
+  /** marker id（数组下标）→ 对应要素，点标签即选中 */
+  targets: Selection[];
+}
+
+/** 有名字的可见雪道与缆车标签；同色文字 + 白底，互相重叠时由地图自动隐藏 */
+export function buildLabels(trails: ResortTrails, filter: TrailFilter): TrailLabels {
+  const markers: MapMarker[] = [];
+  const targets: Selection[] = [];
+  const add = (name: string, at: LatLngTuple, color: string, target: Selection) => {
+    markers.push({
+      id: markers.length, latitude: at[0], longitude: at[1], iconPath: LABEL_ICON, width: 1, height: 1, joinCluster: false,
+      collision: 'marker', collisionRelation: 'alone',
+      label: {
+        // 地图已按 textAlign 居中标签（实测），anchorX 不再偏移
+        content: name, color, fontSize: LABEL_FONT, anchorX: 0, anchorY: -(LABEL_FONT / 2 + LABEL_PADDING),
+        borderWidth: 1, borderColor: `${color}55`, borderRadius: 6, bgColor: '#FFFFFFE6', padding: LABEL_PADDING, textAlign: 'center',
+      },
+    });
+    targets.push(target);
+  };
+  for (const piste of trails.pistes) {
+    if (!piste.name || !matchesFilter(piste, filter)) continue;
+    add(piste.name, piste.area ? centroid(piste.points) : midpointAlong(piste.points), GROUP_STYLE[groupOf(piste.difficulty)].color,
+      { kind: 'piste', id: piste.id });
+  }
+  for (const lift of trails.lifts) {
+    if (!lift.name) continue;
+    add(lift.name, midpointAlong(lift.points), LIFT_COLOR, { kind: 'lift', id: lift.id });
+  }
+  return { markers, targets };
 }

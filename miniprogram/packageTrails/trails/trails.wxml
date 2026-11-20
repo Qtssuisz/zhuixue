@@ -8,6 +8,9 @@
     scale="14"
     polyline="{{polylines}}"
     polygons="{{polygons}}"
+    markers="{{markers}}"
+    bindmarkertap="onLabelTap"
+    bindlabeltap="onLabelTap"
     enable-overlooking="{{false}}"
     enable-rotate
     enable-satellite="{{satellite}}"
