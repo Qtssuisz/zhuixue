@@ -1,12 +1,15 @@
 import { REGIONS } from '../../data/catalog';
 import { RESORT_CLIMATE } from '../../data/climate';
-import { MapMarker, MapPoint } from '../../models/mapMarker';
+import { MapMarker, MapPoint, MapPolygon } from '../../models/mapMarker';
+import { REGION_BOUNDS, REGION_BOUNDS_COARSE } from '../../data/regionBounds';
 import { Region, Resort } from '../../models/types';
 import { takeMapFocus } from '../../services/mapFocus';
 import { loadSatellite, saveSatellite } from '../../services/mapLayer';
 import { resortRepository } from '../../services/resortRepository';
 import { locationLabel } from '../../utils/labels';
-import { buildMapMarkers, REGION_ID_BASE, REGION_SPLIT_SCALE, regionPoints, SNOW_LEGEND, SNOW_WINDOWS, SnowWindow } from '../../utils/mapView';
+import {
+  buildMapMarkers, buildRegionPolygons, REGION_ID_BASE, REGION_SPLIT_SCALE, regionAt, regionPoints, SNOW_LEGEND, SNOW_WINDOWS, SnowWindow,
+} from '../../utils/mapView';
 import { chinaToday } from '../../utils/snow';
 import { buildOutlook, OutlookGroup, snowSummary } from '../../utils/snowSummary';
 
@@ -70,6 +73,8 @@ Page({
     longitude: INITIAL_CENTER.longitude,
     scale: INITIAL_SCALE,
     markers: [] as MapMarker[],
+    /** 片区填色与选中片区的边框 */
+    polygons: [] as MapPolygon[],
     /** 顶部地区标签：全国 + 各地区 */
     regions: REGIONS as readonly Region[],
     /** 正在看的地区；null 为全国 */
@@ -100,6 +105,7 @@ Page({
       resorts = await resortRepository.listResorts();
       this.setData({ errorText: '' });
       this.renderMarkers();
+      this.renderRegions();
       this.fitTo(regionPoints(resorts, this.data.focusRegion));
     } catch (error) {
       this.setData({ errorText: `加载失败：${error instanceof Error ? error.message : String(error)}` });
@@ -109,7 +115,16 @@ Page({
   renderMarkers() {
     this.setData({
       markers: buildMapMarkers(resorts, {
-        scale: currentScale, focusRegion: this.data.focusRegion, selectedIndex, window: this.data.window, regions: REGIONS,
+        scale: currentScale, focusRegion: this.data.focusRegion, selectedIndex, window: this.data.window, regions: REGIONS, bounds: REGION_BOUNDS_COARSE,
+      }),
+    });
+  },
+
+  /** 片区填色只在切换片区或时间段时重画（点数多，避免频繁传给地图） */
+  renderRegions() {
+    this.setData({
+      polygons: buildRegionPolygons(resorts, {
+        regions: REGIONS, focusRegion: this.data.focusRegion, window: this.data.window, coarse: REGION_BOUNDS_COARSE, fine: REGION_BOUNDS,
       }),
     });
   },
@@ -125,6 +140,7 @@ Page({
     this.setData({ focusRegion: region, selected: null });
     if (resorts.length === 0) return;
     this.renderMarkers();
+    this.renderRegions();
     this.fitTo(regionPoints(resorts, region));
   },
 
@@ -143,6 +159,14 @@ Page({
         if (crossed) this.renderMarkers();
       },
     });
+  },
+
+  /** 点在某个片区范围内（没点中雪场标记时）就进入这个片区 */
+  onMapTap(event: WechatMiniprogram.MapTap) {
+    const { latitude, longitude } = event.detail ?? {};
+    if (typeof latitude !== 'number' || typeof longitude !== 'number') return;
+    const region = regionAt(latitude, longitude, REGIONS, REGION_BOUNDS_COARSE);
+    if (region && region !== this.data.focusRegion) this.focus(region);
   },
 
   onMarkerTap(event: WechatMiniprogram.MarkerTap) {
@@ -169,6 +193,7 @@ Page({
     }
     this.setData({ window, windowLabel: SNOW_WINDOWS.find((w) => w.id === window)?.label ?? '' });
     this.renderMarkers();
+    this.renderRegions();
   },
 
   onLayerTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { satellite: boolean }>) {

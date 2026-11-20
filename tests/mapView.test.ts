@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { buildMockResorts } from '../miniprogram/data/mockResorts';
 import { Resort } from '../miniprogram/models/types';
-import { buildMapMarkers, buildResortMarker, estimateLabelWidth, markerIconPath, REGION_ID_BASE, regionPoints, SNOW_LEGEND, windowSnow } from '../miniprogram/utils/mapView';
+import { buildMapMarkers, buildRegionPolygons, buildResortMarker, estimateLabelWidth, markerIconPath, REGION_ID_BASE, regionAt, regionPoints, SNOW_LEGEND, windowSnow } from '../miniprogram/utils/mapView';
+import { REGION_BOUNDS, REGION_BOUNDS_COARSE } from '../miniprogram/data/regionBounds';
 import { REGIONS } from '../miniprogram/data/catalog';
 import { markForecastUnavailable } from '../miniprogram/utils/forecast';
 
@@ -99,18 +100,36 @@ describe('region layering', () => {
   const live = resorts.map((r, i) => ({ ...withSnow(r, r.region === '新疆' ? 2 : 0), forecastSource: 'live' as const, last24hCm: i === 0 ? 4 : 0 }));
   const opts = { scale: 4, focusRegion: null, selectedIndex: -1, window: '5d' as const, regions: REGIONS };
 
-  it('shows one bubble per region with only its name when zoomed out', () => {
+  it('shows only region names (no dots) when zoomed out', () => {
     const markers = buildMapMarkers(live, opts);
     const regionsWithResorts = new Set(live.map((r) => r.region));
     assert.equal(markers.length, regionsWithResorts.size);
-    assert.ok(markers.every((m) => m.id >= REGION_ID_BASE));
-    const xinjiang = markers.find((m) => m.label?.content === '新疆');
-    assert.equal(xinjiang?.iconPath, markerIconPath('10-20')); // 5 天 × 2cm
-    const quiet = markers.find((m) => m.label?.content === '吉林');
-    assert.equal(quiet?.iconPath, markerIconPath('none'));
-    // 黑龙江紧挨在吉林北边：名字放到圆点上方
-    assert.ok((markers.find((m) => m.label?.content === '黑龙江')?.label?.anchorY ?? 0) < 0);
-    assert.ok((quiet?.label?.anchorY ?? 0) > 0);
+    assert.ok(markers.every((m) => m.id >= REGION_ID_BASE && m.iconPath === '/assets/blank.png' && m.width === 1));
+    assert.ok(markers.some((m) => m.label?.content === '新疆'));
+    // 带边界时：崇礼紧挨在京津冀北边，名字放到右侧错开
+    const placed = buildMapMarkers(live, { ...opts, bounds: REGION_BOUNDS_COARSE });
+    const x = (name: string) => placed.find((m) => m.label?.content === name)?.label?.anchorX ?? 0;
+    assert.ok(x('崇礼') > 0);
+    assert.ok(x('京津冀') < 0 && x('吉林') < 0);
+  });
+
+  it('fills regions by snow and frames only the focused one with fine bounds', () => {
+    const base = { regions: REGIONS, window: '5d' as const, coarse: REGION_BOUNDS_COARSE, fine: REGION_BOUNDS };
+    const all = buildRegionPolygons(live, { ...base, focusRegion: null });
+    assert.ok(all.every((p) => p.strokeWidth === 0), 'no outlines in the national view');
+    const xjFill = all.find((p) => p.fillColor.startsWith('#256ABF'));
+    assert.ok(xjFill, '新疆 filled with its 10–20cm colour');
+    const focused = buildRegionPolygons(live, { ...base, focusRegion: '新疆' });
+    const framed = focused.filter((p) => p.strokeWidth > 0);
+    assert.equal(framed.length, REGION_BOUNDS['新疆'].length);
+    assert.ok(framed[0].points.length > REGION_BOUNDS_COARSE['新疆'][0].length / 2, 'fine bounds when focused');
+  });
+
+  it('finds the region under a tap, preferring 崇礼 inside 河北', () => {
+    assert.equal(regionAt(43.88, 125.32, REGIONS, REGION_BOUNDS_COARSE), '吉林'); // 长春
+    assert.equal(regionAt(40.96, 115.39, REGIONS, REGION_BOUNDS_COARSE), '崇礼'); // 万龙
+    assert.equal(regionAt(38.04, 114.51, REGIONS, REGION_BOUNDS_COARSE), '京津冀'); // 石家庄
+    assert.equal(regionAt(31.23, 121.47, REGIONS, REGION_BOUNDS_COARSE), null); // 上海
   });
 
   it('expands the focused region and everything once zoomed in', () => {

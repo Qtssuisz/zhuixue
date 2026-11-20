@@ -7,9 +7,12 @@
   longitude="{{longitude}}"
   scale="{{scale}}"
   markers="{{markers}}"
+  polygons="{{polygons}}"
   enable-satellite="{{satellite}}"
   enable-poi="{{false}}"
+  bindtap="onMapTap"
   bindmarkertap="onMarkerTap"
+  bindlabeltap="onMarkerTap"
   bindregionchange="onRegionChange"
 ></map>
 
