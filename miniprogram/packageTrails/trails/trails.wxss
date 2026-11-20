@@ -1,5 +1,6 @@
 .map { width: 100vw; height: 100vh; }
-.filters { position: fixed; top: 24rpx; left: 112rpx; right: 0; padding-right: 24rpx; /* 左侧留给指南针（真机罗盘在左上角） */ white-space: nowrap; box-sizing: border-box; overflow: hidden; }
+.filters { position: fixed; top: 24rpx; left: 112rpx; width: calc(100% - 112rpx); height: 84rpx; white-space: nowrap; /* 左侧留给指南针（真机罗盘在左上角）；不能 overflow:hidden，否则真机上划不动 */ }
+.filters-row { display: inline-flex; align-items: center; height: 84rpx; padding-right: 24rpx; }
 .floating { box-shadow: 0 4rpx 16rpx rgba(15, 26, 42, 0.12); }
 .legend {
   position: fixed; left: 32rpx; bottom: 64rpx; padding: 20rpx 24rpx; border-radius: 20rpx;
@@ -35,7 +36,7 @@
 .sheet-open { font-size: 24rpx; margin-top: 6rpx; font-weight: 600; }
 .is-open { color: #15803D; }
 .is-unlisted { color: var(--muted); font-weight: 400; }
-.filter-chip { display: inline-flex; align-items: center; }
+.filter-chip { display: inline-flex; align-items: center; flex: none; padding: 12rpx 22rpx; margin-right: 12rpx; font-size: 24rpx; }
 .filter-on { color: #FFFFFF; font-weight: 600; }
 .diff-icon { flex: none; margin-right: 10rpx; }
 .diff-circle { width: 18rpx; height: 18rpx; border-radius: 50%; }

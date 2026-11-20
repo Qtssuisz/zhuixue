@@ -269,14 +269,13 @@ describe('letter spacing', () => {
 });
 
 describe('lift stations', () => {
-  it('puts a station at both ends of every lift, sized to a few pixels at the current zoom', async () => {
-    const { liftStations, metersPerPixel } = await import('../miniprogram/utils/trailMap');
-    const stations = liftStations(trails, 16.7);
+  it('puts a station at both ends of every lift, tagged with the lift id', async () => {
+    const { liftStations } = await import('../miniprogram/utils/trailMap');
+    const stations = liftStations(trails);
     assert.equal(stations.length, 2);
     assert.deepEqual([stations[0].latitude, stations[1].latitude], [40.0, 40.003]);
-    assert.ok(Math.abs(stations[0].radius - 3.5 * metersPerPixel(16, 40)) < 1e-9);
-    assert.ok(liftStations(trails, 13)[0].radius > stations[0].radius);
-    assert.deepEqual(liftStations({ ...trails, lifts: [] }, 15), []);
+    assert.equal(stations[0].liftId, trails.lifts[0].id);
+    assert.deepEqual(liftStations({ ...trails, lifts: [] }), []);
   });
 });
 
@@ -289,9 +288,5 @@ describe('focus mode', () => {
     assert.equal(highlightSlots(trails, { kind: 'piste', id: 1 }).line.color, '#16A34A');
     assert.ok(buildOverlays(trails, 'all', true, undefined, true).polylines.slice(0, -1).every((l) => l.color.endsWith('59')));
     assert.ok(buildOverlays(trails, 'all').polylines.slice(0, -1).every((l) => !l.color.endsWith('40')));
-  });
-  it('fades lift stations in focus mode', async () => {
-    const { liftStations } = await import('../miniprogram/utils/trailMap');
-    assert.ok(liftStations(trails, 16, true).every((c) => c.color.endsWith('40')));
   });
 });

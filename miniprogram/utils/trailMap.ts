@@ -1,4 +1,4 @@
-import { MapCircle, MapPoint, MapPolygon, MapPolyline } from '../models/mapMarker';
+import { MapPoint, MapPolygon, MapPolyline } from '../models/mapMarker';
 import { LatLngTuple, Lift, Piste, ResortTrails, TerrainOverlay } from '../models/trails';
 import { localFrame, Occupancy, placeAlongPath } from './curvedLabels';
 
@@ -418,15 +418,16 @@ export function isComfortablyVisible(points: readonly MapPoint[], region: MapReg
 }
 
 /** 缆车站点在屏幕上的半径（px）：随缩放换算成米，任何缩放下看起来都一样大 */
-const STATION_RADIUS_PX = 3.5;
-
-/** 每条缆车两端画一个站点圆点（白底红边），像 Slopes 那样标出上下站 */
-export function liftStations(trails: ResortTrails, scale: number, focus = false): MapCircle[] {
-  const anchor = trails.lifts[0]?.points[0];
-  if (!anchor) return [];
-  const radius = STATION_RADIUS_PX * metersPerPixel(Math.floor(scale), anchor[0]);
-  return trails.lifts.flatMap((lift) => [lift.points[0], lift.points[lift.points.length - 1]]).map(([latitude, longitude]) => ({
-    latitude, longitude, radius, color: focus ? `${LIFT_COLOR}${DIM_ALPHA}` : LIFT_COLOR, fillColor: focus ? '#FFFFFF66' : '#FFFFFFFF', strokeWidth: 2,
-  }));
+/** 缆车站点：固定像素大小的小白点细红圈（用 marker 不用 circle：circle 半径是米，缩放后会变成大红圈） */
+export interface LiftStation {
+  latitude: number;
+  longitude: number;
+  liftId: number;
 }
+
+export function liftStations(trails: ResortTrails): LiftStation[] {
+  return trails.lifts.flatMap((lift) => [lift.points[0], lift.points[lift.points.length - 1]].map(([latitude, longitude]) => ({ latitude, longitude, liftId: lift.id })));
+}
+
+export const STATION_ICON = { normal: '/packageTrails/station.png', dim: '/packageTrails/station-dim.png', sizePx: 10 };
 

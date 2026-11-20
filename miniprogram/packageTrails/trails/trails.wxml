@@ -9,7 +9,6 @@
     polyline="{{polylines}}"
     polygons="{{polygons}}"
     markers="{{markers}}"
-    circles="{{circles}}"
     bindmarkertap="onLabelTap"
     enable-overlooking="{{false}}"
     enable-rotate
@@ -22,6 +21,7 @@
   ></map>
 
   <scroll-view class="filters" scroll-x enhanced show-scrollbar="{{false}}">
+    <view class="filters-row">
     <view
       wx:for="{{filters}}" wx:key="id"
       class="chip floating filter-chip {{item.id === filter ? 'filter-on' : ''}}"
@@ -30,6 +30,7 @@
     >
       <view wx:if="{{item.shape !== 'none'}}" class="diff-icon diff-{{item.shape}}" style="background: {{item.id === filter ? '#FFFFFF' : item.color}}"></view>
       <text>{{item.label}}</text>
+    </view>
     </view>
   </scroll-view>
 

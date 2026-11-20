@@ -1,8 +1,8 @@
 import { RESORT_CATALOG } from '../../data/catalog';
-import { MapCircle, MapMarker, MapPoint, MapPolygon, MapPolyline } from '../../models/mapMarker';
+import { MapMarker, MapPoint, MapPolygon, MapPolyline } from '../../models/mapMarker';
 import { ResortTrails } from '../../models/trails';
 import {
-  boundsPoints, buildOverlays, labelSources, layoutLabels, isComfortablyVisible, sameSelection, LABEL_MIN_SCALE, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, LETTER_SPACING_PX, lineStyleFor, liftStations, pickFeature, Selection, tapToleranceM,
+  boundsPoints, buildOverlays, labelSources, layoutLabels, isComfortablyVisible, sameSelection, LABEL_MIN_SCALE, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, LETTER_SPACING_PX, lineStyleFor, liftStations, STATION_ICON, pickFeature, Selection, tapToleranceM,
   terrainBounds, TrailFilter,
 } from '../../utils/trailMap';
 import { loadSatellite, loadTerrain, saveSatellite, saveTerrain } from '../../services/mapLayer';
@@ -42,6 +42,8 @@ let labelTargets: Selection[] = [];
 /** 当前的名称标签 marker（起止点 marker 追加在后面，id 不重叠） */
 let labelMarkers: MapMarker[] = [];
 const ENDPOINT_ID_BASE = 100000;
+/** 缆车站点 marker 的 id 段（介于起终点与设施之间） */
+const STATION_ID_BASE = 150000;
 /** 设施图标 marker：id 从这里开始，点击时据此区分 */
 const FACILITY_ID_BASE = 200000;
 /** 放大到这一级才显示设施图标 */
@@ -89,7 +91,6 @@ Page({
     polylines: [] as MapPolyline[],
     polygons: [] as MapPolygon[],
     /** 缆车站点 */
-    circles: [] as MapCircle[],
     /** 雪道 / 缆车名称标签，放大到 LABEL_MIN_SCALE 才有 */
     markers: [] as MapMarker[],
     legend: [] as { label: string; color: string; dotted: boolean }[],
@@ -187,10 +188,10 @@ Page({
     overlays.polylines[overlays.polylines.length - 1] = slots.line;
     overlays.polygons[overlays.polygons.length - 1] = slots.polygon;
     this.setData({
-      polylines: overlays.polylines, polygons: overlays.polygons, circles: liftStations(trails, currentScale, focus),
+      polylines: overlays.polylines, polygons: overlays.polygons,
       info: describeFeature(trails, selection),
       stats: selection ? trailStatsView(this.statsFor(selection), selection.kind) : null,
-      markers: [...labelMarkers, ...endpointMarkers(trails, selection, this.statsFor(selection), ENDPOINT_ID_BASE)],
+      markers: this.withEndpoints(labelMarkers),
       openNote: openNote(openMatch, selection),
     });
   },
@@ -312,8 +313,15 @@ Page({
 
   /** 名称标签 + 当前选中的起点 / 终点 */
   withEndpoints(labels: MapMarker[]): MapMarker[] {
-    const ends = trails ? endpointMarkers(trails, selection, this.statsFor(selection), ENDPOINT_ID_BASE) : [];
-    return [...labels, ...ends, ...facilityMarkers];
+    if (!trails) return labels;
+    const ends = endpointMarkers(trails, selection, this.statsFor(selection), ENDPOINT_ID_BASE);
+    const icon = selection ? STATION_ICON.dim : STATION_ICON.normal;
+    const stations: MapMarker[] = liftStations(trails).map((st, i) => ({
+      id: STATION_ID_BASE + i, latitude: st.latitude, longitude: st.longitude, iconPath: icon,
+      width: STATION_ICON.sizePx, height: STATION_ICON.sizePx, anchor: { x: 0.5, y: 0.5 }, joinCluster: false,
+    }));
+    // 站点在最底下，标签和设施盖在上面
+    return [...stations, ...labels, ...ends, ...facilityMarkers];
   },
 
   /** 放大后显示设施图标（官方图上确认过的关键点），图标异步生成并缓存 */
@@ -351,6 +359,11 @@ Page({
       if (!f) return;
       this.select(null);
       this.setData({ facility: facilityCard(f) });
+      return;
+    }
+    if (id >= STATION_ID_BASE && trails) {
+      const st = liftStations(trails)[id - STATION_ID_BASE];
+      if (st) this.select({ kind: 'lift', id: st.liftId });
       return;
     }
     const target = labelTargets[id];
