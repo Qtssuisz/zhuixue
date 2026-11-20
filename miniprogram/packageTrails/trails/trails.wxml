@@ -9,6 +9,7 @@
     polyline="{{polylines}}"
     polygons="{{polygons}}"
     markers="{{markers}}"
+    circles="{{circles}}"
     bindmarkertap="onLabelTap"
     enable-overlooking="{{false}}"
     enable-rotate

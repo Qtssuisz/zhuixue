@@ -277,6 +277,16 @@ describe('lift stations', () => {
     assert.equal(stations[0].liftId, trails.lifts[0].id);
     assert.deepEqual(liftStations({ ...trails, lifts: [] }), []);
   });
+  it('sizes station dots to the lift line width plus 3px at the current zoom', async () => {
+    const { liftStationCircles, lineStyleFor, metersPerPixel } = await import('../miniprogram/utils/trailMap');
+    for (const scale of [13.4, 15.7, 17.2]) {
+      const [c] = liftStationCircles(trails, scale);
+      const diameterPx = (c.radius * 2) / metersPerPixel(scale, 40);
+      assert.ok(Math.abs(diameterPx - (lineStyleFor(scale).lift + 3)) < 1e-6, `${scale}: ${diameterPx}`);
+      assert.equal(c.strokeWidth, 0);
+    }
+    assert.ok(liftStationCircles(trails, 16, true).every((c) => c.color.endsWith('40')));
+  });
 });
 
 describe('focus mode', () => {

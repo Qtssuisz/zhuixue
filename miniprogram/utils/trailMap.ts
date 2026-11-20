@@ -1,4 +1,4 @@
-import { MapPoint, MapPolygon, MapPolyline } from '../models/mapMarker';
+import { MapCircle, MapPoint, MapPolygon, MapPolyline } from '../models/mapMarker';
 import { LatLngTuple, Lift, Piste, ResortTrails, TerrainOverlay } from '../models/trails';
 import { localFrame, Occupancy, placeAlongPath } from './curvedLabels';
 
@@ -419,7 +419,7 @@ export function isComfortablyVisible(points: readonly MapPoint[], region: MapReg
 }
 
 /** 缆车站点在屏幕上的半径（px）：随缩放换算成米，任何缩放下看起来都一样大 */
-/** 缆车站点：固定像素大小的酒红实心点（用 marker 不用 circle：circle 半径是米，缩放后会变大） */
+/** 缆车站点：比缆车线粗约 3px 的酒红实心圆 */
 export interface LiftStation {
   latitude: number;
   longitude: number;
@@ -430,5 +430,19 @@ export function liftStations(trails: ResortTrails): LiftStation[] {
   return trails.lifts.flatMap((lift) => [lift.points[0], lift.points[lift.points.length - 1]].map(([latitude, longitude]) => ({ latitude, longitude, liftId: lift.id })));
 }
 
-export const STATION_ICON = { normal: '/packageTrails/lift-stop.png', dim: '/packageTrails/lift-stop-dim.png', sizePx: 6 };
+/** 站点圆点直径比线宽多出的像素 */
+export const STATION_EXTRA_PX = 3;
+
+/**
+ * 站点画成 circle：真机上 marker 图标不按设定的小尺寸显示，会偏大。
+ * circle 半径单位是米，所以每次缩放结束都要按当前（带小数的）缩放重算，保持「线宽 + 3px」的直径。
+ */
+export function liftStationCircles(trails: ResortTrails, scale: number, focus = false): MapCircle[] {
+  const anchor = trails.lifts[0]?.points[0];
+  if (!anchor) return [];
+  const diameterPx = lineStyleFor(scale).lift + STATION_EXTRA_PX;
+  const radius = (diameterPx / 2) * metersPerPixel(scale, anchor[0]);
+  const color = focus ? `${LIFT_COLOR}${DIM_ALPHA}` : LIFT_COLOR;
+  return liftStations(trails).map(({ latitude, longitude }) => ({ latitude, longitude, radius, color, fillColor: color, strokeWidth: 0 }));
+}
 
