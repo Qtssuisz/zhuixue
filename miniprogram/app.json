@@ -51,5 +51,19 @@
         "trails/trails"
       ]
     }
-  ]
+  ],
+  "preloadRule": {
+    "pages/index/index": {
+      "network": "all",
+      "packages": [
+        "packageTrails"
+      ]
+    },
+    "pages/resort/resort": {
+      "network": "all",
+      "packages": [
+        "packageTrails"
+      ]
+    }
+  }
 }

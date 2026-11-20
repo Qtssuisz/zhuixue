@@ -57,3 +57,6 @@
 .fac-item { display: flex; align-items: center; font-size: 26rpx; }
 .fac-icon { width: 44rpx; height: 44rpx; flex: none; margin-right: 10rpx; }
 
+
+/* 没信号提示：压在筛选条下面，不挡地图操作 */
+.offline-chip { position: fixed; left: 24rpx; top: 120rpx; max-width: 440rpx; padding: 10rpx 20rpx; border-radius: 999rpx; background: rgba(15, 26, 42, 0.82); color: #FFFFFF; font-size: 22rpx; pointer-events: none; }

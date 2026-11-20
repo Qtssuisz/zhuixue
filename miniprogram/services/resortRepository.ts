@@ -5,7 +5,7 @@ import { Resort } from '../models/types';
 import { mergeConditions } from '../utils/conditions';
 import { markForecastUnavailable, mergeForecasts } from '../utils/forecast';
 import { ConditionsClient, createCloudConditionsClient } from './conditionsClient';
-import { createCloudForecastClient, ForecastClient } from './forecastClient';
+import { createCloudForecastClient, ForecastClient, withOfflineCache } from './forecastClient';
 
 /** 数据访问边界：页面只依赖这个接口。 */
 export interface ResortRepository {
@@ -96,5 +96,5 @@ export function createLiveRepository(
 export const conditionsClient: ConditionsClient | null = CLOUD_ENV_ID ? createCloudConditionsClient() : null;
 
 export const resortRepository: ResortRepository = conditionsClient
-  ? createLiveRepository(createCloudForecastClient(), conditionsClient)
+  ? createLiveRepository(withOfflineCache(createCloudForecastClient()), conditionsClient)
   : createMockRepository();

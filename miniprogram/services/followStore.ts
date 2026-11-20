@@ -1,5 +1,6 @@
 import { CLOUD_ENV_ID, USER_FUNCTION_NAME } from '../config';
 import { FollowsRequest } from '../models/follows';
+import { prefetchFollowed } from './offlinePrefetch';
 
 /** 本地副本的存储键：首屏秒开、离线可用；云端为准 */
 export const FOLLOWS_STORAGE_KEY = 'zhuixue:follows';
@@ -115,4 +116,14 @@ const wxLocal: LocalStorage = {
 };
 
 /** 未配置云开发时只存本地 */
-export const followStore: FollowStore = createFollowStore(CLOUD_ENV_ID ? cloudBackend : null, wxLocal);
+const baseStore = createFollowStore(CLOUD_ENV_ID ? cloudBackend : null, wxLocal);
+
+/** 关注后顺手把这家的等高线存到手机上，山上没信号也能看 */
+export const followStore: FollowStore = {
+  ...baseStore,
+  async toggle(resortId) {
+    const result = await baseStore.toggle(resortId);
+    if (result.followed) prefetchFollowed([resortId]);
+    return result;
+  },
+};

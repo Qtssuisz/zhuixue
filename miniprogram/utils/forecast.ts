@@ -113,3 +113,27 @@ export const FORECAST_STALE_AFTER_MS = 3 * 60 * 60 * 1000;
 export function isForecastStale(updatedAt: string, now: Date): boolean {
   return now.getTime() - Date.parse(updatedAt) > FORECAST_STALE_AFTER_MS;
 }
+
+/** 离线时「过去 24 小时」只在缓存不超过这么久时才可信，否则显示「—」 */
+export const CACHED_LAST24H_MAX_AGE_MS = 2 * 60 * 60 * 1000;
+
+/**
+ * 没网时用上次存下的预报：按今天（北京时间 YYYY-MM-DD）重新切分过去 / 未来，
+ * 缓存太旧时去掉「过去 24 小时」（那是保存时刻的数）。
+ */
+export function reviveCachedForecast(response: ForecastResponse, savedAt: number, now: number, todayKey: string, pastDays = 10): ForecastResponse {
+  const stale24h = now - savedAt > CACHED_LAST24H_MAX_AGE_MS;
+  return {
+    ...response,
+    results: response.results.map((result) => {
+      if (!result.ok) return result;
+      const all = [...result.past, ...result.days];
+      return {
+        ...result,
+        past: all.filter((d) => d.date < todayKey).slice(-pastDays),
+        days: all.filter((d) => d.date >= todayKey),
+        last24hCm: stale24h ? null : result.last24hCm,
+      };
+    }),
+  };
+}

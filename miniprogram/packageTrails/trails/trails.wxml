@@ -37,6 +37,8 @@
     </view>
   </scroll-view>
 
+  <view wx:if="{{offline}}" class="offline-chip">离线 · 底图可能不全，雪道与等高线照常可用</view>
+
   <view class="layer-toggle" style="top: 120rpx">
     <view class="layer-option {{!satellite ? 'layer-option-active' : ''}}" data-satellite="{{false}}" bindtap="onLayerTap">地图</view>
     <view class="layer-option {{satellite ? 'layer-option-active' : ''}}" data-satellite="{{true}}" bindtap="onLayerTap">卫星</view>

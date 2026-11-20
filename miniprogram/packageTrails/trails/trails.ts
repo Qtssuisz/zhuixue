@@ -20,6 +20,7 @@ import { matchOfficial, OpenMatch, openNote, OpenNote } from '../../utils/offici
 import { isFetchedToday } from '../../utils/statusView';
 import { emergencyOptions, locationHint } from '../../utils/emergency';
 import { cloudImageUrl } from '../../services/cloudImages';
+import { terrainSource } from '../../services/offlineTerrain';
 import { TRAILS } from '../data/trails';
 
 /** 自动缩放留白（px，上右下左）：避开顶部筛选与底部信息卡 */
@@ -72,6 +73,7 @@ const MARKER_ROTATES_WITH_MAP = (() => {
 /** 地形贴图加载令牌：快速切换开关 / 底图时只认最后一次 */
 let terrainToken = 0;
 const TERRAIN_OVERLAY_ID = 1;
+let networkListener: WechatMiniprogram.OnNetworkStatusChangeCallback | null = null;
 
 /**
  * miniprogram-api-typings 把图片图层 id 声明成 string，但基础库实际要求 Number
@@ -110,6 +112,8 @@ Page({
     mapRotate: 0,
     /** 本雪场有地形贴图 */
     terrainAvailable: false,
+    /** 当前没有网络 */
+    offline: false,
     terrain: true,
   },
 
@@ -132,6 +136,7 @@ Page({
       this.setData({ openNote: openNote(openMatch, selection) });
     });
     this.setData({ terrainAvailable: TERRAIN[id] !== undefined, terrain: loadTerrain() });
+    this.watchNetwork();
     this.setData({ satellite: loadSatellite() });
     selection = null;
     currentScale = DEFAULT_SCALE;
@@ -139,6 +144,27 @@ Page({
     wx.setNavigationBarTitle({ title: `${resort.shortName} · 雪道图` });
     this.setData({ legend: legendFor(found), center: fitCenter(found) });
     this.render();
+  },
+
+  /** 没信号时：提示底图可能不全，并自动打开等高线（手机上存过就能显示），不改用户的开关偏好 */
+  watchNetwork() {
+    const apply = (offline: boolean) => {
+      if (offline === this.data.offline) return;
+      this.setData({ offline });
+      if (offline && this.data.terrainAvailable && !this.data.terrain) {
+        this.setData({ terrain: true });
+        this.showTerrain(true);
+      }
+    };
+    wx.getNetworkType({ success: (res) => apply(res.networkType === 'none') });
+    networkListener = (res) => apply(!res.isConnected);
+    wx.onNetworkStatusChange(networkListener);
+  },
+
+  onUnload() {
+    // 类型声明缺陷：off 的参数类型写成了通用回调，实际要传 on 时注册的同一个函数才能移除
+    if (networkListener) wx.offNetworkStatusChange(networkListener as unknown as WechatMiniprogram.OffNetworkStatusChangeCallback);
+    networkListener = null;
   },
 
   onReady() {
@@ -158,13 +184,18 @@ Page({
     const map = groundOverlays(wx.createMapContext('trailmap', this));
     map.removeGroundOverlay({ id: TERRAIN_OVERLAY_ID });
     if (!on) return;
-    cloudImageUrl(this.data.satellite ? terrain.srcSatellite : terrain.src)
-      .then((src) => {
+    const fileID = this.data.satellite ? terrain.srcSatellite : terrain.src;
+    // 优先用手机上存好的贴图（山上没信号也能显示）；本地文件贴不上时退回云存储链接
+    terrainSource(fileID)
+      .then(({ src, local }) => {
         if (token !== terrainToken) return;
-        map.addGroundOverlay({
-          id: TERRAIN_OVERLAY_ID, src, bounds: terrainBounds(terrain), opacity: 1, zIndex: 1,
-          fail: () => this.setData({ terrainAvailable: false }),
+        const add = (url: string, onFail: () => void) => map.addGroundOverlay({
+          id: TERRAIN_OVERLAY_ID, src: url, bounds: terrainBounds(terrain), opacity: 1, zIndex: 1, fail: onFail,
         });
+        const giveUp = () => this.setData({ terrainAvailable: false });
+        add(src, local
+          ? () => cloudImageUrl(fileID).then((remote) => { if (token === terrainToken) add(remote, giveUp); }).catch(giveUp)
+          : giveUp);
       })
       .catch(() => {
         if (token === terrainToken) this.setData({ terrainAvailable: false });
