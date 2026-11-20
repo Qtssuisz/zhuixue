@@ -13,6 +13,7 @@
     enable-satellite="{{satellite}}"
     show-compass
     bindtap="onMapTap"
+    bindregionchange="onRegionChange"
   ></map>
 
   <scroll-view class="filters" scroll-x enhanced show-scrollbar="{{false}}">

@@ -5,7 +5,7 @@ import { RESORT_CATALOG } from '../miniprogram/data/catalog';
 import { ResortTrails } from '../miniprogram/models/trails';
 import { TRAILS } from '../miniprogram/packageTrails/data/trails';
 import {
-  boundsPoints, buildOverlays, describeFeature, distanceToLineM, featurePoints, groupOf, legendFor, LIFT_COLOR, lineLengthM, matchesFilter,
+  boundsPoints, buildOverlays, describeFeature, distanceToLineM, featurePoints, groupOf, highlightSlots, legendFor, LIFT_COLOR, lineLengthM, matchesFilter,
   metersPerPixel, pickFeature, tapToleranceM,
 } from '../miniprogram/utils/trailMap';
 
@@ -34,21 +34,36 @@ describe('difficulty groups', () => {
 });
 
 describe('buildOverlays', () => {
-  it('draws lines, area polygons and lifts, honouring the filter', () => {
-    const all = buildOverlays(trails, 'all', null);
-    assert.equal(all.polylines.length, 3); // 2 条线 + 1 条缆车
-    assert.equal(all.polygons.length, 1);
+  it('draws lines, area polygons and lifts, honouring the filter, plus one highlight slot each', () => {
+    const all = buildOverlays(trails, 'all');
+    assert.equal(all.polylines.length, 4); // 缆车 + 2 条线 + 高亮槽
+    assert.equal(all.polygons.length, 2); // 雪道面 + 高亮槽
     assert.equal(all.polygons[0].fillColor, '#1F5FD133');
-    const easy = buildOverlays(trails, 'easy', null);
-    assert.equal(easy.polylines.length, 2); // 初级道 + 缆车（缆车始终显示）
-    assert.equal(easy.polygons.length, 0);
+    const easy = buildOverlays(trails, 'easy');
+    assert.equal(easy.polylines.length, 3); // 缆车（始终显示）+ 初级道 + 槽
+    assert.equal(easy.polygons.length, 1);
   });
-  it('thickens the selected piste and draws it last', () => {
-    const { polylines } = buildOverlays(trails, 'all', { kind: 'piste', id: 1 });
-    const last = polylines[polylines.length - 1];
-    assert.equal(last.color, '#16A34A');
-    assert.equal(last.width, 8);
-    assert.equal(last.borderWidth, 2);
+  it('keeps the highlight slots invisible until something is selected', () => {
+    const { polylines, polygons } = buildOverlays(trails, 'all');
+    assert.equal(polylines.at(-1)?.color, '#00000000');
+    assert.equal(polygons.at(-1)?.fillColor, '#00000000');
+    assert.ok((polylines.at(-1)?.points.length ?? 0) >= 2 && (polygons.at(-1)?.points.length ?? 0) >= 3);
+  });
+});
+
+describe('highlightSlots', () => {
+  it('thickens a selected piste line with a white border', () => {
+    const { line, polygon } = highlightSlots(trails, { kind: 'piste', id: 1 });
+    assert.equal(line.color, '#16A34A');
+    assert.equal(line.width, 8);
+    assert.equal(line.borderWidth, 2);
+    assert.equal(polygon.fillColor, '#00000000');
+  });
+  it('uses the polygon slot for areas and the line slot for lifts', () => {
+    assert.equal(highlightSlots(trails, { kind: 'piste', id: 3 }).polygon.strokeWidth, 3);
+    assert.equal(highlightSlots(trails, { kind: 'piste', id: 3 }).line.color, '#00000000');
+    assert.equal(highlightSlots(trails, { kind: 'lift', id: 9 }).line.color, LIFT_COLOR);
+    assert.equal(highlightSlots(trails, { kind: 'lift', id: 404 }).line.color, '#00000000');
   });
 });
 
@@ -93,14 +108,15 @@ describe('featurePoints', () => {
 
 describe('satellite outline', () => {
   it('outlines every line in white on satellite imagery only', () => {
-    assert.ok(buildOverlays(trails, 'all', null).polylines.every((l) => l.borderWidth === 0));
-    assert.ok(buildOverlays(trails, 'all', null, true).polylines.every((l) => l.borderWidth === 1 && l.borderColor === '#FFFFFF'));
+    const base = (satellite: boolean) => buildOverlays(trails, 'all', satellite).polylines.slice(0, -1);
+    assert.ok(base(false).every((l) => l.borderWidth === 0));
+    assert.ok(base(true).every((l) => l.borderWidth === 1 && l.borderColor === '#FFFFFF'));
   });
 });
 
 describe('lift style', () => {
   it('draws lifts as red dashed lines and lists them that way in the legend', () => {
-    const lift = buildOverlays(trails, 'all', null).polylines[0];
+    const lift = buildOverlays(trails, 'all').polylines[0];
     assert.equal(lift.color, LIFT_COLOR);
     assert.equal(lift.dottedLine, true);
     assert.equal(LIFT_COLOR, '#DC2626');
