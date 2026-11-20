@@ -219,21 +219,13 @@ describe('snow summary and timeline', () => {
     const { buildOutlook } = await import('../miniprogram/utils/snowSummary');
     const groups = buildOutlook(resort().forecast, today);
     assert.deepEqual(groups.map((g) => [g.label, g.totalText, g.snowy]), [['未来 1–5 天', '5.0', true], ['未来 6–10 天', '16', true]]);
-    assert.deepEqual(groups[0].bars.slice(0, 2).map((b) => [b.day, b.dateNum, b.weekend]), [['今', '20', false], ['六', '21', true]]);
+    assert.deepEqual(groups[0].bars.slice(0, 2).map((b) => [b.day, b.dateNum, b.weekend, b.tempHigh, b.tempLow]), [['今', '20', false, '-2°', '-10°'], ['六', '21', true, '-2°', '-10°']]);
     // 最大 12cm 顶满；1cm 按 12 的比例
     assert.equal(groups[1].bars[2].heightPct, 100);
     assert.equal(groups[0].bars[0].heightPct, 8);
     assert.equal(buildOutlook([], today).length, 0);
   });
 
-  it('lays out five past days then today and nine more on one scale', async () => {
-    const { buildTimeline } = await import('../miniprogram/utils/snowSummary');
-    const bars = buildTimeline(resort(), today);
-    assert.equal(bars.length, 15);
-    assert.deepEqual(bars.slice(4, 7).map((b) => [b.kind, b.day]), [['past', '11/19'], ['today', '今天'], ['future', '明天']]);
-    assert.equal(bars.find((b) => b.date === '2026-11-27')?.heightRpx, 180);
-    assert.equal(bars[0].hasSnow, true);
-  });
 });
 
 describe('chinaToday', () => {

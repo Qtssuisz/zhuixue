@@ -33,12 +33,15 @@
               <view class="ol-track"><view class="ol-bar" style="height: {{item.heightPct}}%"></view></view>
               <text class="ol-day {{item.weekend ? 'ol-weekend' : ''}}">{{item.day}}</text>
               <text class="ol-date {{item.weekend ? 'ol-weekend' : ''}}">{{item.dateNum}}</text>
+              <text class="ol-temp">{{item.tempHigh}}</text>
+              <text class="ol-temp ol-temp-low">{{item.tempLow}}</text>
             </view>
           </view>
         </view>
       </view>
       <view wx:else class="ol-groups ol-empty">预报暂不可用</view>
     </view>
+    <text wx:if="{{outlook.length}}" class="ol-note">柱上为降雪 cm，下方为最高 / 最低气温</text>
     <view class="stats stats-minor">
       <view class="stat">
         <text class="stat-label">过去 5 天</text>
@@ -70,29 +73,6 @@
     <view class="stat">
       <text class="stat-label small">{{view.conditionsText}}</text>
     </view>
-  </view>
-
-  <view class="card forecast">
-    <view class="forecast-head">
-      <text class="section-title">逐日详情</text>
-      <text class="section-note">cm · 气温 · 风速 km/h</text>
-    </view>
-    <view wx:if="{{!view.forecastAvailable}}" class="empty">预报暂不可用，请稍后重试</view>
-    <scroll-view wx:else class="timeline" scroll-x enhanced show-scrollbar="{{false}}" scroll-into-view="{{timelineAnchor}}">
-      <view class="timeline-row">
-        <view wx:for="{{bars}}" wx:key="date" id="d-{{index}}" class="tl-col tl-{{item.kind}}">
-          <view class="tl-bar-area">
-            <text class="tl-amount">{{item.amount}}</text>
-            <view class="tl-bar {{item.hasSnow ? '' : 'tl-bar-empty'}}" style="height: {{item.heightRpx}}rpx"></view>
-          </view>
-          <text class="tl-day">{{item.day}}</text>
-          <text class="tl-temp">{{item.tempHigh}}</text>
-          <text class="tl-temp tl-low">{{item.tempLow}}</text>
-          <text class="tl-wind">{{item.wind}}</text>
-        </view>
-      </view>
-    </scroll-view>
-    <text class="tl-note">左侧浅色为过去 5 天的估算，「今天」起为未来 10 天预报</text>
   </view>
 
   <view wx:if="{{showFacilityStatus}}" class="card">

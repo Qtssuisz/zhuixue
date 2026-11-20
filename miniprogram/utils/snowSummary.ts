@@ -1,11 +1,10 @@
 import { ResortClimate } from '../data/climate';
 import { DailyForecast, Resort } from '../models/types';
-import { dayLabel, parseLocalDate, shortDayLabel, toDateKey } from './snow';
+import { parseLocalDate, shortDayLabel } from './snow';
 import { formatSnowCm, formatSnowTotal } from './snowCells';
 
-/** 雪场页时间轴：过去几天 + 今天起几天 */
-export const TIMELINE_PAST_DAYS = 5;
-export const TIMELINE_FUTURE_DAYS = 10;
+/** 「过去 N 天」合计用几天 */
+export const PAST_SUM_DAYS = 5;
 
 const sum = (days: readonly DailyForecast[]) => Math.round(days.reduce((acc, d) => acc + Math.max(0, d.snowfallCm), 0) * 10) / 10;
 
@@ -37,7 +36,7 @@ export function snowSummary(resort: Resort, climate: ResortClimate | undefined):
     : '';
   return {
     last24hText: resort.last24hCm === null ? '—' : formatSnowTotal(resort.last24hCm),
-    past5Text: resort.pastSnow.length > 0 ? formatSnowTotal(sum(resort.pastSnow.slice(-TIMELINE_PAST_DAYS))) : '—',
+    past5Text: resort.pastSnow.length > 0 ? formatSnowTotal(sum(resort.pastSnow.slice(-PAST_SUM_DAYS))) : '—',
     next5Text: live ? formatSnowTotal(sum(resort.forecast.slice(0, 5))) : '—',
     next6to10Text: live && resort.forecast.length > 5 ? formatSnowTotal(sum(resort.forecast.slice(5, 10))) : '—',
     seasonText: season ? formatSnowTotal(season.totalCm) : '—',
@@ -45,50 +44,6 @@ export function snowSummary(resort: Resort, climate: ResortClimate | undefined):
     avgText: climate && climate.avgSeasonSnowCm !== null ? String(climate.avgSeasonSnowCm) : '—',
     elevationText: elevation,
   };
-}
-
-const BAR_MAX_RPX = 180;
-const BAR_MIN_RPX = 12;
-const BAR_EMPTY_RPX = 6;
-
-export interface TimelineBar {
-  date: string;
-  /** 今天 / 明天 / 周X；过去的日子用「11/18」 */
-  day: string;
-  amount: string;
-  heightRpx: number;
-  /** past：已过去（估算）；today；future */
-  kind: 'past' | 'today' | 'future';
-  hasSnow: boolean;
-  /** 最高 / 最低气温，分两行显示（一行放不下） */
-  tempHigh: string;
-  tempLow: string;
-  wind: string;
-}
-
-/** 过去 TIMELINE_PAST_DAYS 天 + 今天起 TIMELINE_FUTURE_DAYS 天，柱高共用一把尺子 */
-export function buildTimeline(resort: Resort, today: Date): TimelineBar[] {
-  const past = resort.pastSnow.slice(-TIMELINE_PAST_DAYS);
-  const future = resort.forecast.slice(0, TIMELINE_FUTURE_DAYS);
-  const all = [...past, ...future];
-  const max = Math.max(0, ...all.map((d) => d.snowfallCm));
-  const todayKey = toDateKey(today);
-  return all.map((d) => {
-    const kind = d.date < todayKey ? 'past' : d.date === todayKey ? 'today' : 'future';
-    const hasSnow = d.snowfallCm > 0 && max > 0;
-    const date = parseLocalDate(d.date);
-    return {
-      date: d.date,
-      day: kind === 'past' ? `${date.getMonth() + 1}/${date.getDate()}` : dayLabel(d.date, today),
-      amount: formatSnowCm(d.snowfallCm),
-      heightRpx: hasSnow ? Math.max(BAR_MIN_RPX, Math.round((d.snowfallCm / max) * BAR_MAX_RPX)) : BAR_EMPTY_RPX,
-      kind,
-      hasSnow,
-      tempHigh: `${d.tempMaxC}°`,
-      tempLow: `${d.tempMinC}°`,
-      wind: `${d.windKmh}`,
-    };
-  });
 }
 
 /** 未来 10 天分两段（1–5、6–10），每段顶上标合计，柱子共用一把尺子（OpenSnow 式） */
@@ -103,6 +58,8 @@ export interface OutlookBar {
   /** ≥1cm 才在柱顶标数 */
   amount: string;
   weekend: boolean;
+  tempHigh: string;
+  tempLow: string;
 }
 
 export interface OutlookGroup {
@@ -129,6 +86,8 @@ export function buildOutlook(forecast: readonly DailyForecast[], today: Date): O
       heightPct: d.snowfallCm > 0 ? Math.max(6, Math.round((d.snowfallCm / scale) * 100)) : 0,
       amount: d.snowfallCm >= 1 ? formatSnowCm(d.snowfallCm) : '',
       weekend: date.getDay() === 0 || date.getDay() === 6,
+      tempHigh: `${d.tempMaxC}°`,
+      tempLow: `${d.tempMinC}°`,
     };
   };
   const group = (label: string, part: readonly DailyForecast[]): OutlookGroup => {

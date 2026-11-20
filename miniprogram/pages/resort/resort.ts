@@ -13,7 +13,7 @@ import { toastFollowResult } from '../../utils/followUi';
 import { visibleConditions } from '../../utils/conditions';
 import { RESORT_CLIMATE } from '../../data/climate';
 import { chinaToday } from '../../utils/snow';
-import { buildOutlook, buildTimeline, OutlookGroup, snowSummary, SnowSummaryView, TimelineBar } from '../../utils/snowSummary';
+import { buildOutlook, OutlookGroup, snowSummary, SnowSummaryView } from '../../utils/snowSummary';
 import { isForecastStale } from '../../utils/forecast';
 import { formatUpdatedAt } from '../../utils/form';
 import { DIFFICULTY_LABEL, FORECAST_SOURCE_LABEL, locationLabel, STATUS_LABEL } from '../../utils/labels';
@@ -70,11 +70,8 @@ Page({
     loading: true,
     errorText: '',
     view: null as ResortView | null,
-    bars: [] as TimelineBar[],
     /** 未来 10 天分两段的柱状图 */
     outlook: [] as OutlookGroup[],
-    /** 时间轴初始滚到「今天」前两天，过去和未来都露出一点 */
-    timelineAnchor: '',
     lifts: [] as StatusRow[],
     trails: [] as StatusRow[],
     showFacilityStatus: SHOW_FACILITY_STATUS,
@@ -130,11 +127,7 @@ Page({
       wx.setNavigationBarTitle({ title: resort.shortName });
       this.setData({
         view: buildView(resort, now),
-        ...(() => {
-          const bars = buildTimeline(resort, chinaToday(now));
-          const todayIndex = bars.findIndex((b) => b.kind === 'today');
-          return { bars, timelineAnchor: `d-${Math.max(0, todayIndex - 2)}`, outlook: buildOutlook(resort.forecast, chinaToday(now)) };
-        })(),
+        outlook: buildOutlook(resort.forecast, chinaToday(now)),
         lifts: resort.lifts.map((lift) => ({
           id: lift.id, name: lift.name, tag: '缆车', status: lift.status, statusText: STATUS_LABEL[lift.status],
         })),
