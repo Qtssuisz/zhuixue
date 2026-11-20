@@ -15,3 +15,6 @@ export const FORECAST_FUNCTION_NAME = 'forecast';
 export const CONDITIONS_FUNCTION_NAME = 'conditions';
 
 export const USER_FUNCTION_NAME = 'user';
+
+/** 雪场官网公布的今日开放（目前仅北大湖） */
+export const STATUS_FUNCTION_NAME = 'status';

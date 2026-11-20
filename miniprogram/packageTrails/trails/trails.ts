@@ -11,6 +11,9 @@ import { labelImage, measureText } from '../../services/labelImages';
 import { mergeRuns } from '../../utils/curvedLabels';
 import { RESORT_CONTACTS } from '../../data/contacts';
 import { showEmergencySheet } from '../../services/emergency';
+import { getOfficialStatus } from '../../services/statusClient';
+import { matchOfficial, OpenMatch, openNote, OpenNote } from '../../utils/officialStatus';
+import { isFetchedToday } from '../../utils/statusView';
 import { emergencyOptions, locationHint } from '../../utils/emergency';
 import { cloudImageUrl } from '../../services/cloudImages';
 import { TRAILS } from '../data/trails';
@@ -27,6 +30,8 @@ const SCALE_SETTLE_MS = 600;
 let trails: ResortTrails | null = null;
 let selection: Selection = null;
 let resortId = '';
+/** 官网今日开放名单对到雪道图上的结果（没有或不是今天的为 null） */
+let openMatch: OpenMatch | null = null;
 /** 当前标签对应的要素（marker id = 下标） */
 let labelTargets: Selection[] = [];
 /** 标签生成是异步的：每次重建换一个令牌，过期结果直接丢弃 */
@@ -75,6 +80,8 @@ Page({
     markers: [] as MapMarker[],
     legend: [] as { label: string; color: string; dotted: boolean }[],
     info: null as FeatureInfo | null,
+    /** 选中要素在官网今日开放名单里的状态 */
+    openNote: null as OpenNote | null,
     center: { latitude: 40, longitude: 115 } as MapPoint,
     errorText: '',
     satellite: false,
@@ -95,6 +102,12 @@ Page({
     }
     trails = found;
     resortId = id;
+    openMatch = null;
+    getOfficialStatus(id).then((result) => {
+      if (!result || !result.ok || !isFetchedToday(result.fetchedAt, new Date()) || trails !== found) return;
+      openMatch = matchOfficial(found, result.status);
+      this.setData({ openNote: openNote(openMatch, selection) });
+    });
     this.setData({ terrainAvailable: TERRAIN[id] !== undefined, terrain: loadTerrain() });
     this.setData({ satellite: loadSatellite() });
     selection = null;
@@ -154,6 +167,7 @@ Page({
     overlays.polygons[overlays.polygons.length - 1] = slots.polygon;
     this.setData({
       polylines: overlays.polylines, polygons: overlays.polygons, circles: liftStations(trails, currentScale), info: describeFeature(trails, selection),
+      openNote: openNote(openMatch, selection),
     });
   },
 
@@ -164,7 +178,7 @@ Page({
     const used = new Set([slotOf(current, selection), slotOf(current, next)]);
     selection = next;
     const slots = highlightSlots(current, next, lineStyleFor(currentScale));
-    const patch: Record<string, unknown> = { info: describeFeature(current, next) };
+    const patch: Record<string, unknown> = { info: describeFeature(current, next), openNote: openNote(openMatch, next) };
     if (used.has('line')) patch[`polylines[${this.data.polylines.length - 1}]`] = slots.line;
     if (used.has('polygon')) patch[`polygons[${this.data.polygons.length - 1}]`] = slots.polygon;
     this.setData(patch);

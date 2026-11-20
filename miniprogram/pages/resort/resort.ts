@@ -2,6 +2,9 @@ import { SHOW_FACILITY_STATUS } from '../../config';
 import { RESORT_CONTACTS } from '../../data/contacts';
 import { TRAIL_INDEX } from '../../data/trailIndex';
 import { callNumber, showEmergencySheet } from '../../services/emergency';
+import { getOfficialStatus } from '../../services/statusClient';
+import { openStatusView, OpenStatusView } from '../../utils/statusView';
+import { RESORT_CATALOG } from '../../data/catalog';
 import { CallOption, contactRows, emergencyOptions, locationHint } from '../../utils/emergency';
 import { FacilityStatus, Resort } from '../../models/types';
 import { followStore } from '../../services/followStore';
@@ -81,6 +84,8 @@ Page({
     trailText: '',
     /** 核实过的雪场电话（救援、服务热线） */
     contacts: [] as CallOption[],
+    /** 官网公布的今日开放（目前仅北大湖，且只显示今天抓到的） */
+    openStatus: null as OpenStatusView | null,
   },
 
   onLoad(query: Record<string, string | undefined>) {
@@ -98,6 +103,8 @@ Page({
       contacts: contactRows(RESORT_CONTACTS[resortId]),
     });
     followStore.load().then((ids) => this.setData({ followed: ids.includes(resortId) }));
+    const shortName = RESORT_CATALOG.find((r) => r.id === resortId)?.shortName ?? '雪场';
+    getOfficialStatus(resortId).then((result) => this.setData({ openStatus: openStatusView(result, new Date(), shortName) }));
     this.loadResort();
     this.loadIdentity();
   },

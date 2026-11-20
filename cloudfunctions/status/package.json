@@ -1,0 +1,10 @@
+{
+  "name": "status",
+  "version": "1.0.0",
+  "private": true,
+  "description": "抓取雪场官网公布的今日开放缆车与雪道（目前仅北大湖）。由 server/status 编译生成 JS，勿直接修改 .js 文件。",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "4.0.2"
+  }
+}

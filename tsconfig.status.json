@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.server.json",
+  "compilerOptions": {
+    "outDir": "cloudfunctions/status",
+    "rootDir": "server/status"
+  },
+  "include": ["server/status/**/*.ts"]
+}

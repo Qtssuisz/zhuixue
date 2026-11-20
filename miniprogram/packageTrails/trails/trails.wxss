@@ -30,3 +30,6 @@
   display: flex; align-items: center; justify-content: center; box-shadow: 0 6rpx 20rpx rgba(198, 40, 40, 0.35);
 }
 .sos-hover { opacity: 0.85; }
+.sheet-open { font-size: 24rpx; margin-top: 6rpx; font-weight: 600; }
+.is-open { color: #15803D; }
+.is-unlisted { color: var(--muted); font-weight: 400; }

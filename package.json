@@ -5,8 +5,8 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "rm -rf .test-dist && tsc -p tsconfig.test.json && node --test \".test-dist/tests/**/*.test.js\"",
-    "check": "npm run typecheck && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.conditions.json --noEmit && tsc -p tsconfig.user.json --noEmit && npm test",
-    "build:cloud": "tsc -p tsconfig.server.json && tsc -p tsconfig.conditions.json && tsc -p tsconfig.user.json",
+    "check": "npm run typecheck && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.conditions.json --noEmit && tsc -p tsconfig.user.json --noEmit && tsc -p tsconfig.status.json --noEmit && npm test",
+    "build:cloud": "tsc -p tsconfig.server.json && tsc -p tsconfig.conditions.json && tsc -p tsconfig.user.json && tsc -p tsconfig.status.json",
     "gen:catalog": "node scripts/gen-catalog.mjs",
     "export:trails": "node scripts/export-trails.mts"
   },

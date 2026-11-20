@@ -49,6 +49,7 @@
     <view class="sheet-text">
       <text class="sheet-title">{{info.title}}</text>
       <text class="sheet-sub">{{info.subtitle}}</text>
+      <text wx:if="{{openNote}}" class="sheet-open {{openNote.open ? 'is-open' : 'is-unlisted'}}">{{openNote.text}}</text>
     </view>
     <view class="close" bindtap="onCloseInfo">×</view>
   </view>
