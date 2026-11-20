@@ -99,3 +99,48 @@ export function regionHeadline(rows: readonly HomeRow[]): string {
   if (top.totalCm < 1) return `未来 ${HOME_WINDOW_DAYS} 天暂无明显降雪`;
   return `未来 ${HOME_WINDOW_DAYS} 天，${top.shortName} 降雪最多，约 ${formatSnowCm(top.totalCm)} cm`;
 }
+
+/** 方案 1「片区卡片」：每张有雪地区卡片露出的雪场数 */
+export const REGION_CARD_ROWS = 3;
+
+export interface RegionCard {
+  tile: RegionTile;
+  rows: HomeRow[];
+  hasMore: boolean;
+}
+
+export interface RegionSections {
+  /** 有雪（≥1cm）的地区，按最大降雪降序 */
+  snowy: RegionCard[];
+  /** 暂无明显降雪的地区：热门地区在前，其余保持目录顺序 */
+  quiet: RegionTile[];
+}
+
+export function regionSections(rows: readonly HomeRow[], regionOrder: readonly Resort['region'][]): RegionSections {
+  const tiles = regionTiles(rows, regionOrder);
+  const snowy = tiles
+    .filter((tile) => tile.snowy)
+    .sort((a, b) => b.maxCm - a.maxCm)
+    .map((tile): RegionCard => {
+      const inRegion = rankRows(rows.filter((row) => row.region === tile.region));
+      return { tile, rows: inRegion.slice(0, REGION_CARD_ROWS), hasMore: inRegion.length > REGION_CARD_ROWS };
+    });
+  return { snowy, quiet: tiles.filter((tile) => !tile.snowy) };
+}
+
+export interface HeroCell {
+  bg: string;
+  fg: string;
+  text: string;
+  day: string;
+}
+
+/** 蓝底大卡片上的逐日格：有雪为白底蓝字，无雪为半透明 */
+export function heroCells(row: HomeRow, days: readonly string[]): HeroCell[] {
+  return row.cells.map((cell, index) => ({
+    bg: cell.level === 'none' ? 'rgba(255, 255, 255, 0.18)' : '#FFFFFF',
+    fg: cell.level === 'none' ? '#FFFFFF' : '#1F5FD1',
+    text: cell.text,
+    day: days[index] ?? '',
+  }));
+}
