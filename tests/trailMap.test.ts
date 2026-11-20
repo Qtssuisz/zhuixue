@@ -202,3 +202,28 @@ describe('trail labels', () => {
     assert.deepEqual(midpointAlong([[40, 115], [40, 115]]), [40, 115]);
   });
 });
+
+describe('smooth selection helpers', () => {
+  it('knows which highlight slot a selection uses', async () => {
+    const { slotOf } = await import('../miniprogram/utils/trailMap');
+    assert.equal(slotOf(trails, null), null);
+    assert.equal(slotOf(trails, { kind: 'piste', id: 1 }), 'line');
+    assert.equal(slotOf(trails, { kind: 'piste', id: 3 }), 'polygon');
+    assert.equal(slotOf(trails, { kind: 'lift', id: 9 }), 'line');
+  });
+  it('compares selections by value', async () => {
+    const { sameSelection } = await import('../miniprogram/utils/trailMap');
+    assert.ok(sameSelection(null, null));
+    assert.ok(sameSelection({ kind: 'lift', id: 9 }, { kind: 'lift', id: 9 }));
+    assert.ok(!sameSelection({ kind: 'lift', id: 9 }, { kind: 'piste', id: 9 }));
+    assert.ok(!sameSelection(null, { kind: 'lift', id: 9 }));
+  });
+  it('leaves the camera alone when the feature is already well inside the view', async () => {
+    const { isComfortablyVisible } = await import('../miniprogram/utils/trailMap');
+    const region = { southwest: { latitude: 40, longitude: 115 }, northeast: { latitude: 41, longitude: 116 } };
+    assert.ok(isComfortablyVisible([{ latitude: 40.5, longitude: 115.5 }], region));
+    assert.ok(!isComfortablyVisible([{ latitude: 40.1, longitude: 115.5 }], region)); // 被底部信息卡挡住
+    assert.ok(!isComfortablyVisible([{ latitude: 40.5, longitude: 115.99 }], region)); // 贴边
+    assert.ok(!isComfortablyVisible([{ latitude: 42, longitude: 115.5 }], region));
+  });
+});

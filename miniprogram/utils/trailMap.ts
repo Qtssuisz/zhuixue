@@ -298,3 +298,36 @@ export function buildLabels(trails: ResortTrails, filter: TrailFilter): TrailLab
   }
   return { markers, targets };
 }
+
+/** 选中项占用哪个高亮槽：线状雪道与缆车用线槽，雪道面用面槽 */
+export function slotOf(trails: ResortTrails, selection: Selection): 'line' | 'polygon' | null {
+  if (!selection) return null;
+  if (selection.kind === 'lift') return 'line';
+  const piste = trails.pistes.find((p) => p.id === selection.id);
+  if (!piste) return null;
+  return piste.area ? 'polygon' : 'line';
+}
+
+export function sameSelection(a: Selection, b: Selection): boolean {
+  return a === b || (a !== null && b !== null && a.kind === b.kind && a.id === b.id);
+}
+
+export interface MapRegion {
+  southwest: MapPoint;
+  northeast: MapPoint;
+}
+
+/**
+ * 要素是否已在视野「舒适区」内（四周各收进 marginRatio，并给底部信息卡多留 bottomRatio）。
+ * 在里面就不动镜头——每次点击都缩放跳动是真机上「不丝滑」的主要感受。
+ */
+export function isComfortablyVisible(points: readonly MapPoint[], region: MapRegion, marginRatio = 0.08, bottomRatio = 0.22): boolean {
+  if (points.length === 0) return true;
+  const latSpan = region.northeast.latitude - region.southwest.latitude;
+  const lngSpan = region.northeast.longitude - region.southwest.longitude;
+  const south = region.southwest.latitude + latSpan * bottomRatio;
+  const north = region.northeast.latitude - latSpan * marginRatio;
+  const west = region.southwest.longitude + lngSpan * marginRatio;
+  const east = region.northeast.longitude - lngSpan * marginRatio;
+  return points.every((p) => p.latitude >= south && p.latitude <= north && p.longitude >= west && p.longitude <= east);
+}

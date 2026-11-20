@@ -2,7 +2,7 @@ import { RESORT_CATALOG } from '../../data/catalog';
 import { MapMarker, MapPoint, MapPolygon, MapPolyline } from '../../models/mapMarker';
 import { ResortTrails } from '../../models/trails';
 import {
-  boundsPoints, buildLabels, buildOverlays, LABEL_MIN_SCALE, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, pickFeature, Selection, tapToleranceM,
+  boundsPoints, buildLabels, buildOverlays, isComfortablyVisible, sameSelection, slotOf, LABEL_MIN_SCALE, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, pickFeature, Selection, tapToleranceM,
   terrainBounds, TrailFilter,
 } from '../../utils/trailMap';
 import { loadSatellite, loadTerrain, saveSatellite, saveTerrain } from '../../services/mapLayer';
@@ -117,16 +117,36 @@ Page({
     this.setData({ polylines: overlays.polylines, polygons: overlays.polygons, info: describeFeature(trails, selection) });
   },
 
-  /** 选中变化：只更新两个高亮槽和信息卡 */
-  renderSelection() {
-    if (!trails) return;
-    const slots = highlightSlots(trails, selection);
-    this.setData({
-      [`polylines[${this.data.polylines.length - 1}]`]: slots.line,
-      [`polygons[${this.data.polygons.length - 1}]`]: slots.polygon,
-      info: describeFeature(trails, selection),
+  /** 选中变化：只更新受影响的高亮槽（线或面）和信息卡；选中没变就什么都不做 */
+  select(next: Selection) {
+    const current = trails;
+    if (!current || sameSelection(selection, next)) return;
+    const used = new Set([slotOf(current, selection), slotOf(current, next)]);
+    selection = next;
+    const slots = highlightSlots(current, next);
+    const patch: Record<string, unknown> = { info: describeFeature(current, next) };
+    if (used.has('line')) patch[`polylines[${this.data.polylines.length - 1}]`] = slots.line;
+    if (used.has('polygon')) patch[`polygons[${this.data.polygons.length - 1}]`] = slots.polygon;
+    this.setData(patch);
+    this.revealSelection();
+  },
+
+  /** 选中的要素不在视野舒适区时才移动镜头；已经看得见就保持不动 */
+  revealSelection() {
+    const current = trails;
+    if (!current) return;
+    const points = featurePoints(current, selection);
+    if (points.length === 0) return;
+    const map = wx.createMapContext('trailmap', this);
+    map.getRegion({
+      success: (region) => {
+        if (isComfortablyVisible(points, region)) return;
+        // 部分环境下程序移动镜头不触发 regionchange：动画结束后主动刷新缩放，放大后的名称才会出现
+        map.includePoints({ points, padding: FOCUS_PADDING, complete: () => setTimeout(() => this.refreshScale(), SCALE_SETTLE_MS) });
+      },
     });
   },
+
 
   /**
    * 视野变化结束后读一次真实缩放：end 事件自带的 scale 在程序移动镜头（includePoints）时可能是旧值，
@@ -160,9 +180,7 @@ Page({
 
   onLabelTap(event: WechatMiniprogram.MarkerTap) {
     const target = labelTargets[Number(event.detail.markerId)];
-    if (!trails || !target) return;
-    selection = target;
-    this.renderSelection();
+    if (target) this.select(target);
   },
 
   onFilterTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { id: TrailFilter }>) {
@@ -178,16 +196,7 @@ Page({
     if (!current || typeof latitude !== 'number' || typeof longitude !== 'number') return;
     // 真机手指比模拟器鼠标粗得多：容差按当前缩放换算成约 24px
     const next = pickFeature(current, this.data.filter, [latitude, longitude], tapToleranceM(currentScale, latitude));
-    if (next === null && selection === null) return;
-    selection = next;
-    this.renderSelection();
-    const points = featurePoints(current, selection);
-    if (points.length > 0) {
-      // 部分环境下程序移动镜头不触发 regionchange：动画结束后主动刷新缩放，放大后的名称才会出现
-      wx.createMapContext('trailmap', this).includePoints({
-        points, padding: FOCUS_PADDING, complete: () => setTimeout(() => this.refreshScale(), SCALE_SETTLE_MS),
-      });
-    }
+    this.select(next);
   },
 
   onLayerTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { satellite: boolean }>) {
@@ -199,7 +208,6 @@ Page({
   },
 
   onCloseInfo() {
-    selection = null;
-    this.renderSelection();
+    this.select(null);
   },
 });
