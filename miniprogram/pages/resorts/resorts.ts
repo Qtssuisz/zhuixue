@@ -1,6 +1,8 @@
 import { REGIONS } from '../../data/catalog';
+import { followStore } from '../../services/followStore';
 import { resortRepository } from '../../services/resortRepository';
-import { dayLabels, HOME_WINDOW_DAYS, RegionGroup, regionGroups, toHomeRow, withBars } from '../../utils/home';
+import { toastFollowResult } from '../../utils/followUi';
+import { dayLabels, HOME_WINDOW_DAYS, RegionGroup, regionGroups, markFollowed, toHomeRow, withBars } from '../../utils/home';
 
 Page({
   data: {
@@ -23,8 +25,8 @@ Page({
   async load(fresh: boolean): Promise<void> {
     this.setData({ errorText: '' });
     try {
-      const resorts = await resortRepository.listResorts(fresh);
-      const rows = withBars(resorts.map(toHomeRow));
+      const [resorts, followIds] = await Promise.all([resortRepository.listResorts(fresh), followStore.load()]);
+      const rows = markFollowed(withBars(resorts.map(toHomeRow)), followIds);
       this.setData({ groups: regionGroups(rows, REGIONS, null), days: dayLabels(resorts, new Date()), totalCount: rows.length });
     } catch (error) {
       this.setData({ errorText: `加载失败：${error instanceof Error ? error.message : String(error)}` });
@@ -35,6 +37,16 @@ Page({
 
   onResortTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { id: string }>) {
     wx.navigateTo({ url: `/pages/resort/resort?id=${encodeURIComponent(event.currentTarget.dataset.id)}` });
+  },
+
+  async onFollowTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { id: string }>) {
+    try {
+      toastFollowResult(await followStore.toggle(event.currentTarget.dataset.id));
+    } catch (error) {
+      toastFollowResult(error instanceof Error ? error : new Error(String(error)));
+    }
+    const ids = followStore.current();
+    this.setData({ groups: this.data.groups.map((group) => ({ ...group, rows: markFollowed(group.rows, ids) })) });
   },
 
   onRegionTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { region: string }>) {

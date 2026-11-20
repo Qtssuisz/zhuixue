@@ -6,7 +6,10 @@
       <text class="title">{{view.name}}</text>
       <text class="subtitle">{{view.subtitle}}</text>
     </view>
-    <text wx:if="{{isAdmin}}" class="edit-link" bindtap="onEditTap">编辑雪况</text>
+    <view class="header-actions">
+      <view class="follow-btn {{followed ? 'follow-on' : ''}}" hover-class="row-hover" bindtap="onFollowTap">{{followed ? '★ 已关注' : '☆ 关注'}}</view>
+      <text wx:if="{{isAdmin}}" class="edit-link" bindtap="onEditTap">编辑雪况</text>
+    </view>
   </view>
 
   <view class="card stats">

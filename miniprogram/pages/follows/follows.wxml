@@ -1,0 +1,21 @@
+<import src="../../templates/snow-rows.wxml" />
+
+<view class="page-header">
+  <text class="page-kicker">{{dateText}} · 和风天气</text>
+  <text class="page-title" bindlongpress="onTitleLongPress">我关注的雪场</text>
+  <text wx:if="{{!loading}}" class="page-sub">{{headline}}</text>
+</view>
+
+<view wx:if="{{loading}}" class="empty">加载中…</view>
+<view wx:elif="{{errorText}}" class="empty">{{errorText}}</view>
+<view wx:elif="{{rows.length === 0}}" class="guide">
+  <text class="guide-title">关注常去的雪场</text>
+  <text class="guide-sub">打开追雪，第一眼就能看到它们这周的雪况</text>
+  <view class="guide-btn" hover-class="row-hover" bindtap="onBrowseTap">去选雪场</view>
+</view>
+<block wx:else>
+  <view class="panel">
+    <template is="snowRows" data="{{rows, days, showFollow: true}}" />
+  </view>
+  <view class="more-link" hover-class="row-hover" bindtap="onBrowseTap">关注更多雪场 ›</view>
+</block>

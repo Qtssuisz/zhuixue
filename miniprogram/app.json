@@ -1,5 +1,6 @@
 {
   "pages": [
+    "pages/follows/follows",
     "pages/index/index",
     "pages/map/map",
     "pages/resort/resort",
@@ -20,6 +21,12 @@
     "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [
+      {
+        "pagePath": "pages/follows/follows",
+        "text": "关注",
+        "iconPath": "assets/tab-follows.png",
+        "selectedIconPath": "assets/tab-follows-active.png"
+      },
       {
         "pagePath": "pages/index/index",
         "text": "雪场",

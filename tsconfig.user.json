@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.server.json",
+  "compilerOptions": {
+    "outDir": "cloudfunctions/user",
+    "rootDir": "server/user"
+  },
+  "include": ["server/user/**/*.ts"]
+}

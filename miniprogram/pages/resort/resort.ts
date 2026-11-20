@@ -1,6 +1,8 @@
 import { SHOW_FACILITY_STATUS } from '../../config';
 import { FacilityStatus, Resort } from '../../models/types';
+import { followStore } from '../../services/followStore';
 import { conditionsClient, resortRepository, ResortNotFoundError } from '../../services/resortRepository';
+import { toastFollowResult } from '../../utils/followUi';
 import { visibleConditions } from '../../utils/conditions';
 import { buildBars, ForecastBar, peakDay } from '../../utils/detail';
 import { isForecastStale } from '../../utils/forecast';
@@ -68,6 +70,7 @@ Page({
     trails: [] as StatusRow[],
     showFacilityStatus: SHOW_FACILITY_STATUS,
     isAdmin: false,
+    followed: false,
     resortId: '',
   },
 
@@ -77,7 +80,9 @@ Page({
       this.setData({ loading: false, errorText: '缺少雪场参数' });
       return;
     }
-    this.setData({ resortId: decodeURIComponent(id) });
+    const resortId = decodeURIComponent(id);
+    this.setData({ resortId, followed: followStore.current().includes(resortId) });
+    followStore.load().then((ids) => this.setData({ followed: ids.includes(resortId) }));
     this.loadResort();
     this.loadIdentity();
   },
@@ -113,6 +118,17 @@ Page({
       this.setData({ errorText: text });
     } finally {
       this.setData({ loading: false });
+    }
+  },
+
+  async onFollowTap() {
+    try {
+      const result = await followStore.toggle(this.data.resortId);
+      this.setData({ followed: result.followed });
+      toastFollowResult(result);
+    } catch (error) {
+      this.setData({ followed: followStore.current().includes(this.data.resortId) });
+      toastFollowResult(error instanceof Error ? error : new Error(String(error)));
     }
   },
 

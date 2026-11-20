@@ -95,3 +95,7 @@ page {
 .group-title { display: flex; align-items: baseline; }
 .group-count { margin-left: 12rpx; }
 .group-snowy { color: var(--accent); font-weight: 600; }
+/* 关注星标（触控区 ≥ 44px） */
+.star-col { width: 72rpx; flex: none; }
+.star { height: 88rpx; display: flex; align-items: center; justify-content: flex-end; font-size: 36rpx; color: var(--faint); }
+.star-on { color: var(--accent); }

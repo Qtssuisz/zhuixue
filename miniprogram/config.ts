@@ -13,3 +13,5 @@ export const SHOW_FACILITY_STATUS = false;
 export const FORECAST_FUNCTION_NAME = 'forecast';
 
 export const CONDITIONS_FUNCTION_NAME = 'conditions';
+
+export const USER_FUNCTION_NAME = 'user';

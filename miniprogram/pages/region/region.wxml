@@ -8,7 +8,7 @@
   </view>
   <view wx:if="{{loading}}" class="empty">加载中…</view>
   <view wx:else class="panel">
-    <template is="snowRows" data="{{rows, days}}" />
+    <template is="snowRows" data="{{rows, days, showFollow: true}}" />
   </view>
   <view class="actions">
     <view class="btn btn-ghost" hover-class="row-hover" bindtap="onMapTap">在地图上看{{region}}</view>

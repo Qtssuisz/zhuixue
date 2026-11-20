@@ -1,10 +1,11 @@
-<!-- 雪场行列表：名称 + 逐日迷你柱状图。数据：rows(HomeRow[]，已由 withBars 填充)、days(string[])。按传入顺序展示，不排名。点击触发页面的 onResortTap。 -->
+<!-- 雪场行列表：名称 + 逐日迷你柱状图。数据：rows(HomeRow[]，已由 withBars 填充)、days(string[])、showFollow(boolean，显示关注星标，点击触发 onFollowTap)。按传入顺序展示，不排名。点击触发页面的 onResortTap。 -->
 <template name="snowRows">
   <view class="row row-head">
     <view class="name-col"></view>
     <view class="day-labels grow">
       <text wx:for="{{days}}" wx:key="index">{{item}}</text>
     </view>
+    <view wx:if="{{showFollow}}" class="star-col"></view>
   </view>
   <view
     wx:for="{{rows}}"
@@ -27,10 +28,18 @@
       </view>
     </view>
     <text wx:else class="grow unavailable">预报暂不可用</text>
+    <view
+      wx:if="{{showFollow}}"
+      class="star-col star {{item.followed ? 'star-on' : ''}}"
+      aria-role="button"
+      aria-label="{{item.followed ? '取消关注' : '关注'}}{{item.shortName}}"
+      data-id="{{item.id}}"
+      catchtap="onFollowTap"
+    >{{item.followed ? '★' : '☆'}}</view>
   </view>
 </template>
 
-<!-- 地区分组卡片：数据 group(RegionGroup)、days。「查看全部」触发页面的 onRegionTap。 -->
+<!-- 地区分组卡片：数据 group(RegionGroup)、days、showFollow。「查看全部」触发页面的 onRegionTap。 -->
 <template name="regionGroup">
   <view class="panel">
     <view class="panel-head">
@@ -40,7 +49,7 @@
       </view>
       <text class="panel-note {{group.snowy ? 'group-snowy' : ''}}">{{group.summary}}</text>
     </view>
-    <template is="snowRows" data="{{rows: group.rows, days}}" />
+    <template is="snowRows" data="{{rows: group.rows, days, showFollow}}" />
     <view wx:if="{{group.hasMore}}" class="panel-link" hover-class="row-hover" data-region="{{group.region}}" bindtap="onRegionTap">查看{{group.region}}全部 {{group.count}} 家 ›</view>
   </view>
 </template>

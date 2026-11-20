@@ -181,3 +181,29 @@ describe('region groups (fixed order, no ranking)', () => {
     assert.equal(homeHeadline(regionGroups(rows.slice(6), [...order], 3)), '预报暂不可用，请稍后下拉刷新');
   });
 });
+
+describe('follow helpers', () => {
+  it('lists followed resorts in follow order and ignores unknown ids', async () => {
+    const { followedRows, markFollowed } = await import('../miniprogram/utils/home');
+    const rows = buildMockResorts(TODAY).map(toHomeRow);
+    const followed = followedRows(rows, ['hemu', 'gone-resort', 'wanlong']);
+    assert.deepEqual(followed.map((r) => r.id), ['hemu', 'wanlong']);
+    assert.ok(followed.every((r) => r.followed));
+    const marked = markFollowed(rows, ['hemu']);
+    assert.equal(marked.filter((r) => r.followed).length, 1);
+    assert.equal(marked.find((r) => r.id === 'hemu')?.followed, true);
+  });
+});
+
+describe('followsHeadline', () => {
+  it('states how many followed resorts get snow, without ranking', async () => {
+    const { followsHeadline } = await import('../miniprogram/utils/home');
+    const [a, b] = buildMockResorts(TODAY);
+    const snowy = toHomeRow(withSnow(a, [0, 0, 3, 0, 0, 0, 0]));
+    const dry = toHomeRow(withSnow(b, [0, 0, 0, 0, 0, 0, 0]));
+    assert.equal(followsHeadline([]), '还没有关注的雪场');
+    assert.equal(followsHeadline([snowy, dry]), '2 家关注 · 其中 1 家未来 5 天有降雪');
+    assert.equal(followsHeadline([dry]), '1 家关注 · 未来 5 天都没有明显降雪');
+    assert.equal(followsHeadline([toHomeRow(markForecastUnavailable([a])[0])]), '1 家关注 · 预报暂不可用');
+  });
+});

@@ -9,6 +9,6 @@
 <view wx:elif="{{errorText}}" class="empty">{{errorText}}</view>
 <block wx:else>
   <block wx:for="{{groups}}" wx:for-item="group" wx:key="region">
-    <template is="regionGroup" data="{{group, days}}" />
+    <template is="regionGroup" data="{{group, days, showFollow: true}}" />
   </block>
 </block>
