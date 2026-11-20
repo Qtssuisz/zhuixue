@@ -1,14 +1,15 @@
 <import src="../../templates/snow-rows.wxml" />
 
-<!-- 追 POW 模式：满屏飘雪（不挡点击） -->
+<!-- 追 POW 模式：顶部冬夜天空 + 满屏飘雪（都不挡点击） -->
+<view wx:if="{{pow}}" class="pow-sky" aria-hidden="true"></view>
 <view wx:if="{{pow}}" class="snowfall" aria-hidden="true">
-  <text
-    wx:for="{{flakes}}" wx:key="index" class="flake"
-    style="left: {{item.left}}%; font-size: {{item.size}}rpx; opacity: {{item.opacity}}; animation-duration: {{item.duration}}s; animation-delay: -{{item.delay}}s"
-  >❄</text>
+  <view
+    wx:for="{{flakes}}" wx:key="index" class="flake {{item.near ? 'flake-near' : ''}}"
+    style="left: {{item.left}}%; width: {{item.size}}rpx; height: {{item.size}}rpx; opacity: {{item.opacity}}; animation-duration: {{item.duration}}s; animation-delay: -{{item.delay}}s"
+  ></view>
 </view>
 
-<view class="page-header">
+<view class="page-header {{pow ? 'pow-header' : ''}}">
   <view class="header-row">
     <text class="page-kicker">{{dateText}} · Open-Meteo 模型预报</text>
     <view class="pow-switch {{pow ? 'pow-on' : ''}}" bindtap="onPowTap" aria-role="switch" aria-label="追 POW 模式">

@@ -6,6 +6,8 @@ import {
 } from '../../utils/home';
 
 const POW_KEY = 'zhuixue:pow_mode';
+/** 与 app.json 的 navigationBarBackgroundColor 一致 */
+const NAV_DEFAULT_BG = '#F3F6FA';
 
 function loadPow(): boolean {
   try {
@@ -15,17 +17,34 @@ function loadPow(): boolean {
   }
 }
 
-interface Flake { left: number; size: number; opacity: number; duration: number; delay: number }
+interface Flake { left: number; size: number; opacity: number; duration: number; delay: number; near: boolean }
 
-/** 飘雪：固定 24 片，位置、大小、速度随机；delay 取负值让雪一打开就铺满屏幕 */
+/**
+ * 飘雪：柔和的圆形雪点，远处小而慢、近处大而快（略带虚化），营造景深。
+ * delay 取负值让雪一打开就铺满屏幕。
+ */
 function makeFlakes(): Flake[] {
-  return Array.from({ length: 24 }, () => ({
-    left: Math.round(Math.random() * 100),
-    size: 20 + Math.round(Math.random() * 24),
-    opacity: Math.round((0.45 + Math.random() * 0.5) * 100) / 100,
-    duration: Math.round(7 + Math.random() * 8),
-    delay: Math.round(Math.random() * 12),
-  }));
+  return Array.from({ length: 36 }, (_, i) => {
+    const near = i % 6 === 0;
+    const size = near ? 14 + Math.random() * 8 : 5 + Math.random() * 7;
+    return {
+      left: Math.round(Math.random() * 1000) / 10,
+      size: Math.round(size),
+      opacity: Math.round((near ? 0.35 + Math.random() * 0.2 : 0.55 + Math.random() * 0.35) * 100) / 100,
+      duration: Math.round((near ? 6 + Math.random() * 3 : 10 + Math.random() * 8) * 10) / 10,
+      delay: Math.round(Math.random() * 18 * 10) / 10,
+      near,
+    };
+  });
+}
+
+/** 导航栏跟着天空变色；关掉时恢复 app.json 里的默认样式 */
+function paintNavBar(pow: boolean): void {
+  wx.setNavigationBarColor({
+    frontColor: pow ? '#ffffff' : '#000000',
+    backgroundColor: pow ? '#14305A' : NAV_DEFAULT_BG,
+    animation: { duration: 200, timingFunc: 'easeIn' },
+  });
 }
 
 /** 「未来 7 天 6 家有雪，北大湖最多 12cm」 */
@@ -52,7 +71,10 @@ Page({
   },
 
   onLoad() {
-    if (this.data.pow) this.setData({ flakes: makeFlakes() });
+    if (this.data.pow) {
+      this.setData({ flakes: makeFlakes() });
+      paintNavBar(true);
+    }
     this.load(false);
   },
 
@@ -65,6 +87,7 @@ Page({
     }
     wx.vibrateShort({ type: 'light' });
     this.setData({ pow, flakes: pow ? makeFlakes() : [] });
+    paintNavBar(pow);
     if (pow) wx.pageScrollTo({ scrollTop: 0, duration: 200 });
   },
 

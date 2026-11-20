@@ -17,9 +17,22 @@
 .pow-total { color: var(--accent); font-weight: 700; }
 /* 飘雪 */
 .snowfall { position: fixed; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; pointer-events: none; z-index: 50; }
-.flake { position: absolute; top: -60rpx; color: #9DBDEB; animation-name: flake-fall; animation-timing-function: linear; animation-iteration-count: infinite; }
+.flake { position: absolute; top: -40rpx; border-radius: 50%; background: #FFFFFF; box-shadow: 0 0 6rpx 1rpx rgba(90, 130, 190, 0.6); animation-name: flake-fall; animation-timing-function: linear; animation-iteration-count: infinite; will-change: transform; }
+/* 近处的雪更大、更虚 */
+.flake-near { box-shadow: 0 0 14rpx 4rpx rgba(122, 160, 214, 0.35); filter: blur(1px); }
 @keyframes flake-fall {
-  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
-  50% { transform: translate3d(40rpx, 55vh, 0) rotate(180deg); }
-  100% { transform: translate3d(-20rpx, 110vh, 0) rotate(360deg); }
+  0% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(24rpx, 28vh, 0); }
+  50% { transform: translate3d(-10rpx, 56vh, 0); }
+  75% { transform: translate3d(20rpx, 84vh, 0); }
+  100% { transform: translate3d(0, 112vh, 0); }
 }
+/* 冬夜天空：深蓝往下渐变回页面底色，白雪在上半屏更显眼 */
+.pow-sky { position: fixed; left: 0; top: 0; right: 0; height: 70vh; pointer-events: none; z-index: -1; background: linear-gradient(180deg, #14305A 0%, #2A5390 30%, #9DB9E0 60%, rgba(243, 246, 250, 0) 100%); }
+.pow-header .page-kicker { color: rgba(255, 255, 255, 0.72); }
+.pow-header .page-title { color: #FFFFFF; }
+.pow-header .page-sub { color: rgba(255, 255, 255, 0.88); }
+.pow-header .pow-switch { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.5); }
+.pow-header .pow-label { color: #FFFFFF; }
+.pow-header .pow-knob-track { background: #FFFFFF; }
+.pow-header .pow-knob { background: #2A5390; }
