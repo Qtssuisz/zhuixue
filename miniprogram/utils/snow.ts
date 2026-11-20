@@ -59,3 +59,13 @@ export function dayLabel(dateKey: string, today: Date): string {
   if (diffDays === 1) return '明天';
   return WEEKDAY_LABELS[target.getDay()];
 }
+
+const SHORT_WEEKDAY = ['日', '一', '二', '三', '四', '五', '六'];
+
+/** 逐日格表头：今天为「今」，其余为单字星期（「六」「日」「一」…） */
+export function shortDayLabel(dateKey: string, today: Date): string {
+  const target = parseLocalDate(dateKey);
+  const base = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  if (target.getTime() === base.getTime()) return '今';
+  return SHORT_WEEKDAY[target.getDay()];
+}

@@ -6,7 +6,7 @@ const { source, resorts } = JSON.parse(readFileSync('catalog/resorts.json', 'utf
 const regions = [...new Set(resorts.map((r) => r.region))];
 const header = `// 自动生成，勿手改。来源：catalog/resorts.json，生成：node scripts/gen-catalog.mjs\n// ${source}\n`;
 const rows = resorts
-  .map((r) => `  { id: '${r.id}', name: '${r.name}', region: '${r.region}', province: '${r.province}', lat: ${r.lat}, lng: ${r.lng} },`)
+  .map((r) => `  { id: '${r.id}', name: '${r.name}', shortName: '${r.shortName}', region: '${r.region}', province: '${r.province}', lat: ${r.lat}, lng: ${r.lng} },`)
   .join('\n');
 
 const client = `${header}
@@ -18,6 +18,8 @@ export type Region = (typeof REGIONS)[number];
 export interface CatalogResort {
   id: string;
   name: string;
+  /** 列表、地图标签用的简称 */
+  shortName: string;
   region: Region;
   province: string;
   lat: number;

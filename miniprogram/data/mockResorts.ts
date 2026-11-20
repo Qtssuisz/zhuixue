@@ -41,6 +41,7 @@ export function buildMockResorts(now: Date): Resort[] {
     return {
       id: entry.id,
       name: entry.name,
+      shortName: entry.shortName,
       region: entry.region,
       province: entry.province,
       latitude,
