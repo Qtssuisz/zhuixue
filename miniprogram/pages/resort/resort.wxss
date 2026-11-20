@@ -70,3 +70,27 @@ page { padding-bottom: 200rpx; }
 .map-link-label { font-size: 28rpx; }
 .map-link-url { font-size: 22rpx; color: var(--muted); margin-top: 4rpx; word-break: break-all; }
 .map-preview-btn { margin-top: 16rpx; height: 76rpx; border-radius: 999rpx; background: var(--accent); color: #FFFFFF; font-size: 26rpx; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+
+/* 降雪概览：上排昨天 / 未来两段，下排过去 5 天 / 本季 / 往年平均 */
+.snow-card { padding-bottom: 24rpx; }
+.stats-minor { margin-top: 24rpx; padding-top: 20rpx; border-top: 1rpx solid var(--divider); }
+.stat-minor { font-size: 36rpx; font-weight: 700; margin-top: 4rpx; }
+.stat-hint { font-size: 20rpx; color: var(--faint); margin-top: 2rpx; }
+.elevation { display: block; margin-top: 20rpx; font-size: 24rpx; color: var(--muted); }
+/* 时间轴：每天一列，可横向滑动 */
+.timeline { width: 100%; white-space: nowrap; }
+.timeline-row { display: inline-flex; padding: 0 4rpx; }
+.tl-col { display: inline-flex; flex-direction: column; align-items: center; width: 88rpx; flex: none; padding: 8rpx 0 4rpx; border-radius: 16rpx; }
+.tl-today { background: #EEF4FD; }
+.tl-bar-area { height: 236rpx; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.tl-amount { font-size: 22rpx; font-weight: 600; color: var(--accent); height: 32rpx; }
+.tl-bar { width: 40rpx; border-radius: 12rpx 12rpx 4rpx 4rpx; margin-top: 6rpx; background: #3987E5; }
+.tl-past .tl-bar { background: #A9C7EE; }
+.tl-past .tl-amount { color: var(--muted); }
+.tl-bar-empty, .tl-past .tl-bar-empty { background: #E6ECF4; }
+.tl-day { font-size: 24rpx; font-weight: 600; margin-top: 14rpx; border-top: 1rpx solid var(--divider); padding-top: 12rpx; width: 100%; text-align: center; }
+.tl-past .tl-day { color: var(--muted); font-weight: 400; }
+.tl-temp { font-size: 22rpx; color: var(--text-2); margin-top: 6rpx; }
+.tl-low { color: var(--muted); margin-top: 0; }
+.tl-wind { font-size: 20rpx; color: var(--muted); margin-top: 2rpx; }
+.tl-note { display: block; margin: 16rpx 12rpx 0; font-size: 22rpx; color: var(--faint); }

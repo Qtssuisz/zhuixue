@@ -1,9 +1,12 @@
 import { Resort } from '../models/types';
 import { shortDayLabel, sumSnowfall } from './snow';
+import { yesterdaySnow } from './snowSummary';
 import { formatSnowTotal, SnowCell, snowCell } from './snowCells';
 import { barScale, MiniBar, miniBars } from './snowBars';
 
 export const HOME_WINDOW_DAYS = 5;
+/** 列表里逐日柱状图显示几天（今天起） */
+export const HOME_BAR_DAYS = 7;
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 
 export interface HomeRow {
@@ -14,6 +17,8 @@ export interface HomeRow {
   available: boolean;
   totalCm: number;
   totalText: string;
+  /** 昨天下了雪才有：「昨天 3.2cm」；没下或没有数据为空 */
+  yesterdayText: string;
   cells: SnowCell[];
   /** 每日降雪 cm（与 cells 对应），用于按页面统一尺子生成柱状图 */
   daily: number[];
@@ -23,8 +28,10 @@ export interface HomeRow {
   followed: boolean;
 }
 
-export function toHomeRow(resort: Resort): HomeRow {
+export function toHomeRow(resort: Resort, today: Date): HomeRow {
   const available = resort.forecastSource !== 'unavailable';
+  const shown = resort.forecast.slice(0, HOME_BAR_DAYS);
+  const yesterday = yesterdaySnow(resort.pastSnow, today);
   const totalCm = available ? sumSnowfall(resort.forecast, HOME_WINDOW_DAYS) : 0;
   return {
     id: resort.id,
@@ -34,8 +41,9 @@ export function toHomeRow(resort: Resort): HomeRow {
     available,
     totalCm,
     totalText: available ? formatSnowTotal(totalCm) : '—',
-    cells: available ? resort.forecast.map((day) => snowCell(day.snowfallCm)) : [],
-    daily: available ? resort.forecast.map((day) => day.snowfallCm) : [],
+    yesterdayText: yesterday !== null && yesterday >= 0.1 ? `昨天 ${formatSnowTotal(yesterday)}cm` : '',
+    cells: available ? shown.map((day) => snowCell(day.snowfallCm)) : [],
+    daily: available ? shown.map((day) => day.snowfallCm) : [],
     bars: [],
     followed: false,
   };
@@ -44,7 +52,7 @@ export function toHomeRow(resort: Resort): HomeRow {
 /** 表头逐日标签：取第一家有预报的雪场的日期 */
 export function dayLabels(resorts: readonly Resort[], today: Date): string[] {
   const first = resorts.find((resort) => resort.forecastSource !== 'unavailable' && resort.forecast.length > 0);
-  return first ? first.forecast.map((day) => shortDayLabel(day.date, today)) : [];
+  return first ? first.forecast.slice(0, HOME_BAR_DAYS).map((day) => shortDayLabel(day.date, today)) : [];
 }
 
 export function dateLine(today: Date): string {

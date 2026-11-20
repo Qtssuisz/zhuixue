@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { buildMockResorts } from '../miniprogram/data/mockResorts';
 import { DailyForecast, Resort } from '../miniprogram/models/types';
-import { buildBars, peakDay } from '../miniprogram/utils/detail';
 import { markForecastUnavailable } from '../miniprogram/utils/forecast';
 import { dateLine, dayLabels, homeHeadline, regionGroups, regionSummary, toHomeRow } from '../miniprogram/utils/home';
 import { shortDayLabel } from '../miniprogram/utils/snow';
@@ -15,7 +14,7 @@ function day(date: string, snowfallCm: number): DailyForecast {
 }
 
 function withSnow(resort: Resort, snow: number[]): Resort {
-  return { ...resort, forecastSource: 'qweather', forecast: snow.map((cm, i) => day(`2026-11-${20 + i}`, cm)) };
+  return { ...resort, forecastSource: 'live', forecast: snow.map((cm, i) => day(`2026-11-${20 + i}`, cm)) };
 }
 
 describe('snowCell', () => {
@@ -63,30 +62,6 @@ describe('home rows', () => {
   });
 });
 
-describe('detail bars', () => {
-  const forecast = [0, 0, 0, 0, 6.7, 2.2, 0].map((cm, i) => day(`2026-11-${20 + i}`, cm));
-
-  it('normalises heights to the weekly max and greys out dry days', () => {
-    const bars = buildBars(forecast, TODAY);
-    assert.equal(bars[4].heightRpx, 200);
-    assert.equal(bars[5].heightRpx, Math.round((2.2 / 6.7) * 200));
-    assert.equal(bars[0].heightRpx, 8);
-    assert.equal(bars[0].color, '#E6ECF4');
-    assert.equal(bars[4].amount, '6.7');
-    assert.equal(bars[0].day, '今天');
-  });
-
-  it('handles an entirely dry week without dividing by zero', () => {
-    const dry = buildBars(forecast.map((d) => ({ ...d, snowfallCm: 0 })), TODAY);
-    assert.ok(dry.every((bar) => bar.heightRpx === 8 && bar.amount === ''));
-  });
-
-  it('finds the snowiest day, ignoring traces under 1cm', () => {
-    assert.equal(peakDay(forecast, TODAY), '周二');
-    assert.equal(peakDay(forecast.map((d) => ({ ...d, snowfallCm: 0.5 })), TODAY), null);
-  });
-});
-
 describe('mapFocus', () => {
   it('hands the requested region to the map once', async () => {
     const { requestMapFocus, takeMapFocus } = await import('../miniprogram/services/mapFocus');
@@ -118,16 +93,9 @@ describe('mini bars', () => {
   it('shares one scale across rows so resorts compare directly', async () => {
     const { withBars } = await import('../miniprogram/utils/home');
     const [a, b] = buildMockResorts(TODAY);
-    const rows = withBars([toHomeRow(withSnow(a, [0, 0, 0, 0, 12, 0, 0])), toHomeRow(withSnow(b, [0, 0, 6, 0, 0, 0, 0]))]);
+    const rows = withBars([toHomeRow(withSnow(a, [0, 0, 0, 0, 12, 0, 0]), TODAY), toHomeRow(withSnow(b, [0, 0, 6, 0, 0, 0, 0]), TODAY)]);
     assert.equal(rows[0].bars[4].heightPct, 100);
     assert.equal(rows[1].bars[2].heightPct, 50);
-  });
-});
-
-describe('detail bar colour', () => {
-  it('uses one colour for every snowy day', () => {
-    const bars = buildBars([1.2, 6, 25].map((cm, i) => day(`2026-11-${20 + i}`, cm)), TODAY);
-    assert.equal(new Set(bars.map((b) => b.color)).size, 1);
   });
 });
 
@@ -140,13 +108,13 @@ describe('region groups (fixed order, no ranking)', () => {
   };
   // 目录顺序：吉林 = 北大湖、松花湖、万峰通化、长白山…；万峰通化雪更多但不应被排到前面
   const rows = [
-    toHomeRow(withSnow(pick('wanlong'), [0, 0, 0, 0, 0, 0, 0])),
-    toHomeRow(withSnow(pick('beidahu'), [0, 0, 1.9, 0.1, 0, 0, 0])),
-    toHomeRow(withSnow(pick('songhuahu'), [0, 0, 0.4, 0, 0, 0, 0])),
-    toHomeRow(withSnow(pick('wanfeng'), [0, 0, 3.7, 2.4, 0, 0, 0])),
-    toHomeRow(withSnow(pick('changbaishan'), [0, 0, 0.3, 4.2, 0.1, 0, 0])),
-    toHomeRow(withSnow(pick('yabuli'), [0, 0, 0, 0.5, 0, 0, 0])),
-    toHomeRow(markForecastUnavailable([pick('hemu')])[0]),
+    toHomeRow(withSnow(pick('wanlong'), [0, 0, 0, 0, 0, 0, 0]), TODAY),
+    toHomeRow(withSnow(pick('beidahu'), [0, 0, 1.9, 0.1, 0, 0, 0]), TODAY),
+    toHomeRow(withSnow(pick('songhuahu'), [0, 0, 0.4, 0, 0, 0, 0]), TODAY),
+    toHomeRow(withSnow(pick('wanfeng'), [0, 0, 3.7, 2.4, 0, 0, 0]), TODAY),
+    toHomeRow(withSnow(pick('changbaishan'), [0, 0, 0.3, 4.2, 0.1, 0, 0]), TODAY),
+    toHomeRow(withSnow(pick('yabuli'), [0, 0, 0, 0.5, 0, 0, 0]), TODAY),
+    toHomeRow(markForecastUnavailable([pick('hemu')])[0], TODAY),
   ];
   const order = ['崇礼', '京津冀', '吉林', '黑龙江', '新疆'] as const;
 
@@ -185,7 +153,7 @@ describe('region groups (fixed order, no ranking)', () => {
 describe('follow helpers', () => {
   it('lists followed resorts in follow order and ignores unknown ids', async () => {
     const { followedRows, markFollowed } = await import('../miniprogram/utils/home');
-    const rows = buildMockResorts(TODAY).map(toHomeRow);
+    const rows = buildMockResorts(TODAY).map((r) => toHomeRow(r, TODAY));
     const followed = followedRows(rows, ['hemu', 'gone-resort', 'wanlong']);
     assert.deepEqual(followed.map((r) => r.id), ['hemu', 'wanlong']);
     assert.ok(followed.every((r) => r.followed));
@@ -199,11 +167,67 @@ describe('followsHeadline', () => {
   it('states how many followed resorts get snow, without ranking', async () => {
     const { followsHeadline } = await import('../miniprogram/utils/home');
     const [a, b] = buildMockResorts(TODAY);
-    const snowy = toHomeRow(withSnow(a, [0, 0, 3, 0, 0, 0, 0]));
-    const dry = toHomeRow(withSnow(b, [0, 0, 0, 0, 0, 0, 0]));
+    const snowy = toHomeRow(withSnow(a, [0, 0, 3, 0, 0, 0, 0]), TODAY);
+    const dry = toHomeRow(withSnow(b, [0, 0, 0, 0, 0, 0, 0]), TODAY);
     assert.equal(followsHeadline([]), '还没有关注的雪场');
     assert.equal(followsHeadline([snowy, dry]), '2 家关注 · 其中 1 家未来 5 天有降雪');
     assert.equal(followsHeadline([dry]), '1 家关注 · 未来 5 天都没有明显降雪');
-    assert.equal(followsHeadline([toHomeRow(markForecastUnavailable([a])[0])]), '1 家关注 · 预报暂不可用');
+    assert.equal(followsHeadline([toHomeRow(markForecastUnavailable([a])[0], TODAY)]), '1 家关注 · 预报暂不可用');
+  });
+});
+
+describe('snow summary and timeline', () => {
+  const today = new Date(2026, 10, 20);
+  const mk = (date: string, cm: number) => ({ date, snowfallCm: cm, tempMinC: -10, tempMaxC: -2, windKmh: 15 });
+  const resort = (): Resort => ({
+    ...buildMockResorts(today)[0],
+    forecastSource: 'live',
+    pastSnow: ['2026-11-14', '2026-11-15', '2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19'].map((d, i) => mk(d, i)),
+    forecast: Array.from({ length: 11 }, (_, i) => mk(`2026-11-${20 + i}`, i === 7 ? 12 : 1)),
+    season: { startDate: '2026-10-01', totalCm: 41.5, complete: false },
+  });
+
+  it('summarises yesterday, the past five days, both forecast windows and the season', async () => {
+    const { snowSummary } = await import('../miniprogram/utils/snowSummary');
+    const view = snowSummary(resort(), { baseM: 500, topM: 1400, avgSeasonSnowCm: 74 }, today);
+    assert.equal(view.yesterdayText, '5.0');
+    assert.equal(view.past5Text, '15'); // 1+2+3+4+5
+    assert.equal(view.next5Text, '5.0');
+    assert.equal(view.next6to10Text, '16'); // 1+1+12+1+1
+    assert.equal(view.seasonText, '42');
+    assert.equal(view.seasonNote, '10 月 1 日起（补数据中）');
+    assert.equal(view.avgText, '74');
+    assert.equal(view.elevationText, '海拔 500—1400 m · 落差 900 m');
+  });
+
+  it('shows dashes when there is no live data', async () => {
+    const { snowSummary } = await import('../miniprogram/utils/snowSummary');
+    const view = snowSummary(buildMockResorts(today)[0], undefined, today);
+    assert.deepEqual([view.yesterdayText, view.seasonText, view.avgText, view.elevationText], ['—', '—', '—', '']);
+  });
+
+  it('adds a yesterday line to list rows only when it snowed', () => {
+    const snowy = toHomeRow(resort(), today);
+    assert.equal(snowy.yesterdayText, '昨天 5.0cm');
+    assert.equal(snowy.daily.length, 7);
+    assert.equal(toHomeRow({ ...resort(), pastSnow: [mk('2026-11-19', 0)] }, today).yesterdayText, '');
+  });
+
+  it('lays out five past days then today and nine more on one scale', async () => {
+    const { buildTimeline } = await import('../miniprogram/utils/snowSummary');
+    const bars = buildTimeline(resort(), today);
+    assert.equal(bars.length, 15);
+    assert.deepEqual(bars.slice(4, 7).map((b) => [b.kind, b.day]), [['past', '11/19'], ['today', '今天'], ['future', '明天']]);
+    assert.equal(bars.find((b) => b.date === '2026-11-27')?.heightRpx, 180);
+    assert.equal(bars[0].hasSnow, true);
+  });
+});
+
+describe('chinaToday', () => {
+  it('uses the Beijing calendar day whatever the device time zone', async () => {
+    const { chinaToday, toDateKey } = await import('../miniprogram/utils/snow');
+    // 太平洋时间 11 月 20 日中午 = 北京时间 11 月 21 日凌晨
+    assert.equal(toDateKey(chinaToday(new Date('2026-11-20T20:13:00Z'))), '2026-11-21');
+    assert.equal(chinaToday(new Date('2026-11-20T20:13:00Z')).getHours(), 4);
   });
 });

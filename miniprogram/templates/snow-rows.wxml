@@ -18,6 +18,7 @@
     <view class="name-col">
       <text class="name">{{item.shortName}}</text>
       <text class="meta">{{item.province}} · <text class="total">{{item.totalText}}</text> cm</text>
+      <text wx:if="{{item.yesterdayText}}" class="meta past-snow">{{item.yesterdayText}}</text>
     </view>
     <view wx:if="{{item.available}}" class="minibars grow">
       <view wx:for="{{item.bars}}" wx:for-item="bar" wx:key="index" class="minibar-col">

@@ -17,7 +17,7 @@ export const DIFFICULTY_LABEL: Record<TrailDifficulty, string> = {
 
 export const FORECAST_SOURCE_LABEL: Record<ForecastSource, string> = {
   demo: '演示预报',
-  qweather: '和风天气',
+  live: 'Open-Meteo',
   unavailable: '预报暂不可用',
 };
 

@@ -2,6 +2,7 @@ import { followStore } from '../../services/followStore';
 import { resortRepository } from '../../services/resortRepository';
 import { toastFollowResult } from '../../utils/followUi';
 import { dateLine, dayLabels, followedRows, followsHeadline, HomeRow, toHomeRow, withBars } from '../../utils/home';
+import { chinaToday } from '../../utils/snow';
 
 /** 全部雪场行（含全国统一尺子的柱状图），关注变化时只需重新筛选 */
 let allRows: HomeRow[] = [];
@@ -32,9 +33,9 @@ Page({
   async load(fresh: boolean): Promise<void> {
     this.setData({ errorText: '' });
     try {
-      const now = new Date();
+      const now = chinaToday();
       const [resorts] = await Promise.all([resortRepository.listResorts(fresh), followStore.load()]);
-      allRows = withBars(resorts.map(toHomeRow));
+      allRows = withBars(resorts.map((r) => toHomeRow(r, now)));
       this.setData({ days: dayLabels(resorts, now), dateText: dateLine(now) });
       this.refreshFollowed();
     } catch (error) {

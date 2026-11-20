@@ -2,7 +2,7 @@
   "name": "forecast",
   "version": "1.0.0",
   "private": true,
-  "description": "定时从和风天气拉取全部雪场预报写入数据库，并为小程序提供读取。由 server/forecast 编译生成 JS，勿直接修改 .js 文件。",
+  "description": "定时从 Open-Meteo 拉取全部雪场的过去降雪与预报、补齐雪季累计，写入数据库，并为小程序提供读取。由 server/forecast 编译生成 JS，勿直接修改 .js 文件。",
   "main": "index.js",
   "dependencies": {
     "wx-server-sdk": "4.0.2"

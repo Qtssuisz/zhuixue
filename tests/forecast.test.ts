@@ -4,12 +4,14 @@ import { buildMockResorts } from '../miniprogram/data/mockResorts';
 import { markForecastUnavailable, mergeForecasts, parseForecastResponse } from '../miniprogram/utils/forecast';
 
 const day = { date: '2027-01-01', snowfallCm: 8.3, tempMinC: -18, tempMaxC: -5, windKmh: 36 };
+const past = [{ ...day, date: '2026-12-31', snowfallCm: 4 }];
+const season = { startDate: '2026-10-01', totalCm: 41.5, complete: true };
 
 describe('parseForecastResponse', () => {
   it('accepts a well-formed cloud function result', () => {
     const parsed = parseForecastResponse({
-      provider: 'qweather', attribution: '天气数据：和风天气',
-      results: [{ id: 'a', ok: true, days: [day], updatedAt: '2026-11-20T06:00:00.000Z' }, { id: 'b', ok: false, error: 'http 403' }],
+      provider: 'open-meteo', attribution: '天气数据：Open-Meteo',
+      results: [{ id: 'a', ok: true, days: [day], past, season, updatedAt: '2026-11-20T06:00:00.000Z' }, { id: 'b', ok: false, error: 'http 403' }],
     });
     assert.equal(parsed.results.length, 2);
   });
@@ -17,8 +19,11 @@ describe('parseForecastResponse', () => {
     assert.throws(() => parseForecastResponse(null));
     assert.throws(() => parseForecastResponse({ provider: 'other', attribution: '', results: [] }));
     assert.throws(() => parseForecastResponse({
-      provider: 'qweather', attribution: '', results: [{ id: 'a', ok: true, days: [{ ...day, snowfallCm: 'x' }], updatedAt: '2026-11-20T06:00:00.000Z' }],
+      provider: 'open-meteo', attribution: '', results: [{ id: 'a', ok: true, days: [{ ...day, snowfallCm: 'x' }], past, season, updatedAt: '2026-11-20T06:00:00.000Z' }],
     }), /snowfallCm/);
+    assert.throws(() => parseForecastResponse({
+      provider: 'open-meteo', attribution: '', results: [{ id: 'a', ok: true, days: [day], past, season: { ...season, complete: 'yes' }, updatedAt: '2026-11-20T06:00:00.000Z' }],
+    }), /season\.complete/);
   });
 });
 
@@ -26,12 +31,14 @@ describe('mergeForecasts', () => {
   it('uses live data where available and marks the rest unavailable', () => {
     const [first, second] = buildMockResorts(new Date(2027, 0, 1));
     const merged = mergeForecasts([first, second], {
-      provider: 'qweather', attribution: '天气数据：和风天气',
-      results: [{ id: first.id, ok: true, days: [day], updatedAt: '2026-11-20T06:00:00.000Z' }, { id: second.id, ok: false, error: 'x' }],
+      provider: 'open-meteo', attribution: '天气数据：Open-Meteo',
+      results: [{ id: first.id, ok: true, days: [day], past, season, updatedAt: '2026-11-20T06:00:00.000Z' }, { id: second.id, ok: false, error: 'x' }],
     });
-    assert.equal(merged[0].forecastSource, 'qweather');
+    assert.equal(merged[0].forecastSource, 'live');
+    assert.deepEqual(merged[0].pastSnow, past);
+    assert.deepEqual(merged[0].season, season);
     assert.deepEqual(merged[0].forecast, [day]);
-    assert.equal(merged[0].forecastAttribution, '天气数据：和风天气');
+    assert.equal(merged[0].forecastAttribution, '天气数据：Open-Meteo');
     assert.equal(merged[0].forecastUpdatedAt, '2026-11-20T06:00:00.000Z');
     assert.equal(merged[1].forecastUpdatedAt, null);
     assert.equal(merged[1].forecastSource, 'unavailable');
@@ -39,7 +46,7 @@ describe('mergeForecasts', () => {
   });
   it('treats resorts missing from the response as unavailable', () => {
     const [first] = buildMockResorts(new Date(2027, 0, 1));
-    const merged = mergeForecasts([first], { provider: 'qweather', attribution: '', results: [] });
+    const merged = mergeForecasts([first], { provider: 'open-meteo', attribution: '', results: [] });
     assert.equal(merged[0].forecastSource, 'unavailable');
   });
   it('markForecastUnavailable clears every forecast', () => {
@@ -51,7 +58,7 @@ describe('mergeForecasts', () => {
 describe('parseForecastResponse updatedAt', () => {
   it('rejects ok results without a valid updatedAt', () => {
     assert.throws(() => parseForecastResponse({
-      provider: 'qweather', attribution: '', results: [{ id: 'a', ok: true, days: [day] }],
+      provider: 'open-meteo', attribution: '', results: [{ id: 'a', ok: true, days: [day], past, season }],
     }), /updatedAt/);
   });
 });
@@ -70,7 +77,7 @@ describe('createLiveRepository cache', () => {
     const { createLiveRepository, LIST_CACHE_TTL_MS } = await import('../miniprogram/services/resortRepository');
     let forecastCalls = 0;
     let now = new Date(2026, 10, 20, 12, 0);
-    const forecastClient = { fetchForecasts: async () => { forecastCalls += 1; return { provider: 'qweather' as const, attribution: 'x', results: [] }; } };
+    const forecastClient = { fetchForecasts: async () => { forecastCalls += 1; return { provider: 'open-meteo' as const, attribution: 'x', results: [] }; } };
     const conditionsClient = { list: async () => [], whoami: async () => ({ openid: 'o', isAdmin: false }), update: async () => { throw new Error('unused'); } };
     const repo = createLiveRepository(forecastClient, conditionsClient, () => now);
     await repo.listResorts();

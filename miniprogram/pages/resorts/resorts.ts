@@ -3,6 +3,7 @@ import { followStore } from '../../services/followStore';
 import { resortRepository } from '../../services/resortRepository';
 import { toastFollowResult } from '../../utils/followUi';
 import { dayLabels, HOME_WINDOW_DAYS, RegionGroup, regionGroups, markFollowed, toHomeRow, withBars } from '../../utils/home';
+import { chinaToday } from '../../utils/snow';
 
 Page({
   data: {
@@ -26,8 +27,8 @@ Page({
     this.setData({ errorText: '' });
     try {
       const [resorts, followIds] = await Promise.all([resortRepository.listResorts(fresh), followStore.load()]);
-      const rows = markFollowed(withBars(resorts.map(toHomeRow)), followIds);
-      this.setData({ groups: regionGroups(rows, REGIONS, null), days: dayLabels(resorts, new Date()), totalCount: rows.length });
+      const rows = markFollowed(withBars(resorts.map((r) => toHomeRow(r, chinaToday()))), followIds);
+      this.setData({ groups: regionGroups(rows, REGIONS, null), days: dayLabels(resorts, chinaToday()), totalCount: rows.length });
     } catch (error) {
       this.setData({ errorText: `加载失败：${error instanceof Error ? error.message : String(error)}` });
     } finally {

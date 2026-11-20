@@ -3,10 +3,10 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.httpsFetch = void 0;
 const https_1 = require("https");
 const zlib_1 = require("zlib");
-/** 必须小于云函数 3 秒超时，单个雪场超时只影响自己，不拖垮整次调用。 */
-const REQUEST_TIMEOUT_MS = 1500;
+/** 一次请求带全部雪场，实测 1 秒内返回；必须小于云函数 3 秒超时，并给读写数据库留出时间。 */
+const REQUEST_TIMEOUT_MS = 1200;
 function decode(buffer, encoding) {
-    // 和风 API 返回 gzip 压缩数据；请求头已声明 Accept-Encoding: gzip
+    // 请求头已声明 Accept-Encoding: gzip
     if (encoding === 'gzip')
         return (0, zlib_1.gunzipSync)(buffer).toString('utf8');
     return buffer.toString('utf8');

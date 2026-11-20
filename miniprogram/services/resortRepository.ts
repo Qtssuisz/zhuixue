@@ -42,7 +42,7 @@ export function createMockRepository(now: () => Date = () => new Date()): Resort
 }
 
 /**
- * 预报来自 forecast 云函数（和风天气），雪况与开放状态来自 conditions 云函数（运营录入）。
+ * 预报来自 forecast 云函数（Open-Meteo，云端定时拉取），雪况与开放状态来自 conditions 云函数（运营录入）。
  * 两者并行加载、互不影响：任一失败时该部分回落（预报标记 unavailable，雪况保持演示数据），页面照常展示。
  */
 export function createLiveRepository(

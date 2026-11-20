@@ -1,5 +1,6 @@
 import { REGIONS } from '../../data/catalog';
 import { resortRepository } from '../../services/resortRepository';
+import { chinaToday } from '../../utils/snow';
 import {
   dateLine, dayLabels, homeHeadline, REGION_PREVIEW_ROWS, RegionGroup, regionGroups, toHomeRow, withBars,
 } from '../../utils/home';
@@ -26,10 +27,10 @@ Page({
   async load(fresh: boolean): Promise<void> {
     this.setData({ errorText: '' });
     try {
-      const now = new Date();
+      const now = chinaToday();
       const resorts = await resortRepository.listResorts(fresh);
       // 目录固定顺序；全国共用一把柱状图尺子
-      const rows = withBars(resorts.map(toHomeRow));
+      const rows = withBars(resorts.map((r) => toHomeRow(r, now)));
       const groups = regionGroups(rows, REGIONS, REGION_PREVIEW_ROWS);
       this.setData({
         groups,

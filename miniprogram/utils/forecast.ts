@@ -1,5 +1,5 @@
 import { ForecastResponse, ForecastResult } from '../models/forecast';
-import { DailyForecast, Resort } from '../models/types';
+import { DailyForecast, Resort, SeasonSnow } from '../models/types';
 
 export class ForecastResponseError extends Error {
   constructor(reason: string) {
@@ -29,11 +29,21 @@ function parseDay(raw: unknown, path: string): DailyForecast {
   };
 }
 
+function parseSeason(raw: unknown, path: string): SeasonSnow {
+  if (!isRecord(raw)) throw new ForecastResponseError(`${path} not an object`);
+  const { startDate, totalCm, complete } = raw;
+  if (typeof startDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) throw new ForecastResponseError(`${path}.startDate invalid`);
+  if (typeof totalCm !== 'number' || !Number.isFinite(totalCm)) throw new ForecastResponseError(`${path}.totalCm not a number`);
+  if (typeof complete !== 'boolean') throw new ForecastResponseError(`${path}.complete not a boolean`);
+  return { startDate, totalCm, complete };
+}
+
 function parseResult(raw: unknown, index: number): ForecastResult {
   const path = `results[${index}]`;
   if (!isRecord(raw) || typeof raw.id !== 'string') throw new ForecastResponseError(`${path}.id missing`);
   if (raw.ok === true) {
     if (!Array.isArray(raw.days)) throw new ForecastResponseError(`${path}.days not an array`);
+    if (!Array.isArray(raw.past)) throw new ForecastResponseError(`${path}.past not an array`);
     if (typeof raw.updatedAt !== 'string' || Number.isNaN(Date.parse(raw.updatedAt))) {
       throw new ForecastResponseError(`${path}.updatedAt invalid`);
     }
@@ -41,6 +51,8 @@ function parseResult(raw: unknown, index: number): ForecastResult {
       id: raw.id,
       ok: true,
       days: raw.days.map((day: unknown, i: number) => parseDay(day, `${path}.days[${i}]`)),
+      past: raw.past.map((day: unknown, i: number) => parseDay(day, `${path}.past[${i}]`)),
+      season: parseSeason(raw.season, `${path}.season`),
       updatedAt: raw.updatedAt,
     };
   }
@@ -50,10 +62,10 @@ function parseResult(raw: unknown, index: number): ForecastResult {
 /** 校验云函数返回值；结构不符时抛错，不做静默兜底。 */
 export function parseForecastResponse(raw: unknown): ForecastResponse {
   if (!isRecord(raw)) throw new ForecastResponseError('not an object');
-  if (raw.provider !== 'qweather') throw new ForecastResponseError(`unknown provider ${String(raw.provider)}`);
+  if (raw.provider !== 'open-meteo') throw new ForecastResponseError(`unknown provider ${String(raw.provider)}`);
   if (typeof raw.attribution !== 'string') throw new ForecastResponseError('attribution missing');
   if (!Array.isArray(raw.results)) throw new ForecastResponseError('results not an array');
-  return { provider: 'qweather', attribution: raw.attribution, results: raw.results.map(parseResult) };
+  return { provider: 'open-meteo', attribution: raw.attribution, results: raw.results.map(parseResult) };
 }
 
 /** 用实时预报替换雪场的演示预报；单个雪场失败时标记 unavailable 并清空预报。 */
@@ -65,12 +77,14 @@ export function mergeForecasts(resorts: readonly Resort[], response: ForecastRes
       return {
         ...resort,
         forecast: result.days,
-        forecastSource: 'qweather',
+        pastSnow: result.past,
+        season: result.season,
+        forecastSource: 'live',
         forecastAttribution: response.attribution,
         forecastUpdatedAt: result.updatedAt,
       };
     }
-    return { ...resort, forecast: [], forecastSource: 'unavailable', forecastAttribution: null, forecastUpdatedAt: null };
+    return { ...resort, forecast: [], pastSnow: [], season: null, forecastSource: 'unavailable', forecastAttribution: null, forecastUpdatedAt: null };
   });
 }
 
@@ -79,6 +93,8 @@ export function markForecastUnavailable(resorts: readonly Resort[]): Resort[] {
   return resorts.map((resort) => ({
     ...resort,
     forecast: [],
+    pastSnow: [],
+    season: null,
     forecastSource: 'unavailable',
     forecastAttribution: null,
     forecastUpdatedAt: null,

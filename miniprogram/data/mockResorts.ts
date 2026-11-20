@@ -50,6 +50,8 @@ export function buildMockResorts(now: Date): Resort[] {
       snowfall24hCm: 0,
       updatedAt,
       forecast: buildDemoForecast(entry, now),
+      pastSnow: [],
+      season: null,
       forecastSource: 'demo',
       forecastAttribution: null,
       forecastUpdatedAt: null,

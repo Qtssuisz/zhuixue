@@ -1,13 +1,17 @@
 import * as cloud from 'wx-server-sdk';
 import { RESORT_LOCATIONS } from './catalog';
-import { HandlerDeps, listForecasts, parseEvent, refreshStale } from './handler';
+import { HandlerDeps, listForecasts, parseEvent, refresh } from './handler';
 import { httpsFetch } from './httpsFetch';
+import { FORECAST_ELEVATION_M } from './sites';
 import { createDbStore } from './store';
 
-const FORECAST_DAYS = 7;
-/** 每次 5 家、每 5 分钟一次：约 1 小时刷新完 35 家，单次稳定在 3 秒超时内 */
-const REFRESH_BATCH_SIZE = 5;
+/** 过去 10 天 + 今天起 11 天（今天 + 未来 10 天） */
+const PAST_DAYS = 10;
+const FORECAST_DAYS = 11;
+/** 触发器每 5 分钟一次；预报每 50 分钟拉一次，其余时间用来补雪季历史 */
 const MIN_REFRESH_INTERVAL_MS = 50 * 60 * 1000;
+/** 跨境线路偶尔超时：上次失败的话 10 分钟后就重试 */
+const RETRY_AFTER_FAILURE_MS = 10 * 60 * 1000;
 
 /**
  * 官方推荐用 DYNAMIC_CURRENT_ENV 让函数访问其所在环境；
@@ -16,24 +20,18 @@ const MIN_REFRESH_INTERVAL_MS = 50 * 60 * 1000;
 const currentEnv = cloud.DYNAMIC_CURRENT_ENV as unknown as string;
 cloud.init({ env: currentEnv });
 
-function requireEnv(name: string): string {
-  const value = process.env[name];
-  if (!value) throw new Error(`missing environment variable ${name}`);
-  return value;
-}
+const SITES = RESORT_LOCATIONS.map((l) => ({ id: l.id, lat: l.lat, lng: l.lng, elevationM: FORECAST_ELEVATION_M[l.id] ?? null }));
 
 export async function main(event: unknown): Promise<unknown> {
   const store = createDbStore(cloud.database());
   const request = parseEvent(event);
-  if (request.kind === 'list') return listForecasts(store);
-
+  if (request.kind === 'list') return listForecasts(store, new Date(), PAST_DAYS);
   const deps: HandlerDeps = {
     store,
-    locations: RESORT_LOCATIONS,
+    sites: SITES,
     fetchImpl: httpsFetch,
-    config: { apiHost: requireEnv('QWEATHER_API_HOST'), apiKey: requireEnv('QWEATHER_API_KEY'), days: FORECAST_DAYS },
     now: () => new Date(),
-    refresh: { batchSize: REFRESH_BATCH_SIZE, minIntervalMs: MIN_REFRESH_INTERVAL_MS },
+    refresh: { minIntervalMs: MIN_REFRESH_INTERVAL_MS, retryAfterFailureMs: RETRY_AFTER_FAILURE_MS, pastDays: PAST_DAYS, forecastDays: FORECAST_DAYS },
   };
-  return refreshStale(deps);
+  return refresh(deps);
 }

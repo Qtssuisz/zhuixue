@@ -11,12 +11,12 @@ import { followStore } from '../../services/followStore';
 import { conditionsClient, resortRepository, ResortNotFoundError } from '../../services/resortRepository';
 import { toastFollowResult } from '../../utils/followUi';
 import { visibleConditions } from '../../utils/conditions';
-import { buildBars, ForecastBar, peakDay } from '../../utils/detail';
+import { RESORT_CLIMATE } from '../../data/climate';
+import { chinaToday } from '../../utils/snow';
+import { buildTimeline, snowSummary, SnowSummaryView, TimelineBar } from '../../utils/snowSummary';
 import { isForecastStale } from '../../utils/forecast';
 import { formatUpdatedAt } from '../../utils/form';
 import { DIFFICULTY_LABEL, FORECAST_SOURCE_LABEL, locationLabel, STATUS_LABEL } from '../../utils/labels';
-import { sumSnowfall } from '../../utils/snow';
-import { formatSnowTotal } from '../../utils/snowCells';
 
 interface StatusRow {
   id: string;
@@ -31,9 +31,7 @@ interface ResortView {
   shortName: string;
   subtitle: string;
   forecastAvailable: boolean;
-  snow5Text: string;
-  snow7Text: string;
-  peakText: string;
+  snow: SnowSummaryView;
   conditions: { snowDepthCm: number; snowfall24hCm: number } | null;
   conditionsText: string;
   sourceText: string;
@@ -41,7 +39,7 @@ interface ResortView {
   longitude: number;
 }
 
-/** 「天气数据：和风天气 · 今天 14:05 更新」；超过 3 小时未更新时提示可能已过期 */
+/** 「天气数据：Open-Meteo … · 今天 14:05 更新」；超过 3 小时未更新时提示可能已过期 */
 function describeSource(resort: Resort, now: Date): string {
   const source = resort.forecastAttribution ?? FORECAST_SOURCE_LABEL[resort.forecastSource];
   if (!resort.forecastUpdatedAt) return source;
@@ -58,9 +56,7 @@ function buildView(resort: Resort, now: Date): ResortView {
     shortName: resort.shortName,
     subtitle: today && available ? `${location} · 今日 ${today.tempMinC}° / ${today.tempMaxC}°` : location,
     forecastAvailable: available,
-    snow5Text: available ? formatSnowTotal(sumSnowfall(resort.forecast, 5)) : '—',
-    snow7Text: available ? formatSnowTotal(sumSnowfall(resort.forecast, 7)) : '—',
-    peakText: (available && peakDay(resort.forecast, now)) || '无',
+    snow: snowSummary(resort, RESORT_CLIMATE[resort.id], chinaToday(now)),
     conditions: visibleConditions(resort),
     conditionsText: resort.conditionsUpdatedAt ? `雪场实况 · ${formatUpdatedAt(resort.conditionsUpdatedAt, now)} 更新` : '',
     sourceText: describeSource(resort, now),
@@ -74,7 +70,9 @@ Page({
     loading: true,
     errorText: '',
     view: null as ResortView | null,
-    bars: [] as ForecastBar[],
+    bars: [] as TimelineBar[],
+    /** 时间轴初始滚到「今天」前两天，过去和未来都露出一点 */
+    timelineAnchor: '',
     lifts: [] as StatusRow[],
     trails: [] as StatusRow[],
     showFacilityStatus: SHOW_FACILITY_STATUS,
@@ -130,7 +128,11 @@ Page({
       wx.setNavigationBarTitle({ title: resort.shortName });
       this.setData({
         view: buildView(resort, now),
-        bars: buildBars(resort.forecast, now),
+        ...(() => {
+          const bars = buildTimeline(resort, chinaToday(now));
+          const todayIndex = bars.findIndex((b) => b.kind === 'today');
+          return { bars, timelineAnchor: `d-${Math.max(0, todayIndex - 2)}` };
+        })(),
         lifts: resort.lifts.map((lift) => ({
           id: lift.id, name: lift.name, tag: '缆车', status: lift.status, statusText: STATUS_LABEL[lift.status],
         })),
@@ -214,6 +216,6 @@ Page({
 
   onShareAppMessage() {
     const view = this.data.view;
-    return { title: view && view.forecastAvailable ? `${view.name} 未来5天降雪约 ${view.snow5Text}cm` : '追雪' };
+    return { title: view && view.forecastAvailable ? `${view.name} 未来5天降雪约 ${view.snow.next5Text}cm` : '追雪' };
   },
 });

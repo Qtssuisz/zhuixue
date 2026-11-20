@@ -1,0 +1,216 @@
+{
+  "note": "平均降雪：Open-Meteo 历史再分析（ERA5，© Copernicus / ECMWF，CC BY 4.0），2015—2025 共 10 个雪季（10 月至次年 4 月）的平均；海拔：雪道两端的 Copernicus DEM 海拔。",
+  "seasons": "2015–2025",
+  "resorts": {
+    "wanlong": {
+      "baseM": 1531,
+      "topM": 2106,
+      "forecastElevationM": 1819,
+      "avgSeasonSnowCm": 59
+    },
+    "genting": {
+      "baseM": 1660,
+      "topM": 2104,
+      "forecastElevationM": 1882,
+      "avgSeasonSnowCm": 59
+    },
+    "thaiwoo": {
+      "baseM": 1654,
+      "topM": 2162,
+      "forecastElevationM": 1908,
+      "avgSeasonSnowCm": 52
+    },
+    "fulong": {
+      "baseM": 1293,
+      "topM": 1719,
+      "forecastElevationM": 1506,
+      "avgSeasonSnowCm": 45
+    },
+    "yinhe": {
+      "baseM": 1322,
+      "topM": 1632,
+      "forecastElevationM": 1477,
+      "avgSeasonSnowCm": 45
+    },
+    "duolemeidi": {
+      "baseM": 1658,
+      "topM": 1970,
+      "forecastElevationM": 1814,
+      "avgSeasonSnowCm": 53
+    },
+    "changchengling": {
+      "baseM": 1750,
+      "topM": 2022,
+      "forecastElevationM": 1886,
+      "avgSeasonSnowCm": 50
+    },
+    "nanshan": {
+      "baseM": 71,
+      "topM": 248,
+      "forecastElevationM": 160,
+      "avgSeasonSnowCm": 14
+    },
+    "jundushan": {
+      "baseM": 103,
+      "topM": 342,
+      "forecastElevationM": 223,
+      "avgSeasonSnowCm": 14
+    },
+    "shijinglong": {
+      "baseM": 528,
+      "topM": 824,
+      "forecastElevationM": 676,
+      "avgSeasonSnowCm": 24
+    },
+    "yuyang": {
+      "baseM": 71,
+      "topM": 324,
+      "forecastElevationM": 198,
+      "avgSeasonSnowCm": 9
+    },
+    "huaibei": {
+      "baseM": 137,
+      "topM": 313,
+      "forecastElevationM": 225,
+      "avgSeasonSnowCm": 11
+    },
+    "jinshanling": {
+      "baseM": 1128,
+      "topM": 1654,
+      "forecastElevationM": 1391,
+      "avgSeasonSnowCm": 30
+    },
+    "beidahu": {
+      "baseM": 505,
+      "topM": 1398,
+      "forecastElevationM": 952,
+      "avgSeasonSnowCm": 74
+    },
+    "songhuahu": {
+      "baseM": 315,
+      "topM": 908,
+      "forecastElevationM": 612,
+      "avgSeasonSnowCm": 53
+    },
+    "wanfeng": {
+      "baseM": 415,
+      "topM": 957,
+      "forecastElevationM": 686,
+      "avgSeasonSnowCm": 75
+    },
+    "changbaishan": {
+      "baseM": 866,
+      "topM": 966,
+      "forecastElevationM": 916,
+      "avgSeasonSnowCm": 120
+    },
+    "lianhuashan": {
+      "baseM": 251,
+      "topM": 382,
+      "forecastElevationM": 317,
+      "avgSeasonSnowCm": 34
+    },
+    "tiandingshan": {
+      "baseM": 272,
+      "topM": 361,
+      "forecastElevationM": 317,
+      "avgSeasonSnowCm": 32
+    },
+    "yabuli": {
+      "baseM": 453,
+      "topM": 998,
+      "forecastElevationM": 726,
+      "avgSeasonSnowCm": 92
+    },
+    "yabuli-xinti": {
+      "baseM": 482,
+      "topM": 1364,
+      "forecastElevationM": 923,
+      "avgSeasonSnowCm": 101
+    },
+    "maoershan": {
+      "baseM": 331,
+      "topM": 639,
+      "forecastElevationM": 485,
+      "avgSeasonSnowCm": 51
+    },
+    "koktokay": {
+      "baseM": 1673,
+      "topM": 3075,
+      "forecastElevationM": 2374,
+      "avgSeasonSnowCm": 202
+    },
+    "jiangjunshan": {
+      "baseM": 849,
+      "topM": 1318,
+      "forecastElevationM": 1084,
+      "avgSeasonSnowCm": 100
+    },
+    "hemu": {
+      "baseM": 1385,
+      "topM": 2766,
+      "forecastElevationM": 2076,
+      "avgSeasonSnowCm": 356
+    },
+    "silkroad": {
+      "baseM": 1854,
+      "topM": 2946,
+      "forecastElevationM": 2400,
+      "avgSeasonSnowCm": 102
+    },
+    "meilingu": {
+      "baseM": 1118,
+      "topM": 1588,
+      "forecastElevationM": 1353,
+      "avgSeasonSnowCm": 36
+    },
+    "daqingshan": {
+      "baseM": 1201,
+      "topM": 1350,
+      "forecastElevationM": 1276,
+      "avgSeasonSnowCm": 31
+    },
+    "aershan": {
+      "baseM": 1026,
+      "topM": 1056,
+      "forecastElevationM": 1041,
+      "avgSeasonSnowCm": 73
+    },
+    "aoshan": {
+      "baseM": 1816,
+      "topM": 2615,
+      "forecastElevationM": 2216,
+      "avgSeasonSnowCm": 108
+    },
+    "songmingyan": {
+      "baseM": 2430,
+      "topM": 2539,
+      "forecastElevationM": 2485,
+      "avgSeasonSnowCm": 86
+    },
+    "xiling": {
+      "baseM": 2162,
+      "topM": 3205,
+      "forecastElevationM": 2684,
+      "avgSeasonSnowCm": 286
+    },
+    "jiudingshan": {
+      "baseM": 2721,
+      "topM": 2967,
+      "forecastElevationM": 2844,
+      "avgSeasonSnowCm": 110
+    },
+    "shennongjia": {
+      "baseM": 2242,
+      "topM": 2354,
+      "forecastElevationM": 2298,
+      "avgSeasonSnowCm": 112
+    },
+    "anji": {
+      "baseM": 859,
+      "topM": 903,
+      "forecastElevationM": 881,
+      "avgSeasonSnowCm": 45
+    }
+  }
+}

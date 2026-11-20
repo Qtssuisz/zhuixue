@@ -77,6 +77,8 @@ page {
 .name { font-size: 28rpx; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .meta { font-size: 22rpx; color: var(--muted); margin-top: 4rpx; white-space: nowrap; }
 .total { color: var(--text); font-weight: 600; }
+/* 昨天下过雪：列表里额外一行提示 */
+.past-snow { color: var(--accent); }
 .grow { flex: 1; min-width: 0; }
 .unavailable { font-size: 24rpx; color: var(--faint); }
 /* 页头 */

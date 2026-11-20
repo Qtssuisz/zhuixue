@@ -3,7 +3,7 @@ import { ForecastResponse } from '../models/forecast';
 import { parseForecastResponse } from '../utils/forecast';
 
 export interface ForecastClient {
-  /** 读取云端预计算好的全部雪场预报（不会实时调用和风） */
+  /** 读取云端预计算好的全部雪场预报（不会实时调用外部天气接口） */
   fetchForecasts(): Promise<ForecastResponse>;
 }
 

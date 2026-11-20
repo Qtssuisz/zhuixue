@@ -60,6 +60,14 @@ export function dayLabel(dateKey: string, today: Date): string {
   return WEEKDAY_LABELS[target.getDay()];
 }
 
+/**
+ * 雪场都在中国：「今天 / 昨天」一律按北京时间算，海外打开也不会错开一天。
+ * 返回的 Date 的本地年月日时分等于此刻的北京时间（只用于日期判断和显示，不要拿来算绝对时间差）。
+ */
+export function chinaToday(now: Date = new Date()): Date {
+  return new Date(now.getTime() + now.getTimezoneOffset() * 60 * 1000 + 8 * 60 * 60 * 1000);
+}
+
 const SHORT_WEEKDAY = ['日', '一', '二', '三', '四', '五', '六'];
 
 /** 逐日格表头：今天为「今」，其余为单字星期（「六」「日」「一」…） */

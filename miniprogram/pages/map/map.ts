@@ -4,7 +4,7 @@ import { takeMapFocus } from '../../services/mapFocus';
 import { resortRepository } from '../../services/resortRepository';
 import { locationLabel } from '../../utils/labels';
 import { buildResortMarker, MAP_FORECAST_DAYS, regionPoints, SNOW_LEGEND } from '../../utils/mapView';
-import { shortDayLabel, sumSnowfall } from '../../utils/snow';
+import { chinaToday, shortDayLabel, sumSnowfall } from '../../utils/snow';
 import { barScale, MiniBar, miniBars } from '../../utils/snowBars';
 import { formatSnowTotal } from '../../utils/snowCells';
 import { loadSatellite, saveSatellite } from '../../services/mapLayer';
@@ -32,6 +32,9 @@ interface ResortCard {
   longitude: number;
 }
 
+/** 地图卡片里逐日柱状图显示几天（今天起） */
+const MAP_BAR_DAYS = 7;
+
 function toCard(resort: Resort, now: Date, scaleCm: number): ResortCard {
   const available = resort.forecastSource !== 'unavailable';
   const today = resort.forecast[0];
@@ -43,7 +46,7 @@ function toCard(resort: Resort, now: Date, scaleCm: number): ResortCard {
     forecastAvailable: available,
     snowText: available ? formatSnowTotal(sumSnowfall(resort.forecast, MAP_FORECAST_DAYS)) : '—',
     bars: available
-      ? miniBars(resort.forecast.map((day) => day.snowfallCm), scaleCm).map((bar, i) => ({ ...bar, day: shortDayLabel(resort.forecast[i].date, now) }))
+      ? miniBars(resort.forecast.slice(0, MAP_BAR_DAYS).map((day) => day.snowfallCm), scaleCm).map((bar, i) => ({ ...bar, day: shortDayLabel(resort.forecast[i].date, now) }))
       : [],
     latitude: resort.latitude,
     longitude: resort.longitude,
@@ -120,8 +123,8 @@ Page({
     if (!resort) return;
     this.renderMarkers(index);
     // 与列表页相同的全国尺子
-    const scale = barScale(resorts.flatMap((item) => item.forecast.map((day) => day.snowfallCm)));
-    this.setData({ selected: toCard(resort, new Date(), scale) });
+    const scale = barScale(resorts.flatMap((item) => item.forecast.slice(0, MAP_BAR_DAYS).map((day) => day.snowfallCm)));
+    this.setData({ selected: toCard(resort, chinaToday(), scale) });
   },
 
   onLayerTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { satellite: boolean }>) {

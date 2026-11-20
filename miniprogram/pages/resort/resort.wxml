@@ -13,19 +13,38 @@
     </view>
   </view>
 
-  <view class="card stats">
-    <view class="stat">
-      <text class="stat-value accent">{{view.snow5Text}}<text wx:if="{{view.forecastAvailable}}" class="unit"> cm</text></text>
-      <text class="stat-label">未来 5 天</text>
+  <view class="card snow-card">
+    <view class="stats">
+      <view class="stat">
+        <text class="stat-label">昨天</text>
+        <text class="stat-value accent">{{view.snow.yesterdayText}}<text class="unit"> cm</text></text>
+      </view>
+      <view class="stat">
+        <text class="stat-label">未来 1–5 天</text>
+        <text class="stat-value">{{view.snow.next5Text}}<text class="unit"> cm</text></text>
+      </view>
+      <view class="stat">
+        <text class="stat-label">未来 6–10 天</text>
+        <text class="stat-value">{{view.snow.next6to10Text}}<text class="unit"> cm</text></text>
+      </view>
     </view>
-    <view class="stat">
-      <text class="stat-value">{{view.snow7Text}}<text wx:if="{{view.forecastAvailable}}" class="unit"> cm</text></text>
-      <text class="stat-label">未来 7 天</text>
+    <view class="stats stats-minor">
+      <view class="stat">
+        <text class="stat-label">过去 5 天</text>
+        <text class="stat-minor">{{view.snow.past5Text}}<text class="unit"> cm</text></text>
+      </view>
+      <view class="stat">
+        <text class="stat-label">本季累计</text>
+        <text class="stat-minor">{{view.snow.seasonText}}<text class="unit"> cm</text></text>
+        <text class="stat-hint">{{view.snow.seasonNote}}</text>
+      </view>
+      <view class="stat">
+        <text class="stat-label">往年整季平均</text>
+        <text class="stat-minor">{{view.snow.avgText}}<text class="unit"> cm</text></text>
+        <text class="stat-hint">10 月至次年 4 月</text>
+      </view>
     </view>
-    <view class="stat">
-      <text class="stat-value">{{view.peakText}}</text>
-      <text class="stat-label">雪最大</text>
-    </view>
+    <text wx:if="{{view.snow.elevationText}}" class="elevation">{{view.snow.elevationText}}</text>
   </view>
 
   <view wx:if="{{view.conditions}}" class="card stats">
@@ -44,25 +63,25 @@
 
   <view class="card forecast">
     <view class="forecast-head">
-      <text class="section-title">7 天预报</text>
-      <text class="section-note">降雪 cm · 气温 · 风速</text>
+      <text class="section-title">逐日降雪</text>
+      <text class="section-note">cm · 气温 · 风速 km/h</text>
     </view>
     <view wx:if="{{!view.forecastAvailable}}" class="empty">预报暂不可用，请稍后重试</view>
-    <block wx:else>
-      <view class="bars">
-        <view wx:for="{{bars}}" wx:key="date" class="bar-col">
-          <text class="bar-amount">{{item.amount}}</text>
-          <view class="bar" style="height: {{item.heightRpx}}rpx; background: {{item.color}}"></view>
+    <scroll-view wx:else class="timeline" scroll-x enhanced show-scrollbar="{{false}}" scroll-into-view="{{timelineAnchor}}">
+      <view class="timeline-row">
+        <view wx:for="{{bars}}" wx:key="date" id="d-{{index}}" class="tl-col tl-{{item.kind}}">
+          <view class="tl-bar-area">
+            <text class="tl-amount">{{item.amount}}</text>
+            <view class="tl-bar {{item.hasSnow ? '' : 'tl-bar-empty'}}" style="height: {{item.heightRpx}}rpx"></view>
+          </view>
+          <text class="tl-day">{{item.day}}</text>
+          <text class="tl-temp">{{item.tempHigh}}</text>
+          <text class="tl-temp tl-low">{{item.tempLow}}</text>
+          <text class="tl-wind">{{item.wind}}</text>
         </view>
       </view>
-      <view class="bar-meta">
-        <view wx:for="{{bars}}" wx:key="date" class="meta-col">
-          <text class="meta-day">{{item.day}}</text>
-          <text class="meta-temp">{{item.temp}}</text>
-          <text class="meta-wind">{{item.wind}}</text>
-        </view>
-      </view>
-    </block>
+    </scroll-view>
+    <text class="tl-note">左侧浅色为过去 5 天的估算，「今天」起为未来 10 天预报</text>
   </view>
 
   <view wx:if="{{showFacilityStatus}}" class="card">

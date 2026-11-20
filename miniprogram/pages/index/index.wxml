@@ -1,7 +1,7 @@
 <import src="../../templates/snow-rows.wxml" />
 
 <view class="page-header">
-  <text class="page-kicker">{{dateText}} · 和风天气</text>
+  <text class="page-kicker">{{dateText}} · Open-Meteo 模型预报</text>
   <text class="page-title">这周去哪滑？</text>
   <text class="page-sub">{{headline}}</text>
 </view>

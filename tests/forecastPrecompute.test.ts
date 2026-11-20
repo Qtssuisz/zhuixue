@@ -1,23 +1,37 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { CatalogLocation } from '../server/forecast/catalog';
-import { HandlerDeps, InvalidRequestError, listForecasts, parseEvent, pickStale, refreshStale } from '../server/forecast/handler';
-import { FetchLike } from '../server/forecast/qweather';
+import { addDays, chinaDateKey, dateRange, seasonStartFor } from '../server/forecast/dates';
+import { HandlerDeps, InvalidRequestError, listForecasts, parseEvent, refresh, seasonSnow, toResult } from '../server/forecast/handler';
+import { buildArchiveUrl, buildForecastUrl, FetchLike, parseArchive, parseForecast, Site } from '../server/forecast/openMeteo';
 import { ForecastStore, fromDocument, StoredForecast } from '../server/forecast/store';
-import { dailyBody } from './fixtures/qweatherDaily';
 
 const MINUTE = 60 * 1000;
+/** 北京时间 2026-11-20 20:00 */
 const NOW = new Date('2026-11-20T12:00:00Z');
-const OPTIONS = { batchSize: 2, minIntervalMs: 50 * MINUTE };
-const locations: CatalogLocation[] = [
-  { id: 'a', lat: 40.9, lng: 115.4 },
-  { id: 'b', lat: 43.4, lng: 126.6 },
-  { id: 'c', lat: 47.2, lng: 90.0 },
+const TODAY = '2026-11-20';
+const OPTIONS = { minIntervalMs: 50 * MINUTE, retryAfterFailureMs: 10 * MINUTE, pastDays: 3, forecastDays: 4 };
+const sites: Site[] = [
+  { id: 'a', lat: 40.9, lng: 115.4, elevationM: 1800 },
+  { id: 'b', lat: 43.4, lng: 126.6, elevationM: null },
 ];
+
+/** Open-Meteo 风格的一个坐标的 daily 结果：从 start 起 n 天，每天降雪 snow(i) */
+function omEntry(start: string, n: number, snow: (i: number) => number | null = () => 1) {
+  const time = dateRange(start, addDays(start, n - 1));
+  return {
+    daily: {
+      time,
+      snowfall_sum: time.map((_, i) => snow(i)),
+      temperature_2m_min: time.map(() => -10.4),
+      temperature_2m_max: time.map(() => -2.6),
+      wind_speed_10m_max: time.map(() => 20.2),
+    },
+  };
+}
 
 function stored(id: string, minutesAgo: number, extra: Partial<StoredForecast> = {}): StoredForecast {
   const at = new Date(NOW.getTime() - minutesAgo * MINUTE).toISOString();
-  return { resortId: id, days: [], lastSuccessAt: at, lastAttemptAt: at, lastError: null, ...extra };
+  return { resortId: id, days: [], history: {}, seasonStart: '2026-10-01', lastSuccessAt: at, lastAttemptAt: at, lastError: null, ...extra };
 }
 
 function memoryStore(initial: StoredForecast[]) {
@@ -26,92 +40,150 @@ function memoryStore(initial: StoredForecast[]) {
   return { store, docs };
 }
 
-function fetcher(failFor: string[] = []) {
+function fetcher(respond: (url: string) => unknown, fail = false) {
   const calls: string[] = [];
   const impl: FetchLike = async (url) => {
     calls.push(url);
-    const fail = failFor.some((coord) => url.includes(coord));
-    return { ok: !fail, status: fail ? 500 : 200, json: async () => dailyBody(), text: async () => 'boom' };
+    return { ok: !fail, status: fail ? 500 : 200, json: async () => respond(url), text: async () => 'boom' };
   };
   return { impl, calls };
 }
 
-function deps(store: ForecastStore, fetchImpl: FetchLike): HandlerDeps {
-  return { store, locations, fetchImpl, config: { apiHost: 'h.re.qweatherapi.com', apiKey: 'k', days: 7 }, now: () => NOW, refresh: OPTIONS };
-}
+const deps = (store: ForecastStore, fetchImpl: FetchLike): HandlerDeps => ({ store, sites, fetchImpl, now: () => NOW, refresh: OPTIONS });
 
-describe('pickStale', () => {
-  it('prefers never-fetched, then oldest, and skips recently attempted', () => {
-    const picked = pickStale(locations, [stored('a', 120), stored('b', 10)], NOW, { batchSize: 5, minIntervalMs: 50 * MINUTE });
-    assert.deepEqual(picked.map((l) => l.id), ['c', 'a']);
-  });
-  it('respects the batch size', () => {
-    assert.equal(pickStale(locations, [], NOW, OPTIONS).length, 2);
+/** 预报接口：过去 3 天 + 今天起 4 天 */
+const forecastBody = () => [omEntry(addDays(TODAY, -3), 7, (i) => i), omEntry(addDays(TODAY, -3), 7, () => 2)];
+
+describe('dates', () => {
+  it('uses the China calendar day and an October season start', () => {
+    assert.equal(chinaDateKey(new Date('2026-11-20T16:30:00Z')), '2026-11-21');
+    assert.equal(seasonStartFor('2026-11-20'), '2026-10-01');
+    assert.equal(seasonStartFor('2027-02-01'), '2026-10-01');
+    assert.equal(seasonStartFor('2027-08-01'), '2027-10-01');
+    assert.deepEqual(dateRange('2026-12-30', '2027-01-02'), ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
+    assert.deepEqual(dateRange('2026-12-30', '2026-12-29'), []);
   });
 });
 
-describe('refreshStale', () => {
-  it('stores fresh forecasts and records the attempt time', async () => {
+describe('open-meteo client', () => {
+  it('asks for every site in one request, with elevations', () => {
+    const url = buildForecastUrl(sites, 10, 11);
+    assert.match(url, /latitude=40\.9000%2C43\.4000/);
+    assert.match(url, /elevation=1800%2Cnan/);
+    assert.match(url, /past_days=10&forecast_days=11/);
+    assert.match(buildArchiveUrl(sites, '2026-10-01', '2026-11-09'), /archive-api.*start_date=2026-10-01&end_date=2026-11-09/);
+  });
+  it('parses per-site daily series and stops at the first missing value', () => {
+    const [a, b] = parseForecast([omEntry(TODAY, 3), omEntry(TODAY, 3, (i) => (i === 2 ? null : 0.26))], 2);
+    assert.deepEqual(a[0], { date: TODAY, snowfallCm: 1, tempMinC: -10, tempMaxC: -3, windKmh: 20 });
+    assert.equal(b.length, 2);
+    assert.equal(b[0].snowfallCm, 0.3);
+  });
+  it('accepts a single-site object and rejects a count mismatch', () => {
+    assert.equal(parseForecast(omEntry(TODAY, 2), 1)[0].length, 2);
+    assert.throws(() => parseForecast([omEntry(TODAY, 2)], 2), /expected 2 locations/);
+    assert.deepEqual(parseArchive(omEntry(TODAY, 2, (i) => (i ? null : 3)), 1), [{ [TODAY]: 3 }]);
+  });
+});
+
+describe('refresh', () => {
+  it('fetches every site at once and records past days into the season history', async () => {
     const { store, docs } = memoryStore([]);
-    const { impl, calls } = fetcher();
-    const summary = await refreshStale(deps(store, impl));
-    assert.equal(calls.length, 2);
+    const { impl, calls } = fetcher(forecastBody);
+    const summary = await refresh(deps(store, impl));
+    assert.equal(summary.step, 'forecast');
+    assert.equal(calls.length, 1);
     assert.deepEqual(summary.succeeded, ['a', 'b']);
-    assert.equal(docs.get('a')?.lastSuccessAt, NOW.toISOString());
-    assert.equal(docs.get('a')?.days.length, 1);
+    const a = docs.get('a');
+    assert.equal(a?.days.length, 7);
+    // 过去 3 天（降雪 0、1、2）进了历史，今天及以后没有
+    assert.deepEqual(a?.history, { '2026-11-17': 0, '2026-11-18': 1, '2026-11-19': 2 });
   });
 
-  it('keeps the previous forecast when a refresh fails', async () => {
-    const previousDays = [{ date: '2026-11-19', snowfallCm: 5, tempMinC: -10, tempMaxC: -2, windKmh: 12 }];
-    const { store, docs } = memoryStore([
-      stored('a', 120, { days: previousDays }),
-      stored('b', 5),
-      stored('c', 5),
-    ]);
-    const { impl } = fetcher(['/40.90/']);
-    const summary = await refreshStale(deps(store, impl));
-    assert.deepEqual(summary.attempted, ['a']);
-    assert.equal(summary.failed[0].id, 'a');
-    const doc = docs.get('a');
-    assert.deepEqual(doc?.days, previousDays);
-    assert.equal(doc?.lastAttemptAt, NOW.toISOString());
-    assert.notEqual(doc?.lastSuccessAt, NOW.toISOString());
-    assert.match(doc?.lastError ?? '', /500/);
+  it('keeps the previous data when the forecast request fails', async () => {
+    const before = stored('a', 120, { days: [{ date: TODAY, snowfallCm: 5, tempMinC: -1, tempMaxC: 1, windKmh: 1 }] });
+    const { store, docs } = memoryStore([before, stored('b', 120)]);
+    const summary = await refresh(deps(store, fetcher(() => null, true).impl));
+    assert.equal(summary.failed.length, 2);
+    assert.equal(docs.get('a')?.days[0].snowfallCm, 5);
+    assert.equal(docs.get('a')?.lastSuccessAt, before.lastSuccessAt);
+    assert.match(docs.get('a')?.lastError ?? '', /http 500/);
+  });
+
+  it('backfills season gaps from the archive between forecast refreshes, without overwriting', async () => {
+    const history = { '2026-10-01': 9 };
+    const { store, docs } = memoryStore([stored('a', 10, { history }), stored('b', 10, { history: Object.fromEntries(dateRange('2026-10-01', '2026-11-16').map((d) => [d, 0])) })]);
+    const { impl, calls } = fetcher(() => omEntry('2026-10-01', 47, () => 1));
+    const summary = await refresh(deps(store, impl));
+    assert.equal(summary.step, 'backfill');
+    // 只有 a 有缺口；补到「预报接口覆盖的过去 3 天」之前一天（11-16）
+    assert.match(calls[0], /latitude=40\.9000&/);
+    assert.match(calls[0], /start_date=2026-10-02&end_date=2026-11-16/);
+    assert.equal(docs.get('a')?.history['2026-10-01'], 9);
+    assert.equal(docs.get('a')?.history['2026-11-16'], 1);
+  });
+
+  it('retries a failed forecast after the short retry delay', async () => {
+    const full = Object.fromEntries(dateRange('2026-10-01', '2026-11-16').map((d) => [d, 0]));
+    const { store } = memoryStore([stored('a', 15, { history: full, lastError: 'timeout' }), stored('b', 15, { history: full, lastError: 'timeout' })]);
+    assert.equal((await refresh(deps(store, fetcher(forecastBody).impl))).step, 'forecast');
+  });
+
+  it('does nothing when everything is fresh and complete', async () => {
+    const full = Object.fromEntries(dateRange('2026-10-01', '2026-11-16').map((d) => [d, 0]));
+    const { store } = memoryStore([stored('a', 10, { history: full }), stored('b', 10, { history: full })]);
+    const { impl, calls } = fetcher(() => null);
+    assert.equal((await refresh(deps(store, impl))).step, 'idle');
+    assert.equal(calls.length, 0);
+  });
+
+  it('starts a fresh history when a new season begins', async () => {
+    const { store, docs } = memoryStore([stored('a', 120, { seasonStart: '2025-10-01', history: { '2026-03-01': 50 } }), stored('b', 120)]);
+    await refresh(deps(store, fetcher(forecastBody).impl));
+    assert.equal(docs.get('a')?.seasonStart, '2026-10-01');
+    assert.equal(docs.get('a')?.history['2026-03-01'], undefined);
   });
 });
 
-describe('listForecasts', () => {
-  it('returns ok results with updatedAt, and errors for never-successful resorts', async () => {
-    const days = [{ date: '2026-11-20', snowfallCm: 1, tempMinC: -9, tempMaxC: -3, windKmh: 10 }];
-    const { store } = memoryStore([
-      stored('a', 30, { days }),
-      { resortId: 'b', days: [], lastSuccessAt: null, lastAttemptAt: NOW.toISOString(), lastError: 'qweather http 403' },
-    ]);
-    const response = await listForecasts(store);
-    assert.deepEqual(response.results[0], { id: 'a', ok: true, days, updatedAt: stored('a', 30).lastSuccessAt });
-    assert.deepEqual(response.results[1], { id: 'b', ok: false, error: 'qweather http 403' });
+describe('results', () => {
+  const doc = stored('a', 5, {
+    days: dateRange(addDays(TODAY, -4), addDays(TODAY, 2)).map((date) => ({ date, snowfallCm: 1, tempMinC: 0, tempMaxC: 0, windKmh: 0 })),
+    history: { '2026-10-01': 10, '2026-11-19': 2.5 },
+  });
+  it('splits stored days around today and caps the past', () => {
+    const result = toResult(doc, NOW, 3);
+    assert.ok(result.ok);
+    if (!result.ok) return;
+    assert.deepEqual(result.days.map((d) => d.date), [TODAY, '2026-11-21', '2026-11-22']);
+    assert.deepEqual(result.past.map((d) => d.date), ['2026-11-17', '2026-11-18', '2026-11-19']);
+  });
+  it('sums the season to yesterday and flags gaps', () => {
+    assert.deepEqual(seasonSnow(doc, TODAY), { startDate: '2026-10-01', totalCm: 12.5, complete: false });
+  });
+  it('reports never-fetched resorts as errors', async () => {
+    const { store } = memoryStore([doc, stored('b', 5, { lastSuccessAt: null, lastError: 'boom' })]);
+    const response = await listForecasts(store, NOW, 3);
+    assert.equal(response.provider, 'open-meteo');
+    assert.deepEqual(response.results.map((r) => r.ok), [true, false]);
   });
 });
 
 describe('parseEvent', () => {
   it('routes timer events and explicit actions', () => {
-    assert.deepEqual(parseEvent({ Type: 'Timer', TriggerName: 'refresh-every-10-min' }), { kind: 'refresh' });
-    assert.deepEqual(parseEvent({ action: 'refresh' }), { kind: 'refresh' });
+    assert.deepEqual(parseEvent({ Type: 'Timer' }), { kind: 'refresh' });
     assert.deepEqual(parseEvent({ action: 'list' }), { kind: 'list' });
   });
   it('rejects anything else', () => {
     assert.throws(() => parseEvent({ action: 'drop' }), InvalidRequestError);
-    assert.throws(() => parseEvent(null), InvalidRequestError);
   });
 });
 
-describe('store.fromDocument', () => {
-  it('maps _id and validates fields', () => {
-    const doc = fromDocument({ _id: 'a', days: [], lastSuccessAt: null, lastAttemptAt: NOW.toISOString(), lastError: 'x' });
-    assert.equal(doc.resortId, 'a');
+describe('fromDocument', () => {
+  it('reads legacy documents without history as an empty season', () => {
+    const doc = fromDocument({ _id: 'a', days: [], lastSuccessAt: null, lastAttemptAt: NOW.toISOString(), lastError: null });
+    assert.deepEqual([doc.history, doc.seasonStart], [{}, '']);
   });
   it('throws on corrupted documents', () => {
-    assert.throws(() => fromDocument({ _id: 'a', days: [{ date: 1 }], lastSuccessAt: null, lastAttemptAt: 'x', lastError: null }), /days/);
-    assert.throws(() => fromDocument({ _id: 'a', days: [], lastSuccessAt: null, lastError: null }), /lastAttemptAt/);
+    assert.throws(() => fromDocument({ _id: 'a', days: [], history: { x: 1 }, lastSuccessAt: null, lastAttemptAt: 'x', lastError: null }), /history/);
   });
 });
