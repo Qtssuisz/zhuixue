@@ -8,6 +8,8 @@ export interface MapMarkerLabel {
   fontSize: number;
   anchorX: number;
   anchorY: number;
+  borderWidth: number;
+  borderColor: string;
   borderRadius: number;
   bgColor: string;
   padding: number;
@@ -21,7 +23,10 @@ export interface MapMarker {
   iconPath: string;
   width: number;
   height: number;
-  label: MapMarkerLabel;
+  /** 参与点聚合（需先调用 MapContext.initMarkerCluster） */
+  joinCluster: boolean;
+  /** 无标签时只显示圆点 */
+  label?: MapMarkerLabel;
 }
 
 export interface MapPoint {

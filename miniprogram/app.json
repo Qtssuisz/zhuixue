@@ -6,20 +6,30 @@
     "pages/admin/admin"
   ],
   "window": {
-    "navigationBarBackgroundColor": "#0b1d3a",
-    "navigationBarTextStyle": "white",
+    "navigationBarBackgroundColor": "#F3F6FA",
+    "navigationBarTextStyle": "black",
     "navigationBarTitleText": "追雪",
-    "backgroundColor": "#0b1d3a",
-    "backgroundTextStyle": "light"
+    "backgroundColor": "#F3F6FA",
+    "backgroundTextStyle": "dark"
   },
   "tabBar": {
-    "color": "#8aa0c2",
-    "selectedColor": "#ffffff",
-    "backgroundColor": "#0b1d3a",
-    "borderStyle": "black",
+    "color": "#8A97AA",
+    "selectedColor": "#1F5FD1",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
     "list": [
-      { "pagePath": "pages/index/index", "text": "雪场" },
-      { "pagePath": "pages/map/map", "text": "地图" }
+      {
+        "pagePath": "pages/index/index",
+        "text": "雪场",
+        "iconPath": "assets/tab-resorts.png",
+        "selectedIconPath": "assets/tab-resorts-active.png"
+      },
+      {
+        "pagePath": "pages/map/map",
+        "text": "地图",
+        "iconPath": "assets/tab-map.png",
+        "selectedIconPath": "assets/tab-map-active.png"
+      }
     ]
   },
   "style": "v2",

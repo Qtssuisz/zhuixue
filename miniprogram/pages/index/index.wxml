@@ -1,6 +1,7 @@
-<view class="hero">
-  <view class="hero-title" bindlongpress="onTitleLongPress">未来 {{windowDays}} 天降雪排行</view>
-  <view class="hero-sub muted">按预报累计降雪排序 · {{sourceText}}</view>
+<view class="header">
+  <text class="date">{{dateText}} · 和风天气</text>
+  <text class="title" bindlongpress="onTitleLongPress">这周去哪滑？</text>
+  <text class="subtitle">{{headline.lead}}<text class="accent">{{headline.name}}</text>{{headline.tail}}</text>
 </view>
 
 <scroll-view class="chips" scroll-x enhanced show-scrollbar="{{false}}">
@@ -13,42 +14,38 @@
   >{{item}}</view>
 </scroll-view>
 
-<view wx:if="{{loading}}" class="empty">加载中…</view>
-<view wx:elif="{{errorText}}" class="empty">{{errorText}}</view>
-<view wx:elif="{{cards.length === 0}}" class="empty">该地区暂无雪场</view>
+<view class="panel">
+  <view class="panel-head">
+    <text class="panel-title">{{windowDays}} 天降雪排行</text>
+    <text class="panel-note">逐日降雪 cm</text>
+  </view>
 
-<view
-  wx:for="{{cards}}"
-  wx:key="id"
-  class="card resort"
-  hover-class="resort-hover"
-  data-id="{{item.id}}"
-  bindtap="onResortTap"
->
-  <view class="resort-head">
-    <view>
-      <view class="resort-name">{{item.name}}</view>
-      <view class="muted small">{{item.subtitle}}</view>
+  <view wx:if="{{loading}}" class="empty">加载中…</view>
+  <view wx:elif="{{errorText}}" class="empty">{{errorText}}</view>
+  <view wx:elif="{{rows.length === 0}}" class="empty">该地区暂无雪场</view>
+  <block wx:else>
+    <view class="row row-head">
+      <view class="name-col"></view>
+      <view class="day-labels grow">
+        <text wx:for="{{days}}" wx:key="index">{{item}}</text>
+      </view>
     </view>
-    <view wx:if="{{item.forecastAvailable}}" class="badge badge-{{item.powder}}">{{item.powderText}}</view>
-  </view>
-  <view class="stats">
-    <view class="stat">
-      <view wx:if="{{item.forecastAvailable}}" class="stat-value accent">{{item.upcomingSnowCm}}<text class="unit">cm</text></view>
-      <view wx:else class="stat-value muted">—</view>
-      <view class="muted small">{{windowDays}}天预报</view>
+    <view
+      wx:for="{{rows}}"
+      wx:key="id"
+      class="row"
+      hover-class="row-hover"
+      data-id="{{item.id}}"
+      bindtap="onResortTap"
+    >
+      <view class="name-col">
+        <text class="name">{{item.shortName}}</text>
+        <text class="meta">{{item.province}} · <text class="total">{{item.totalText}}</text> cm</text>
+      </view>
+      <view wx:if="{{item.available}}" class="cells grow">
+        <view wx:for="{{item.cells}}" wx:for-item="cell" wx:key="index" class="cell" style="background: {{cell.bg}}; color: {{cell.fg}}">{{cell.text}}</view>
+      </view>
+      <text wx:else class="grow unavailable">预报暂不可用</text>
     </view>
-    <view wx:if="{{item.conditions}}" class="stat">
-      <view class="stat-value">{{item.conditions.snowfall24hCm}}<text class="unit">cm</text></view>
-      <view class="muted small">24h 新雪</view>
-    </view>
-    <view wx:if="{{item.conditions}}" class="stat">
-      <view class="stat-value">{{item.conditions.snowDepthCm}}<text class="unit">cm</text></view>
-      <view class="muted small">雪深</view>
-    </view>
-    <view wx:if="{{showFacilityStatus}}" class="stat">
-      <view class="stat-value">{{item.liftsText}}</view>
-      <view class="muted small">缆车开放</view>
-    </view>
-  </view>
+  </block>
 </view>

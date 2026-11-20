@@ -44,6 +44,8 @@ export interface Webcam {
 export interface Resort {
   id: string;
   name: string;
+  /** 列表、地图标签用的简称 */
+  shortName: string;
   region: Region;
   province: string;
   /** GCJ-02，用于腾讯地图显示与导航 */

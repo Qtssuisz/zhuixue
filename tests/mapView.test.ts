@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { buildMockResorts } from '../miniprogram/data/mockResorts';
 import { Resort } from '../miniprogram/models/types';
-import { buildResortMarker, markerIconPath, regionPoints, SNOW_LEGEND } from '../miniprogram/utils/mapView';
+import { buildResortMarker, estimateLabelWidth, markerIconPath, regionPoints, SNOW_LEGEND } from '../miniprogram/utils/mapView';
 import { markForecastUnavailable } from '../miniprogram/utils/forecast';
 
 const resorts = buildMockResorts(new Date(2026, 10, 20));
@@ -12,27 +12,51 @@ function withSnow(resort: Resort, perDay: number): Resort {
 }
 
 describe('buildResortMarker', () => {
-  it('labels 5-day snowfall and picks the matching colour tier', () => {
+  it('labels resorts with at least 1cm using short name, amount and matching tier dot', () => {
     const base = resorts[0];
     const cases: [number, string, string][] = [
-      [0, '0cm', 'none'],
-      [0.4, '2cm', 'light'],
-      [3, '15cm', 'good'],
-      [6, '30cm', 'deep'],
+      [0.4, `${base.shortName} 2.0cm`, 'light'],
+      [3, `${base.shortName} 15cm`, 'good'],
+      [6, `${base.shortName} 30cm`, 'deep'],
     ];
     for (const [perDay, label, level] of cases) {
       const marker = buildResortMarker(withSnow(base, perDay), 7);
       assert.equal(marker.id, 7);
-      assert.equal(marker.label.content, label);
+      assert.equal(marker.label?.content, label);
       assert.equal(marker.iconPath, markerIconPath(level as 'none'));
+      assert.equal(marker.joinCluster, true);
+      assert.equal(marker.label?.anchorX, -Math.round(estimateLabelWidth(label) / 2));
     }
+  });
+
+  it('shows only a dot for resorts under 1cm unless selected', () => {
+    const quiet = withSnow(resorts[0], 0.1);
+    assert.equal(buildResortMarker(quiet, 0).label, undefined);
+    assert.equal(buildResortMarker(quiet, 0).iconPath, markerIconPath('none'));
+    assert.equal(buildResortMarker(quiet, 0, true).label?.content, `${resorts[0].shortName} 0.5cm`);
+  });
+
+  it('fills the selected marker with the brand colour', () => {
+    const plain = buildResortMarker(withSnow(resorts[0], 1), 0);
+    const selected = buildResortMarker(withSnow(resorts[0], 1), 0, true);
+    assert.equal(plain.label?.bgColor, '#FFFFFF');
+    assert.equal(selected.label?.bgColor, '#1F5FD1');
+    assert.equal(selected.label?.color, '#FFFFFF');
   });
 
   it('shows a dash instead of 0cm when the forecast is unavailable', () => {
     const [unavailable] = markForecastUnavailable([resorts[0]]);
-    const marker = buildResortMarker(unavailable, 0);
-    assert.equal(marker.label.content, '—');
+    assert.equal(buildResortMarker(unavailable, 0).label, undefined);
+    const marker = buildResortMarker(unavailable, 0, true);
+    assert.equal(marker.label?.content, `${resorts[0].shortName} —`);
     assert.equal(marker.iconPath, markerIconPath('none'));
+  });
+});
+
+describe('estimateLabelWidth', () => {
+  it('counts CJK characters wider than digits', () => {
+    assert.ok(estimateLabelWidth('禾木 6.7cm') > estimateLabelWidth('ab 6.7cm'));
+    assert.equal(estimateLabelWidth(''), 10);
   });
 });
 

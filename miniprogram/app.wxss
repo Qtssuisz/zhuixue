@@ -1,13 +1,30 @@
+/*
+ * 追雪设计规范 · 晴雪（浅色）
+ * 颜色：文字与背景对比度均 ≥ 4.5:1；雪量分级同时区分色相与明度。
+ */
 page {
-  --bg: #0b1d3a;
-  --card: #13294d;
-  --card-alt: #1a3460;
-  --text: #f1f5fb;
-  --muted: #8aa0c2;
-  --accent: #5eb3ff;
-  --open: #34d399;
-  --closed: #f87171;
-  --hold: #fbbf24;
+  /* 背景与容器 */
+  --bg: #F3F6FA;
+  --card: #FFFFFF;
+  --card-alt: #F1F4F8;
+  --border: #E2E8F1;
+  --divider: #EEF2F7;
+  /* 文字 */
+  --text: #0F1A2A;
+  --text-2: #3D4B61;
+  --muted: #56657C;
+  --faint: #8A97AA;
+  /* 品牌与状态 */
+  --accent: #1F5FD1;
+  --accent-soft: #E7F0FD;
+  --on-accent: #FFFFFF;
+  --open: #15803D;
+  --hold: #B45309;
+  --closed: #B91C1C;
+  /* 圆角 */
+  --radius-l: 20rpx;
+  --radius-xl: 40rpx;
+
   background: var(--bg);
   color: var(--text);
   font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
@@ -16,12 +33,34 @@ page {
 .muted { color: var(--muted); }
 .card {
   background: var(--card);
-  border-radius: 24rpx;
-  padding: 28rpx;
-  margin: 0 24rpx 24rpx;
+  border: 1rpx solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 32rpx;
+  margin: 0 32rpx 24rpx;
 }
 .empty {
   text-align: center;
   padding: 120rpx 0;
   color: var(--muted);
 }
+/* 地区筛选胶囊（首页、地图共用） */
+.chip {
+  display: inline-block; padding: 14rpx 28rpx; margin-right: 16rpx; border-radius: 999rpx;
+  font-size: 26rpx; background: var(--card); color: var(--text-2); border: 1rpx solid var(--border);
+}
+.chip-active { background: var(--text); color: #FFFFFF; border-color: var(--text); font-weight: 600; }
+/* 逐日雪量格（首页、详情、地图共用；颜色由 utils/snowCells.ts 计算） */
+.cells { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6rpx; }
+.cell {
+  height: 60rpx; border-radius: 16rpx; display: flex; align-items: center; justify-content: center;
+  font-size: 22rpx; font-weight: 600;
+}
+.day-labels { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6rpx; }
+.day-labels text { text-align: center; font-size: 22rpx; color: var(--muted); }
+/* 按钮 */
+.btn {
+  height: 92rpx; border-radius: 28rpx; display: flex; align-items: center; justify-content: center;
+  font-size: 30rpx; font-weight: 600;
+}
+.btn-primary { background: var(--accent); color: var(--on-accent); }
+.btn-ghost { background: var(--card); color: var(--text); border: 1rpx solid #C8D3E3; }

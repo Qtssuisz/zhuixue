@@ -2,29 +2,12 @@ import { SHOW_FACILITY_STATUS } from '../../config';
 import { FacilityStatus, Resort } from '../../models/types';
 import { conditionsClient, resortRepository, ResortNotFoundError } from '../../services/resortRepository';
 import { visibleConditions } from '../../utils/conditions';
-import { CONDITIONS_SOURCE_LABEL, DIFFICULTY_LABEL, FORECAST_SOURCE_LABEL, locationLabel, POWDER_LABEL, STATUS_LABEL } from '../../utils/labels';
+import { buildBars, ForecastBar, peakDay } from '../../utils/detail';
 import { isForecastStale } from '../../utils/forecast';
 import { formatUpdatedAt } from '../../utils/form';
-import { countOpen, dayLabel, powderLevel, sumSnowfall } from '../../utils/snow';
-
-type TabKey = 'forecast' | 'webcam' | 'status';
-const ALL_TABS: { key: TabKey; label: string }[] = [
-  { key: 'forecast', label: '预报' },
-  { key: 'webcam', label: '摄像头' },
-  { key: 'status', label: '缆车雪道' },
-];
-const TABS = ALL_TABS.filter((tab) => SHOW_FACILITY_STATUS || tab.key !== 'status');
-const BAR_MAX_HEIGHT_RPX = 200;
-const BAR_MIN_HEIGHT_RPX = 4;
-
-interface ForecastBar {
-  date: string;
-  label: string;
-  snowfallCm: number;
-  heightRpx: number;
-  tempText: string;
-  windKmh: number;
-}
+import { DIFFICULTY_LABEL, FORECAST_SOURCE_LABEL, locationLabel, STATUS_LABEL } from '../../utils/labels';
+import { sumSnowfall } from '../../utils/snow';
+import { formatSnowCm } from '../../utils/snowCells';
 
 interface StatusRow {
   id: string;
@@ -37,75 +20,53 @@ interface StatusRow {
 interface ResortView {
   name: string;
   subtitle: string;
-  /** 仅运营录入的真实雪况才有值 */
+  forecastAvailable: boolean;
+  snow5Text: string;
+  snow7Text: string;
+  peakText: string;
   conditions: { snowDepthCm: number; snowfall24hCm: number } | null;
-  snow3dCm: number;
-  snow7dCm: number;
-  powderText: string;
-  liftsText: string;
-  trailsText: string;
   conditionsText: string;
+  sourceText: string;
   latitude: number;
   longitude: number;
-  forecastAvailable: boolean;
-  forecastSourceText: string;
-}
-
-function buildBars(resort: Resort, today: Date): ForecastBar[] {
-  const maxSnow = Math.max(1, ...resort.forecast.map((day) => day.snowfallCm));
-  return resort.forecast.map((day) => ({
-    date: day.date,
-    label: dayLabel(day.date, today),
-    snowfallCm: day.snowfallCm,
-    heightRpx: Math.max(BAR_MIN_HEIGHT_RPX, Math.round((day.snowfallCm / maxSnow) * BAR_MAX_HEIGHT_RPX)),
-    tempText: `${day.tempMinC}°/${day.tempMaxC}°`,
-    windKmh: day.windKmh,
-  }));
 }
 
 /** 「天气数据：和风天气 · 今天 14:05 更新」；超过 3 小时未更新时提示可能已过期 */
-function describeForecastSource(resort: Resort, now: Date): string {
+function describeSource(resort: Resort, now: Date): string {
   const source = resort.forecastAttribution ?? FORECAST_SOURCE_LABEL[resort.forecastSource];
   if (!resort.forecastUpdatedAt) return source;
   const stale = isForecastStale(resort.forecastUpdatedAt, now) ? '（可能已过期）' : '';
   return `${source} · ${formatUpdatedAt(resort.forecastUpdatedAt, now)} 更新${stale}`;
 }
 
-function buildView(resort: Resort): ResortView {
-  const lifts = countOpen(resort.lifts);
-  const trails = countOpen(resort.trails);
-  const snow7d = sumSnowfall(resort.forecast, 7);
+function buildView(resort: Resort, now: Date): ResortView {
+  const available = resort.forecastSource !== 'unavailable';
+  const today = resort.forecast[0];
+  const location = locationLabel(resort.province, resort.region);
   return {
     name: resort.name,
-    subtitle: locationLabel(resort.province, resort.region),
+    subtitle: today && available ? `${location} · 今日 ${today.tempMinC}° / ${today.tempMaxC}°` : location,
+    forecastAvailable: available,
+    snow5Text: available ? formatSnowCm(sumSnowfall(resort.forecast, 5)) || '0' : '—',
+    snow7Text: available ? formatSnowCm(sumSnowfall(resort.forecast, 7)) || '0' : '—',
+    peakText: (available && peakDay(resort.forecast, now)) || '无',
     conditions: visibleConditions(resort),
-    snow3dCm: sumSnowfall(resort.forecast, 3),
-    snow7dCm: snow7d,
-    powderText: POWDER_LABEL[powderLevel(snow7d)],
-    liftsText: `${lifts.open}/${lifts.total}`,
-    trailsText: `${trails.open}/${trails.total}`,
-    conditionsText: resort.conditionsUpdatedAt
-      ? `${CONDITIONS_SOURCE_LABEL.live} · ${formatUpdatedAt(resort.conditionsUpdatedAt, new Date())} 更新`
-      : '',
+    conditionsText: resort.conditionsUpdatedAt ? `雪场实况 · ${formatUpdatedAt(resort.conditionsUpdatedAt, now)} 更新` : '',
+    sourceText: describeSource(resort, now),
     latitude: resort.latitude,
     longitude: resort.longitude,
-    forecastAvailable: resort.forecastSource !== 'unavailable',
-    forecastSourceText: describeForecastSource(resort, new Date()),
   };
 }
 
 Page({
   data: {
-    tabs: TABS,
-    showFacilityStatus: SHOW_FACILITY_STATUS,
-    activeTab: 'forecast' as TabKey,
     loading: true,
     errorText: '',
     view: null as ResortView | null,
     bars: [] as ForecastBar[],
     lifts: [] as StatusRow[],
     trails: [] as StatusRow[],
-    webcams: [] as Resort['webcams'],
+    showFacilityStatus: SHOW_FACILITY_STATUS,
     isAdmin: false,
     resortId: '',
   },
@@ -133,11 +94,12 @@ Page({
 
   async loadResort() {
     try {
+      const now = new Date();
       const resort = await resortRepository.getResort(this.data.resortId);
-      wx.setNavigationBarTitle({ title: resort.name });
+      wx.setNavigationBarTitle({ title: resort.shortName });
       this.setData({
-        view: buildView(resort),
-        bars: buildBars(resort, new Date()),
+        view: buildView(resort, now),
+        bars: buildBars(resort.forecast, now),
         lifts: resort.lifts.map((lift) => ({
           id: lift.id, name: lift.name, tag: '缆车', status: lift.status, statusText: STATUS_LABEL[lift.status],
         })),
@@ -145,7 +107,6 @@ Page({
           id: trail.id, name: trail.name, tag: DIFFICULTY_LABEL[trail.difficulty],
           status: trail.status, statusText: STATUS_LABEL[trail.status],
         })),
-        webcams: resort.webcams,
       });
     } catch (error) {
       const text = error instanceof ResortNotFoundError ? '没有找到这个雪场' : `加载失败：${String(error)}`;
@@ -162,10 +123,6 @@ Page({
     });
   },
 
-  onTabTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { key: TabKey }>) {
-    this.setData({ activeTab: event.currentTarget.dataset.key });
-  },
-
   onNavigateTap() {
     const view = this.data.view;
     if (!view) return;
@@ -174,6 +131,6 @@ Page({
 
   onShareAppMessage() {
     const view = this.data.view;
-    return { title: view && view.forecastAvailable ? `${view.name} 未来7天降雪约 ${view.snow7dCm}cm` : '追雪' };
+    return { title: view && view.forecastAvailable ? `${view.name} 未来5天降雪约 ${view.snow5Text}cm` : '追雪' };
   },
 });
