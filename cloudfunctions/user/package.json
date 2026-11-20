@@ -1,0 +1,10 @@
+{
+  "name": "user",
+  "version": "1.0.0",
+  "private": true,
+  "description": "用户关注列表读写（按 openid 隔离）。由 server/user 编译生成 JS，勿直接修改 .js 文件。",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "4.0.2"
+  }
+}

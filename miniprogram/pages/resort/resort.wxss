@@ -3,7 +3,7 @@ page { padding-bottom: 200rpx; }
 .header-text { display: flex; flex-direction: column; min-width: 0; }
 .title { font-size: 46rpx; font-weight: 700; line-height: 1.35; }
 .subtitle { font-size: 26rpx; color: var(--muted); margin-top: 8rpx; }
-.edit-link { flex: none; margin-left: 24rpx; padding: 12rpx 24rpx; font-size: 24rpx; color: var(--accent); border: 1rpx solid var(--accent); border-radius: 999rpx; }
+.edit-link { flex: none; margin-top: 16rpx; padding: 12rpx 24rpx; font-size: 24rpx; color: var(--accent); border: 1rpx solid var(--accent); border-radius: 999rpx; }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16rpx; }
 .stat { display: flex; flex-direction: column; }
 .stat-value { font-size: 52rpx; font-weight: 700; }
@@ -31,3 +31,6 @@ page { padding-bottom: 200rpx; }
 .source { display: block; margin: 8rpx 40rpx 0; font-size: 22rpx; color: var(--muted); line-height: 1.6; }
 .actions { position: fixed; left: 0; right: 0; bottom: 0; padding: 24rpx 32rpx calc(24rpx + env(safe-area-inset-bottom)); background: var(--bg); }
 .btn-hover { opacity: 0.8; }
+.header-actions { flex: none; margin-left: 24rpx; display: flex; flex-direction: column; align-items: flex-end; }
+.follow-btn { min-height: 72rpx; padding: 0 28rpx; display: flex; align-items: center; border-radius: 999rpx; border: 1rpx solid var(--accent); color: var(--accent); font-size: 26rpx; font-weight: 600; background: var(--card); }
+.follow-on { background: var(--accent); color: #FFFFFF; }

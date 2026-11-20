@@ -1,0 +1,8 @@
+.guide {
+  margin: 16rpx 32rpx; padding: 56rpx 40rpx; border-radius: var(--radius-xl); background: var(--accent-soft);
+  border: 1rpx solid #CFE2FB; display: flex; flex-direction: column; align-items: center; text-align: center;
+}
+.guide-title { font-size: 34rpx; font-weight: 700; }
+.guide-sub { font-size: 26rpx; color: var(--text-2); margin-top: 12rpx; }
+.guide-btn { margin-top: 36rpx; padding: 22rpx 56rpx; border-radius: 999rpx; background: var(--accent); color: #FFFFFF; font-size: 28rpx; font-weight: 600; }
+.more-link { text-align: center; padding: 16rpx 32rpx 56rpx; font-size: 26rpx; color: var(--accent); }

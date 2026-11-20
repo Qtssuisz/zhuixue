@@ -19,6 +19,8 @@ export interface HomeRow {
   daily: number[];
   /** 逐日迷你柱状图；由 withBars 按同一尺子填充 */
   bars: MiniBar[];
+  /** 当前用户是否关注 */
+  followed: boolean;
 }
 
 export function toHomeRow(resort: Resort): HomeRow {
@@ -35,6 +37,7 @@ export function toHomeRow(resort: Resort): HomeRow {
     cells: available ? resort.forecast.map((day) => snowCell(day.snowfallCm)) : [],
     daily: available ? resort.forecast.map((day) => day.snowfallCm) : [],
     bars: [],
+    followed: false,
   };
 }
 
@@ -112,4 +115,28 @@ export function homeHeadline(groups: readonly RegionGroup[]): string {
 export function withBars(rows: readonly HomeRow[]): HomeRow[] {
   const scale = barScale(rows.flatMap((row) => row.daily));
   return rows.map((row) => ({ ...row, bars: miniBars(row.daily, scale) }));
+}
+
+/** 标记关注状态 */
+export function markFollowed(rows: readonly HomeRow[], followIds: readonly string[]): HomeRow[] {
+  return rows.map((row) => ({ ...row, followed: followIds.includes(row.id) }));
+}
+
+/** 「我关注的」：按关注先后顺序；目录里已不存在的 id 忽略 */
+export function followedRows(rows: readonly HomeRow[], followIds: readonly string[]): HomeRow[] {
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return followIds
+    .map((id) => byId.get(id))
+    .filter((row): row is HomeRow => row !== undefined)
+    .map((row) => ({ ...row, followed: true }));
+}
+
+/** 关注页页头：中性陈述有几家有雪 */
+export function followsHeadline(rows: readonly HomeRow[]): string {
+  if (rows.length === 0) return '还没有关注的雪场';
+  const available = rows.filter((row) => row.available);
+  if (available.length === 0) return `${rows.length} 家关注 · 预报暂不可用`;
+  const snowy = available.filter(isSnowy).length;
+  if (snowy === 0) return `${rows.length} 家关注 · 未来 ${HOME_WINDOW_DAYS} 天都没有明显降雪`;
+  return `${rows.length} 家关注 · 其中 ${snowy} 家未来 ${HOME_WINDOW_DAYS} 天有降雪`;
 }

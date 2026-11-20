@@ -48,6 +48,13 @@ tests/          node:test 单元测试
 - 拉取失败时保留上次成功的数据；页面显示「更新时间」，超过 3 小时提示可能已过期。
 - 手动刷新：`{ action: 'refresh' }`，受每家 50 分钟最短间隔限制。
 
+## 关注
+
+- 云函数 `user`（源码 `server/user/`）：`getFollows` / `setFollows`，按 openid 隔离，每人只能读写自己的列表；雪场 id 校验、去重、最多 50 家。
+- 集合 `user_follows`（权限：无权限 ADMINONLY），文档 `_id` 为 openid。
+- 小程序端 `services/followStore.ts`：本地存储副本保证首屏秒开与离线可用，云端为准；切换关注立即生效，云端保存失败自动回滚并提示。
+- 开屏页为「关注」标签，其次「雪场」（按地区浏览）与「地图」。
+
 ## 雪场目录
 
 - 唯一数据源 `catalog/resorts.json`（坐标来自 OpenStreetMap，WGS-84）；修改后运行 `npm run gen:catalog` 生成小程序端与云函数端代码，测试会校验三者一致。

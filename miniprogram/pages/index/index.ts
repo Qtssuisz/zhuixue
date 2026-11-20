@@ -56,9 +56,4 @@ Page({
   onRegionTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { region: string }>) {
     wx.navigateTo({ url: `/pages/region/region?name=${encodeURIComponent(event.currentTarget.dataset.region)}` });
   },
-
-  /** 运营入口：长按标题进入雪况管理（权限由云函数校验）。 */
-  onTitleLongPress() {
-    wx.navigateTo({ url: '/pages/admin/admin' });
-  },
 });

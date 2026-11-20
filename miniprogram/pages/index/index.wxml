@@ -2,7 +2,7 @@
 
 <view class="page-header">
   <text class="page-kicker">{{dateText}} · 和风天气</text>
-  <text class="page-title" bindlongpress="onTitleLongPress">这周去哪滑？</text>
+  <text class="page-title">这周去哪滑？</text>
   <text class="page-sub">{{headline}}</text>
 </view>
 
