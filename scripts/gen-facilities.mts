@@ -42,8 +42,10 @@ for (const [resortId, list] of Object.entries(facilities) as [string, Record<str
     kinds.forEach((k) => { if (!KINDS.has(k)) throw new Error(`${resortId}/${f.id}: 未知类型 ${k}`); });
     const src = sources[f.source as string];
     if (!src) throw new Error(`${resortId}/${f.id}: 未知来源 ${f.source}`);
-    const lift = lifts.find((l) => l.name === f.lift);
-    if (!lift) throw new Error(`${resortId}/${f.id}: 找不到缆车「${f.lift}」`);
+    const matches = lifts.filter((l) => l.name === f.lift);
+    if (matches.length === 0) throw new Error(`${resortId}/${f.id}: 找不到缆车「${f.lift}」`);
+    if (matches.length > 1) throw new Error(`${resortId}/${f.id}: 有 ${matches.length} 条同名缆车「${f.lift}」，无法确定站点`);
+    const lift = matches[0];
     const stats = STATS[resortId]?.lifts[String(lift.id)];
     // 统一成自下而上的折线
     const upward = stats?.reversed ? [...lift.points].reverse() : lift.points;
@@ -58,8 +60,10 @@ for (const [resortId, list] of Object.entries(facilities) as [string, Record<str
       const frac = (i - 1 + ((f.elevationM as number) - p[i - 1]) / Math.max(1, p[i] - p[i - 1])) / (p.length - 1);
       at = along(upward, frac);
     } else throw new Error(`${resortId}/${f.id}: at 只能是 top/bottom/mid`);
-    // OSM 里有的缆车只叫「G」，补成「G 索」读起来更自然
-    const liftLabel = /索/.test(f.lift as string) ? (f.lift as string) : `${f.lift} 索`;
+    // OSM 里有的缆车只叫「G」，补成「G 索」读起来更自然；已经带缆车类型的名字不再补
+    // OSM 名字太长时可在 catalog 里写 liftLabel 只用于显示
+    const shown = (f.liftLabel ?? f.lift) as string;
+    const liftLabel = /索|缆车|吊椅|吊厢|吊车|拖牵|魔毯|lift/i.test(shown) ? shown : /号$/.test(shown) ? `${shown}索` : `${shown} 索`;
     const where = f.at === 'mid' ? `${liftLabel} 中站` : `${liftLabel}${f.at === 'top' ? '上站' : '下站'}`;
     return {
       id: f.id, name: f.name, kinds, where,

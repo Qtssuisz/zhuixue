@@ -1,37 +1,701 @@
 {
   "note": "雪场设施关键点：只收录官方雪道图 / 官网上能确认的设施，位置挂在对应缆车站上（top 上站、bottom 下站、mid 中站按海拔），对不上的不收。官方图仅用于读取事实信息，不在小程序内展示。",
   "sources": {
-    "beidahu-2025": { "title": "北大湖滑雪度假区 2025—2026 雪季雪道导览图", "url": "https://www.beidahu.com/about/6.html", "year": 2025 },
-    "wanlong-2025": { "title": "萬龍度假天堂雪道全景图（2025.10 版，张家口市万龙运动旅游有限公司）", "url": "https://skimap.org/skiareas/view/1181", "year": 2025 },
-    "genting-2017": { "title": "密苑云顶乐园雪道图（2017）", "url": "https://skimap.org/skimaps/view/14561", "year": 2017 },
-    "thaiwoo-2018": { "title": "太舞滑雪小镇雪道图（2018）", "url": "https://skimap.org/skimaps/view/14563", "year": 2018 },
-    "songhuahu-2025": { "title": "松花湖度假区雪道图（2025）", "url": "https://skimap.org/skimaps/view/42548", "year": 2025 }
+    "beidahu-2025": {
+      "title": "北大湖滑雪度假区 2025—2026 雪季雪道导览图",
+      "url": "https://www.beidahu.com/about/6.html",
+      "year": 2025
+    },
+    "wanlong-2025": {
+      "title": "萬龍度假天堂雪道全景图（2025.10 版，张家口市万龙运动旅游有限公司）",
+      "url": "https://skimap.org/skiareas/view/1181",
+      "year": 2025
+    },
+    "genting-2017": {
+      "title": "密苑云顶乐园雪道图（2017）",
+      "url": "https://skimap.org/skimaps/view/14561",
+      "year": 2017
+    },
+    "thaiwoo-2018": {
+      "title": "太舞滑雪小镇雪道图（2018）",
+      "url": "https://skimap.org/skimaps/view/14563",
+      "year": 2018
+    },
+    "songhuahu-2025": {
+      "title": "松花湖度假区雪道图（2025）",
+      "url": "https://skimap.org/skimaps/view/42548",
+      "year": 2025
+    },
+    "fulong-2025": {
+      "title": "富龙滑雪场总览地图（2025 版）",
+      "url": "https://skimap.org/skimaps/view/43408",
+      "year": 2025
+    },
+    "yinhe-2025": {
+      "title": "翠云山银河滑雪场雪道图（2025 版）",
+      "url": "https://skimap.org/skimaps/view/43436",
+      "year": 2025
+    },
+    "duolemeidi-2017": {
+      "title": "多乐美地滑雪地图 DUOLEMEIDI SKI MAP（塞北雪山公园）",
+      "url": "https://skimap.org/skimaps/view/43418",
+      "year": 2017
+    },
+    "shijinglong-2020": {
+      "title": "万科石京龙滑雪场雪道图 2020-2021",
+      "url": "https://skimap.org/skimaps/view/30644",
+      "year": 2020
+    },
+    "yuyang-2025": {
+      "title": "北京渔阳国际度假村导览图",
+      "url": "https://skimap.org/skimaps/view/43468",
+      "year": 2025
+    },
+    "huaibei-2018": {
+      "title": "北京怀北国际滑雪场雪道示意图",
+      "url": "https://skimap.org/skimaps/view/15194",
+      "year": 2018
+    },
+    "wanfeng-2023": {
+      "title": "万峰通化滑雪度假区滑雪场路线导视图",
+      "url": "https://skimap.org/skimaps/view/37923",
+      "year": 2023
+    },
+    "changbaishan-2025": {
+      "title": "长白山华美胜地国际度假区雪道路线图（WILD WORLD 山地滑雪场）",
+      "url": "https://skimap.org/skimaps/view/43412",
+      "year": 2025
+    },
+    "yabuli-2025": {
+      "title": "亚布力阳光滑雪场雪道图（2025）",
+      "url": "https://skimap.org/skimaps/view/43411",
+      "year": 2025
+    },
+    "koktokay-2023": {
+      "title": "可可托海国际滑雪度假区雪道图（2023-2024雪季）",
+      "url": "https://skimap.org/skimaps/view/43413",
+      "year": 2023
+    },
+    "jiangjunshan-2024": {
+      "title": "将军山国际滑雪度假区滑雪地图",
+      "url": "https://skimap.org/skimaps/view/43437",
+      "year": 2024
+    },
+    "hemu-2025": {
+      "title": "禾木吉克普林国际滑雪度假区导视图",
+      "url": "https://skimap.org/skimaps/view/43414",
+      "year": 2025
+    },
+    "silkroad-2018": {
+      "title": "丝绸之路国际度假区雪道全景图",
+      "url": "https://skimap.org/skimaps/view/21680",
+      "year": 2018
+    }
   },
   "facilities": {
     "beidahu": [
-      { "id": "dingmen", "name": "顶门小木屋 · %Arabica", "kinds": ["food", "cafe", "toilet"], "lift": "G", "at": "top", "source": "beidahu-2025" },
-      { "id": "service-center", "name": "滑雪综合服务中心", "kinds": ["service"], "lift": "G", "at": "bottom", "source": "beidahu-2025" }
+      {
+        "id": "dingmen",
+        "name": "顶门小木屋 · %Arabica",
+        "kinds": [
+          "food",
+          "cafe",
+          "toilet"
+        ],
+        "lift": "G",
+        "at": "top",
+        "source": "beidahu-2025"
+      },
+      {
+        "id": "service-center",
+        "name": "滑雪综合服务中心",
+        "kinds": [
+          "service"
+        ],
+        "lift": "G",
+        "at": "bottom",
+        "source": "beidahu-2025"
+      }
     ],
     "wanlong": [
-      { "id": "lodge", "name": "万龙木屋", "kinds": ["food", "toilet"], "lift": "一索", "at": "top", "source": "wanlong-2025" },
-      { "id": "loong-cafe", "name": "半山雪 · Loong Café", "kinds": ["cafe", "food", "toilet"], "lift": "二索", "at": "top", "source": "wanlong-2025" },
-      { "id": "julong", "name": "聚龙殿 · 龙宫酒店", "kinds": ["service", "ticket", "rental", "food", "aid", "toilet"], "lift": "一索", "at": "bottom", "source": "wanlong-2025" }
+      {
+        "id": "lodge",
+        "name": "万龙木屋",
+        "kinds": [
+          "food",
+          "toilet"
+        ],
+        "lift": "一索",
+        "at": "top",
+        "source": "wanlong-2025"
+      },
+      {
+        "id": "loong-cafe",
+        "name": "半山雪 · Loong Café",
+        "kinds": [
+          "cafe",
+          "food",
+          "toilet"
+        ],
+        "lift": "二索",
+        "at": "top",
+        "source": "wanlong-2025"
+      },
+      {
+        "id": "julong",
+        "name": "聚龙殿 · 龙宫酒店",
+        "kinds": [
+          "service",
+          "ticket",
+          "rental",
+          "food",
+          "aid",
+          "toilet"
+        ],
+        "lift": "一索",
+        "at": "bottom",
+        "source": "wanlong-2025"
+      }
     ],
     "genting": [
-      { "id": "jinhuage", "name": "金花阁", "kinds": ["food", "cafe", "toilet", "aid"], "lift": "1索", "at": "top", "source": "genting-2017" },
-      { "id": "grand-hotel", "name": "云顶大酒店", "kinds": ["ticket", "food", "cafe", "toilet", "aid"], "lift": "1索", "at": "bottom", "source": "genting-2017" },
-      { "id": "genting-world", "name": "云顶世界", "kinds": ["ticket", "food", "cafe", "toilet"], "lift": "5索", "at": "bottom", "source": "genting-2017" }
+      {
+        "id": "jinhuage",
+        "name": "金花阁",
+        "kinds": [
+          "food",
+          "cafe",
+          "toilet",
+          "aid"
+        ],
+        "lift": "1索",
+        "at": "top",
+        "source": "genting-2017"
+      },
+      {
+        "id": "grand-hotel",
+        "name": "云顶大酒店",
+        "kinds": [
+          "ticket",
+          "food",
+          "cafe",
+          "toilet",
+          "aid"
+        ],
+        "lift": "1索",
+        "at": "bottom",
+        "source": "genting-2017"
+      },
+      {
+        "id": "genting-world",
+        "name": "云顶世界",
+        "kinds": [
+          "ticket",
+          "food",
+          "cafe",
+          "toilet"
+        ],
+        "lift": "5索",
+        "at": "bottom",
+        "source": "genting-2017"
+      }
     ],
     "thaiwoo": [
-      { "id": "peak-2160", "name": "2160 餐厅", "kinds": ["food", "toilet", "aid"], "lift": "4索 - 时空隧道", "at": "top", "source": "thaiwoo-2018" },
-      { "id": "alpine-lodge", "name": "阿尔卑斯小屋（4 索中站）", "kinds": ["food", "aid"], "lift": "4索 - 时空隧道", "at": "mid", "elevationM": 2003, "source": "thaiwoo-2018" },
-      { "id": "galaxy-top", "name": "9 索上站", "kinds": ["toilet"], "lift": "9索 - 星际快车", "at": "top", "source": "thaiwoo-2018" },
-      { "id": "galaxy-bottom", "name": "9 索下站", "kinds": ["food"], "lift": "9索 - 星际快车", "at": "bottom", "source": "thaiwoo-2018" },
-      { "id": "village", "name": "太舞小镇服务区（4 索下站）", "kinds": ["service", "ticket", "rental", "toilet", "aid"], "lift": "4索 - 时空隧道", "at": "bottom", "source": "thaiwoo-2018" }
+      {
+        "id": "peak-2160",
+        "name": "2160 餐厅",
+        "kinds": [
+          "food",
+          "toilet",
+          "aid"
+        ],
+        "lift": "4索 - 时空隧道",
+        "at": "top",
+        "source": "thaiwoo-2018"
+      },
+      {
+        "id": "alpine-lodge",
+        "name": "阿尔卑斯小屋（4 索中站）",
+        "kinds": [
+          "food",
+          "aid"
+        ],
+        "lift": "4索 - 时空隧道",
+        "at": "mid",
+        "elevationM": 2003,
+        "source": "thaiwoo-2018"
+      },
+      {
+        "id": "galaxy-top",
+        "name": "9 索上站",
+        "kinds": [
+          "toilet"
+        ],
+        "lift": "9索 - 星际快车",
+        "at": "top",
+        "source": "thaiwoo-2018"
+      },
+      {
+        "id": "galaxy-bottom",
+        "name": "9 索下站",
+        "kinds": [
+          "food"
+        ],
+        "lift": "9索 - 星际快车",
+        "at": "bottom",
+        "source": "thaiwoo-2018"
+      },
+      {
+        "id": "village",
+        "name": "太舞小镇服务区（4 索下站）",
+        "kinds": [
+          "service",
+          "ticket",
+          "rental",
+          "toilet",
+          "aid"
+        ],
+        "lift": "4索 - 时空隧道",
+        "at": "bottom",
+        "source": "thaiwoo-2018"
+      }
     ],
     "songhuahu": [
-      { "id": "jilin-one", "name": "吉林 ONE", "kinds": ["food", "toilet"], "lift": "A索", "at": "top", "source": "songhuahu-2025" },
-      { "id": "service-center", "name": "滑雪服务中心", "kinds": ["service", "ticket", "rental", "aid", "toilet"], "lift": "A索", "at": "bottom", "source": "songhuahu-2025" }
+      {
+        "id": "jilin-one",
+        "name": "吉林 ONE",
+        "kinds": [
+          "food",
+          "toilet"
+        ],
+        "lift": "A索",
+        "at": "top",
+        "source": "songhuahu-2025"
+      },
+      {
+        "id": "service-center",
+        "name": "滑雪服务中心",
+        "kinds": [
+          "service",
+          "ticket",
+          "rental",
+          "aid",
+          "toilet"
+        ],
+        "lift": "A索",
+        "at": "bottom",
+        "source": "songhuahu-2025"
+      }
+    ],
+    "fulong": [
+      {
+        "id": "sijiting",
+        "name": "四季厅（滑雪服务大厅）",
+        "kinds": [
+          "service",
+          "ticket",
+          "rental",
+          "food",
+          "cafe",
+          "toilet"
+        ],
+        "lift": "L1",
+        "at": "bottom",
+        "source": "fulong-2025"
+      },
+      {
+        "id": "lanshan",
+        "name": "岚山餐厅",
+        "kinds": [
+          "food",
+          "aid",
+          "toilet"
+        ],
+        "lift": "L1",
+        "at": "top",
+        "source": "fulong-2025"
+      }
+    ],
+    "yinhe": [
+      {
+        "id": "xuejudating",
+        "name": "雪具大厅",
+        "kinds": [
+          "service",
+          "rental"
+        ],
+        "lift": "缆车A",
+        "at": "bottom",
+        "source": "yinhe-2025"
+      }
+    ],
+    "duolemeidi": [
+      {
+        "id": "base-lodge",
+        "name": "缆车下站服务楼",
+        "kinds": [
+          "service",
+          "rental",
+          "food",
+          "toilet"
+        ],
+        "lift": "1号高速缆车",
+        "at": "bottom",
+        "source": "duolemeidi-2017"
+      },
+      {
+        "id": "first-aid",
+        "name": "急救中心",
+        "kinds": [
+          "aid"
+        ],
+        "lift": "1号高速缆车",
+        "at": "bottom",
+        "source": "duolemeidi-2017"
+      }
+    ],
+    "shijinglong": [
+      {
+        "id": "medical",
+        "name": "医务室",
+        "kinds": [
+          "aid"
+        ],
+        "lift": "2人吊椅B",
+        "at": "bottom",
+        "source": "shijinglong-2020"
+      }
+    ],
+    "yuyang": [
+      {
+        "id": "a-base",
+        "name": "四人吊车下站 · 洗手间/医务室",
+        "kinds": [
+          "toilet",
+          "aid"
+        ],
+        "lift": "A索",
+        "at": "bottom",
+        "source": "yuyang-2025"
+      }
+    ],
+    "huaibei": [
+      {
+        "id": "infirmary",
+        "name": "医务室",
+        "kinds": [
+          "aid"
+        ],
+        "lift": "双人吊椅",
+        "at": "bottom",
+        "source": "huaibei-2018"
+      },
+      {
+        "id": "gear-hall",
+        "name": "雪具服务大厅",
+        "kinds": [
+          "rental",
+          "ticket",
+          "service",
+          "food",
+          "toilet"
+        ],
+        "lift": "双人吊椅",
+        "at": "bottom",
+        "source": "huaibei-2018"
+      }
+    ],
+    "wanfeng": [
+      {
+        "id": "mtn-service",
+        "name": "山地运动服务中心",
+        "kinds": [
+          "service",
+          "ticket",
+          "cafe",
+          "toilet"
+        ],
+        "lift": "C索",
+        "at": "bottom",
+        "source": "wanfeng-2023"
+      },
+      {
+        "id": "banshan",
+        "name": "伴山餐厅",
+        "kinds": [
+          "food",
+          "cafe",
+          "toilet"
+        ],
+        "lift": "A索",
+        "at": "top",
+        "source": "wanfeng-2023"
+      }
+    ],
+    "changbaishan": [
+      {
+        "id": "visitor-hall",
+        "name": "游客滑雪大厅",
+        "kinds": [
+          "food",
+          "cafe",
+          "toilet"
+        ],
+        "lift": "Lift D",
+        "at": "bottom",
+        "source": "changbaishan-2025"
+      },
+      {
+        "id": "clubmed-hall",
+        "name": "CLUB MED 滑雪大厅 · 医务室",
+        "kinds": [
+          "aid"
+        ],
+        "lift": "Lift C",
+        "at": "bottom",
+        "source": "changbaishan-2025"
+      }
+    ],
+    "yabuli": [
+      {
+        "id": "tourist-center",
+        "name": "游客服务中心",
+        "kinds": [
+          "service",
+          "ticket",
+          "rental",
+          "food",
+          "cafe",
+          "toilet"
+        ],
+        "lift": "A索 亚布力阳光 对客开放区",
+        "at": "bottom",
+        "source": "yabuli-2025",
+        "liftLabel": "A索"
+      },
+      {
+        "id": "muyunlou",
+        "name": "沐云楼高山精品酒店",
+        "kinds": [
+          "food",
+          "cafe",
+          "toilet"
+        ],
+        "lift": "A索 亚布力阳光 对客开放区",
+        "at": "top",
+        "source": "yabuli-2025",
+        "liftLabel": "A索"
+      }
+    ],
+    "koktokay": [
+      {
+        "id": "station3100",
+        "name": "3100 滑雪驿站",
+        "kinds": [
+          "service",
+          "food",
+          "toilet"
+        ],
+        "lift": "2索 红索上段",
+        "at": "top",
+        "source": "koktokay-2023"
+      },
+      {
+        "id": "station2900",
+        "name": "2900 滑雪驿站",
+        "kinds": [
+          "service",
+          "food",
+          "toilet"
+        ],
+        "lift": "4索 灰缆",
+        "at": "top",
+        "source": "koktokay-2023"
+      },
+      {
+        "id": "station2500",
+        "name": "2500 滑雪驿站",
+        "kinds": [
+          "service",
+          "food",
+          "toilet"
+        ],
+        "lift": "2索 红索下段",
+        "at": "top",
+        "source": "koktokay-2023"
+      },
+      {
+        "id": "xijie48",
+        "name": "西街48",
+        "kinds": [
+          "service",
+          "food",
+          "toilet"
+        ],
+        "lift": "4索 灰缆",
+        "at": "bottom",
+        "source": "koktokay-2023"
+      },
+      {
+        "id": "hall2200",
+        "name": "2200 滑雪服务大厅",
+        "kinds": [
+          "service",
+          "ticket",
+          "food",
+          "toilet"
+        ],
+        "lift": "2索 红索下段",
+        "at": "bottom",
+        "source": "koktokay-2023"
+      },
+      {
+        "id": "hall1900",
+        "name": "1900 滑雪服务大厅",
+        "kinds": [
+          "service",
+          "ticket",
+          "food",
+          "toilet"
+        ],
+        "lift": "1索",
+        "at": "bottom",
+        "source": "koktokay-2023"
+      }
+    ],
+    "jiangjunshan": [
+      {
+        "id": "guangmingding",
+        "name": "光明顶游客服务中心",
+        "kinds": [
+          "service",
+          "food",
+          "toilet"
+        ],
+        "lift": "3号箱式缆车",
+        "at": "top",
+        "source": "jiangjunshan-2024"
+      },
+      {
+        "id": "servicecenterb",
+        "name": "游客服务中心B区",
+        "kinds": [
+          "service",
+          "ticket",
+          "food",
+          "toilet"
+        ],
+        "lift": "3号箱式缆车",
+        "at": "bottom",
+        "source": "jiangjunshan-2024"
+      },
+      {
+        "id": "xuejudating",
+        "name": "雪具大厅",
+        "kinds": [
+          "service",
+          "ticket",
+          "rental",
+          "food",
+          "toilet"
+        ],
+        "lift": "5号箱式缆车",
+        "at": "bottom",
+        "source": "jiangjunshan-2024"
+      }
+    ],
+    "hemu": [
+      {
+        "id": "xiqu",
+        "name": "西区服务大厅",
+        "kinds": [
+          "service",
+          "ticket",
+          "aid",
+          "food",
+          "toilet"
+        ],
+        "lift": "3号索道",
+        "at": "bottom",
+        "source": "hemu-2025"
+      },
+      {
+        "id": "dongqu",
+        "name": "东区服务大厅",
+        "kinds": [
+          "service",
+          "ticket",
+          "aid",
+          "food",
+          "toilet"
+        ],
+        "lift": "1号索道",
+        "at": "bottom",
+        "source": "hemu-2025"
+      },
+      {
+        "id": "feiyuntai",
+        "name": "飞云台服务中心",
+        "kinds": [
+          "service",
+          "aid",
+          "food",
+          "toilet"
+        ],
+        "lift": "3号索道",
+        "at": "top",
+        "source": "hemu-2025"
+      },
+      {
+        "id": "wangyuntai",
+        "name": "望云台服务中心",
+        "kinds": [
+          "service",
+          "aid",
+          "food",
+          "toilet"
+        ],
+        "lift": "1号索道",
+        "at": "top",
+        "source": "hemu-2025"
+      },
+      {
+        "id": "guanyuntai",
+        "name": "观云台服务中心",
+        "kinds": [
+          "service",
+          "aid",
+          "food",
+          "toilet"
+        ],
+        "lift": "4号索道",
+        "at": "top",
+        "source": "hemu-2025"
+      },
+      {
+        "id": "hemuzhidian",
+        "name": "禾木之巅服务中心",
+        "kinds": [
+          "service",
+          "aid",
+          "food",
+          "toilet"
+        ],
+        "lift": "6号索道",
+        "at": "top",
+        "source": "hemu-2025"
+      }
+    ],
+    "silkroad": [
+      {
+        "id": "aiwenmuwu",
+        "name": "艾文木屋",
+        "kinds": [
+          "food"
+        ],
+        "lift": "3号",
+        "at": "top",
+        "source": "silkroad-2018"
+      }
     ]
   }
 }
