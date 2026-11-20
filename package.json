@@ -9,7 +9,8 @@
     "build:cloud": "tsc -p tsconfig.server.json && tsc -p tsconfig.conditions.json && tsc -p tsconfig.user.json && tsc -p tsconfig.status.json",
     "gen:catalog": "node scripts/gen-catalog.mjs",
     "export:trails": "node scripts/export-trails.mts",
-    "gen:facility-icons": "node scripts/gen-facility-icons.mts"
+    "gen:facility-icons": "node scripts/gen-facility-icons.mts",
+    "gen:map-pins": "node scripts/gen-map-pins.mts"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",

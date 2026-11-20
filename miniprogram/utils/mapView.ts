@@ -4,7 +4,10 @@ import { sumSnowfall } from './snow';
 import { formatSnowCm, SNOW_BINS, SnowBin, snowBin } from './snowCells';
 
 export const MAP_FORECAST_DAYS = 5;
-const MARKER_SIZE_PX = 20;
+/** 图钉 24×32，尖端落在雪场位置；选中时放大一号 */
+const PIN_W = 24;
+const PIN_H = 32;
+const PIN_SELECTED_SCALE = 1.25;
 /** 缩放到这一级以下：每个地区合成一个气泡；以上展开成各家雪场 */
 export const REGION_SPLIT_SCALE = 7;
 /** 地区气泡的 marker id 从这里起（雪场用 0…N-1） */
@@ -39,15 +42,15 @@ export const SNOW_LEGEND: SnowLegendItem[] = [...SNOW_BINS].reverse().map((bin) 
   id: bin.id, label: bin.label, color: bin.dot, tick: bin.minCm > 0 ? String(bin.minCm) : '',
 }));
 
-/** 圆点图标按色阶档位编号：/assets/marker-0.png（无雪）… marker-6.png（30cm+） */
+/** 图钉图标按色阶档位编号：/assets/pin-0.png（无雪）… pin-6.png（30cm+），由 scripts/gen-map-pins.mts 生成 */
 export function markerIconPath(binId: SnowBin['id']): string {
-  return `/assets/marker-${SNOW_BINS.findIndex((bin) => bin.id === binId)}.png`;
+  return `/assets/pin-${SNOW_BINS.findIndex((bin) => bin.id === binId)}.png`;
 }
 
 const LABEL_FONT_PX = 12;
 const LABEL_PADDING_PX = 5;
-/** 标签放在圆点正下方 */
-const LABEL_OFFSET_Y = 12;
+/** 标签放在图钉尖端正下方 */
+const LABEL_OFFSET_Y = 4;
 const SELECTED_STYLE = { bg: '#1F5FD1', fg: '#FFFFFF', border: '#1F5FD1' };
 
 /** 估算标签像素宽度用于水平居中：汉字约 1 个字号宽，数字/字母约 0.6 个字号 */
@@ -77,8 +80,8 @@ export function buildResortMarker(resort: Resort, id: number, selected = false, 
     latitude: resort.latitude,
     longitude: resort.longitude,
     iconPath: markerIconPath(bin.id),
-    width: MARKER_SIZE_PX,
-    height: MARKER_SIZE_PX,
+    width: Math.round(PIN_W * (selected ? PIN_SELECTED_SCALE : 1)),
+    height: Math.round(PIN_H * (selected ? PIN_SELECTED_SCALE : 1)),
     joinCluster: false,
   };
   if (!selected && bin.id === 'none') return marker;

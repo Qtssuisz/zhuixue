@@ -45,6 +45,7 @@ describe('buildResortMarker', () => {
     assert.equal(plain.label?.bgColor, '#FFFFFF');
     assert.equal(selected.label?.bgColor, '#1F5FD1');
     assert.equal(selected.label?.color, '#FFFFFF');
+    assert.ok(selected.height > plain.height, 'selected pin is larger');
   });
 
   it('shows a dash instead of 0cm when the forecast is unavailable', () => {
@@ -82,9 +83,9 @@ describe('SNOW_LEGEND', () => {
     assert.deepEqual(SNOW_LEGEND.map((item) => item.id), ['30+', '20-30', '10-20', '5-10', '3-5', '1-3', 'none']);
   });
 
-  it('maps bins to the numbered dot icons', () => {
-    assert.equal(markerIconPath('none'), '/assets/marker-0.png');
-    assert.equal(markerIconPath('30+'), '/assets/marker-6.png');
+  it('maps bins to the numbered pin icons', () => {
+    assert.equal(markerIconPath('none'), '/assets/pin-0.png');
+    assert.equal(markerIconPath('30+'), '/assets/pin-6.png');
   });
 });
 
