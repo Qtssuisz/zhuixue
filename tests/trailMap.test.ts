@@ -115,12 +115,12 @@ describe('satellite outline', () => {
 });
 
 describe('lift style', () => {
-  it('draws lifts as red dashed lines and lists them that way in the legend', () => {
+  it('draws lifts as wine-red dashed lines and lists them that way in the legend', () => {
     const lift = buildOverlays(trails, 'all').polylines[0];
     assert.equal(lift.color, LIFT_COLOR);
     assert.equal(lift.dottedLine, true);
-    assert.equal(LIFT_COLOR, '#DC2626');
-    assert.deepEqual(legendFor(trails).at(-1), { label: '缆车', color: '#DC2626', dotted: true });
+    assert.equal(LIFT_COLOR, '#8E1B3A');
+    assert.deepEqual(legendFor(trails).at(-1), { label: '缆车', color: '#8E1B3A', dotted: true });
   });
 });
 

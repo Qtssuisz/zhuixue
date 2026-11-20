@@ -39,6 +39,8 @@ describe('facility data', () => {
         assert.ok(fac.kinds.length > 0);
       }
     }
-    assert.deepEqual(Object.keys(FACILITIES).sort(), ['beidahu', 'genting', 'songhuahu', 'thaiwoo', 'wanlong']);
+    const covered = Object.keys(FACILITIES);
+    for (const id of ['beidahu', 'genting', 'songhuahu', 'thaiwoo', 'wanlong', 'koktokay', 'hemu']) assert.ok(covered.includes(id), id);
+    assert.ok(covered.every((id) => FACILITIES[id].length > 0));
   });
 });

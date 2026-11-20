@@ -32,7 +32,8 @@ export const FILTERS: FilterChip[] = [
 ];
 
 /** 缆车：红色虚线，与绿 / 蓝 / 黑雪道一眼区分 */
-export const LIFT_COLOR = '#DC2626';
+/** 缆车：酒红，和红色急救 / SOS 区分开 */
+export const LIFT_COLOR = '#8E1B3A';
 const LIFT_LABEL: Record<string, string> = {
   cable_car: '索道', gondola: '吊厢', chair_lift: '吊椅', mixed_lift: '吊厢吊椅混合',
   drag_lift: '拖牵', 't-bar': 'T 型拖牵', 'j-bar': '拖牵', platter: '拖牵', rope_tow: '拖绳', magic_carpet: '魔毯',
@@ -63,12 +64,12 @@ export interface LineStyle {
 }
 
 const LINE_STYLES: Record<number, Omit<LineStyle, 'bucket'>> = {
-  13: { piste: 2, lift: 1, selected: 4, alpha: 'BF' },
-  14: { piste: 2.5, lift: 1.5, selected: 5, alpha: 'D9' },
-  15: { piste: 3, lift: 1.5, selected: 6, alpha: 'F2' },
-  16: { piste: 4, lift: 2, selected: 8, alpha: '' },
-  17: { piste: 6, lift: 2.5, selected: 10, alpha: '' },
-  18: { piste: 8, lift: 3, selected: 12, alpha: '' },
+  13: { piste: 2, lift: 2, selected: 4, alpha: 'BF' },
+  14: { piste: 2.5, lift: 2.5, selected: 5, alpha: 'D9' },
+  15: { piste: 3, lift: 3, selected: 6, alpha: 'F2' },
+  16: { piste: 4, lift: 3.5, selected: 8, alpha: '' },
+  17: { piste: 6, lift: 4, selected: 10, alpha: '' },
+  18: { piste: 8, lift: 5, selected: 12, alpha: '' },
 };
 
 export function lineStyleFor(scale: number): LineStyle {
@@ -126,7 +127,7 @@ export function buildOverlays(
     };
   };
   const liftLine = (lift: Lift): MapPolyline => ({
-    points: toPoints(lift.points), color: tint(LIFT_COLOR), width: line.lift, dottedLine: true,
+    points: toPoints(lift.points), color: focus ? tint(LIFT_COLOR) : LIFT_COLOR, width: line.lift, dottedLine: true,
     borderColor: '#FFFFFF', borderWidth: outline, level: 'abovelabels',
   });
   const slots = highlightSlots(trails, null, line);
@@ -418,7 +419,7 @@ export function isComfortablyVisible(points: readonly MapPoint[], region: MapReg
 }
 
 /** 缆车站点在屏幕上的半径（px）：随缩放换算成米，任何缩放下看起来都一样大 */
-/** 缆车站点：固定像素大小的小白点细红圈（用 marker 不用 circle：circle 半径是米，缩放后会变成大红圈） */
+/** 缆车站点：固定像素大小的酒红实心点（用 marker 不用 circle：circle 半径是米，缩放后会变大） */
 export interface LiftStation {
   latitude: number;
   longitude: number;
@@ -429,5 +430,5 @@ export function liftStations(trails: ResortTrails): LiftStation[] {
   return trails.lifts.flatMap((lift) => [lift.points[0], lift.points[lift.points.length - 1]].map(([latitude, longitude]) => ({ latitude, longitude, liftId: lift.id })));
 }
 
-export const STATION_ICON = { normal: '/packageTrails/station.png', dim: '/packageTrails/station-dim.png', sizePx: 10 };
+export const STATION_ICON = { normal: '/packageTrails/lift-stop.png', dim: '/packageTrails/lift-stop-dim.png', sizePx: 6 };
 
