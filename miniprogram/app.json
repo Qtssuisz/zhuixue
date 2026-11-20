@@ -1,7 +1,7 @@
 {
   "pages": [
-    "pages/follows/follows",
     "pages/index/index",
+    "pages/follows/follows",
     "pages/map/map",
     "pages/resort/resort",
     "pages/admin/admin",
@@ -22,16 +22,16 @@
     "borderStyle": "white",
     "list": [
       {
-        "pagePath": "pages/follows/follows",
-        "text": "关注",
-        "iconPath": "assets/tab-follows.png",
-        "selectedIconPath": "assets/tab-follows-active.png"
-      },
-      {
         "pagePath": "pages/index/index",
         "text": "雪场",
         "iconPath": "assets/tab-resorts.png",
         "selectedIconPath": "assets/tab-resorts-active.png"
+      },
+      {
+        "pagePath": "pages/follows/follows",
+        "text": "关注",
+        "iconPath": "assets/tab-follows.png",
+        "selectedIconPath": "assets/tab-follows-active.png"
       },
       {
         "pagePath": "pages/map/map",
