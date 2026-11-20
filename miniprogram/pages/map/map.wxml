@@ -14,7 +14,7 @@
 
 <view wx:if="{{!selected}}" class="legend">
   <text class="legend-title">未来 {{windowDays}} 天降雪</text>
-  <view wx:for="{{legend}}" wx:key="level" class="legend-row">
+  <view wx:for="{{legend}}" wx:key="id" class="legend-row">
     <view class="legend-dot" style="background: {{item.color}}"></view>
     <text>{{item.label}}</text>
   </view>

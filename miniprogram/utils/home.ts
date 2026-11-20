@@ -135,11 +135,18 @@ export interface HeroCell {
   day: string;
 }
 
-/** 蓝底大卡片上的逐日格：有雪为白底蓝字，无雪为半透明 */
+/**
+ * 蓝底大卡片上的逐日格：白色不透明度随雪量档位递增（雪越多越白），
+ * 有雪时文字为深蓝（在最浅的 0.5 白上对比度仍 ≥ 4.5），无雪为半透明底白色「·」。
+ */
+const HERO_ALPHA: Record<SnowCell['bin'], number> = {
+  none: 0.18, '1-3': 0.5, '3-5': 0.65, '5-10': 0.8, '10-20': 0.9, '20-30': 0.95, '30+': 1,
+};
+
 export function heroCells(row: HomeRow, days: readonly string[]): HeroCell[] {
   return row.cells.map((cell, index) => ({
-    bg: cell.level === 'none' ? 'rgba(255, 255, 255, 0.18)' : '#FFFFFF',
-    fg: cell.level === 'none' ? '#FFFFFF' : '#1F5FD1',
+    bg: `rgba(255, 255, 255, ${HERO_ALPHA[cell.bin]})`,
+    fg: cell.bin === 'none' ? '#FFFFFF' : '#0F2D5C',
     text: cell.text,
     day: days[index] ?? '',
   }));

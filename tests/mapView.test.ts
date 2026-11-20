@@ -15,15 +15,16 @@ describe('buildResortMarker', () => {
   it('labels resorts with at least 1cm using short name, amount and matching tier dot', () => {
     const base = resorts[0];
     const cases: [number, string, string][] = [
-      [0.4, `${base.shortName} 2.0cm`, 'light'],
-      [3, `${base.shortName} 15cm`, 'good'],
-      [6, `${base.shortName} 30cm`, 'deep'],
+      [0.4, `${base.shortName} 2.0cm`, '1-3'],
+      [1.2, `${base.shortName} 6.0cm`, '5-10'],
+      [3, `${base.shortName} 15cm`, '10-20'],
+      [6, `${base.shortName} 30cm`, '30+'],
     ];
     for (const [perDay, label, level] of cases) {
       const marker = buildResortMarker(withSnow(base, perDay), 7);
       assert.equal(marker.id, 7);
       assert.equal(marker.label?.content, label);
-      assert.equal(marker.iconPath, markerIconPath(level as 'none'));
+      assert.equal(marker.iconPath, markerIconPath(level as '1-3'));
       assert.equal(marker.joinCluster, true);
       assert.equal(marker.label?.anchorX, -Math.round(estimateLabelWidth(label) / 2));
     }
@@ -75,8 +76,13 @@ describe('regionPoints', () => {
 });
 
 describe('SNOW_LEGEND', () => {
-  it('lists all four tiers from deepest to none', () => {
-    assert.deepEqual(SNOW_LEGEND.map((item) => item.level), ['deep', 'good', 'light', 'none']);
+  it('lists all bins from deepest to none', () => {
+    assert.deepEqual(SNOW_LEGEND.map((item) => item.id), ['30+', '20-30', '10-20', '5-10', '3-5', '1-3', 'none']);
+  });
+
+  it('maps bins to the numbered dot icons', () => {
+    assert.equal(markerIconPath('none'), '/assets/marker-0.png');
+    assert.equal(markerIconPath('30+'), '/assets/marker-6.png');
   });
 });
 
