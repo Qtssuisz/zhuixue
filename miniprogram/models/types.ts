@@ -8,7 +8,8 @@ export type ForecastSource = 'demo' | 'qweather' | 'unavailable';
 /** demo：演示雪况；live：运营录入的真实雪况 */
 export type ConditionsSource = 'demo' | 'live';
 
-export type Region = '崇礼' | '吉林' | '黑龙江' | '新疆';
+export type { Region } from '../data/catalog';
+import type { Region } from '../data/catalog';
 
 export interface DailyForecast {
   /** 本地日期，格式 YYYY-MM-DD */
@@ -45,10 +46,9 @@ export interface Resort {
   name: string;
   region: Region;
   province: string;
+  /** GCJ-02，用于腾讯地图显示与导航 */
   latitude: number;
   longitude: number;
-  baseElevationM: number;
-  summitElevationM: number;
   snowDepthCm: number;
   snowfall24hCm: number;
   updatedAt: string;

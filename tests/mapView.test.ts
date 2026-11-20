@@ -45,7 +45,8 @@ describe('regionPoints', () => {
   });
   it('falls back to all resorts for null or empty regions', () => {
     assert.equal(regionPoints(resorts, null).length, resorts.length);
-    assert.equal(regionPoints(resorts.filter((r) => r.region !== '新疆'), '新疆').length, resorts.length - 2);
+    const withoutXinjiang = resorts.filter((r) => r.region !== '新疆');
+    assert.equal(regionPoints(withoutXinjiang, '新疆').length, withoutXinjiang.length);
   });
 });
 

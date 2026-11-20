@@ -1,3 +1,4 @@
+import { REGIONS } from '../../data/catalog';
 import { MapMarker, MapPoint } from '../../models/mapMarker';
 import { Region, Resort } from '../../models/types';
 import { resortRepository } from '../../services/resortRepository';
@@ -7,7 +8,7 @@ import { sumSnowfall } from '../../utils/snow';
 
 const ALL_REGIONS = '全部';
 type RegionFilter = Region | typeof ALL_REGIONS;
-const REGION_FILTERS: RegionFilter[] = [ALL_REGIONS, '崇礼', '吉林', '黑龙江', '新疆'];
+const REGION_FILTERS: RegionFilter[] = [ALL_REGIONS, ...REGIONS];
 const SHORT_FORECAST_DAYS = 3;
 /** 中国大致中心，数据加载前的初始视野 */
 const INITIAL_CENTER = { latitude: 40, longitude: 108 };
@@ -34,7 +35,7 @@ function toCard(resort: Resort): ResortCard {
   return {
     id: resort.id,
     name: resort.name,
-    subtitle: `${resort.province} · ${resort.region} · ${resort.baseElevationM}–${resort.summitElevationM}m`,
+    subtitle: `${resort.province} · ${resort.region}`,
     forecastAvailable: available,
     snowWindowCm: available ? sumSnowfall(resort.forecast, MAP_FORECAST_DAYS) : 0,
     snowShortCm: available ? sumSnowfall(resort.forecast, SHORT_FORECAST_DAYS) : 0,

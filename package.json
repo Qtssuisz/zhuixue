@@ -6,7 +6,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "rm -rf .test-dist && tsc -p tsconfig.test.json && node --test \".test-dist/tests/**/*.test.js\"",
     "check": "npm run typecheck && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.conditions.json --noEmit && npm test",
-    "build:cloud": "tsc -p tsconfig.server.json && tsc -p tsconfig.conditions.json"
+    "build:cloud": "tsc -p tsconfig.server.json && tsc -p tsconfig.conditions.json",
+    "gen:catalog": "node scripts/gen-catalog.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

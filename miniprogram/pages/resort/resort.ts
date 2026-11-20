@@ -68,7 +68,7 @@ function buildView(resort: Resort): ResortView {
   const snow7d = sumSnowfall(resort.forecast, 7);
   return {
     name: resort.name,
-    subtitle: `${resort.province} · 海拔 ${resort.baseElevationM}–${resort.summitElevationM}m`,
+    subtitle: `${resort.province} · ${resort.region}`,
     conditions: visibleConditions(resort),
     snow3dCm: sumSnowfall(resort.forecast, 3),
     snow7dCm: snow7d,
