@@ -9,8 +9,7 @@ import { loadSatellite, loadTerrain, saveSatellite, saveTerrain } from '../../se
 import { TERRAIN } from '../data/terrain';
 import { TRAIL_STATS } from '../data/trailStats';
 import { FACILITIES } from '../data/facilities';
-import { facilityImage } from '../../services/facilityImages';
-import { aidHint, facilityCard, FacilityCard, iconKinds, nearestAid } from '../../utils/resortFacilities';
+import { aidHint, facilityCard, FacilityCard, facilityIcon, nearestAid } from '../../utils/resortFacilities';
 import { endpointMarkers, trailStatsView, TrailStatsView } from '../../utils/trailStatsView';
 import { labelImage, measureText } from '../../services/labelImages';
 import { mergeRuns } from '../../utils/curvedLabels';
@@ -47,7 +46,6 @@ const FACILITY_ID_BASE = 200000;
 /** 放大到这一级才显示设施图标 */
 const FACILITY_MIN_SCALE = 14;
 let facilityMarkers: MapMarker[] = [];
-let facilityToken = 0;
 /** 标签生成是异步的：每次重建换一个令牌，过期结果直接丢弃 */
 let labelToken = 0;
 /** 上次排版时的缩放；缩放变化够大才重排（字距按米算，随缩放变） */
@@ -319,10 +317,8 @@ Page({
     return [...labels, ...ends, ...facilityMarkers];
   },
 
-  /** 放大后显示设施图标（官方图上确认过的关键点），图标异步生成并缓存 */
+  /** 放大后显示设施图标（官方图上确认过的关键点），图标是构建时预生成的 PNG */
   renderFacilities() {
-    facilityToken += 1;
-    const token = facilityToken;
     const list = FACILITIES[resortId] ?? [];
     if (list.length === 0 || currentScale < FACILITY_MIN_SCALE) {
       if (facilityMarkers.length > 0) {
@@ -332,19 +328,14 @@ Page({
       return;
     }
     if (facilityMarkers.length > 0) return;
-    // 画图失败时退回通用图标，不让设施整个消失（真机画布能力比开发者工具少）
-    const fallback = { path: '/packageTrails/marker-facility.png', width: 22, height: 22 };
-    Promise.all(list.map((f) => facilityImage(iconKinds(f.kinds)).catch((err: unknown) => {
-      console.warn('[facility] icon draw failed, using fallback', err);
-      return fallback;
-    }))).then((images) => {
-      if (token !== facilityToken) return;
-      facilityMarkers = list.map((f, i) => ({
-        id: FACILITY_ID_BASE + i, latitude: f.latitude, longitude: f.longitude, iconPath: images[i].path,
-        width: images[i].width, height: images[i].height, anchor: { x: 0.5, y: 1.15 }, joinCluster: false,
-      }));
-      this.setData({ markers: this.withEndpoints(labelMarkers) });
+    facilityMarkers = list.map((f, i) => {
+      const icon = facilityIcon(f.kinds);
+      return {
+        id: FACILITY_ID_BASE + i, latitude: f.latitude, longitude: f.longitude, iconPath: icon.path,
+        width: icon.width, height: icon.height, anchor: { x: 0.5, y: 1.15 }, joinCluster: false,
+      };
     });
+    this.setData({ markers: this.withEndpoints(labelMarkers) });
   },
 
   onLabelTap(event: WechatMiniprogram.MarkerTap) {

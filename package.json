@@ -8,9 +8,11 @@
     "check": "npm run typecheck && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.conditions.json --noEmit && tsc -p tsconfig.user.json --noEmit && tsc -p tsconfig.status.json --noEmit && npm test",
     "build:cloud": "tsc -p tsconfig.server.json && tsc -p tsconfig.conditions.json && tsc -p tsconfig.user.json && tsc -p tsconfig.status.json",
     "gen:catalog": "node scripts/gen-catalog.mjs",
-    "export:trails": "node scripts/export-trails.mts"
+    "export:trails": "node scripts/export-trails.mts",
+    "gen:facility-icons": "node scripts/gen-facility-icons.mts"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^22.10.2",
     "miniprogram-api-typings": "^3.12.3",
     "miniprogram-automator": "^0.12.1",

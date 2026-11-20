@@ -60,7 +60,7 @@
     </view>
     <view class="fac-items">
       <view wx:for="{{facility.items}}" wx:key="label" class="fac-item">
-        <view class="fac-glyph" style="background: {{item.color}}">{{item.glyph}}</view>
+        <image class="fac-icon" src="{{item.icon}}" mode="aspectFit" />
         <text>{{item.label}}</text>
       </view>
     </view>

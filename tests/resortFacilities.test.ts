@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { FACILITIES } from '../miniprogram/packageTrails/data/facilities';
 import { TRAILS } from '../miniprogram/packageTrails/data/trails';
 import { Facility } from '../miniprogram/models/trails';
-import { aidHint, facilityCard, iconKinds, nearestAid } from '../miniprogram/utils/resortFacilities';
+import { aidHint, facilityCard, facilityIcon, iconKinds, nearestAid } from '../miniprogram/utils/resortFacilities';
 
 const f = (id: string, kinds: Facility['kinds'], latitude: number): Facility => ({
   id, name: id, kinds, where: 'X 索下站', latitude, longitude: 115, source: '官方图', sourceUrl: 'https://example.com', sourceYear: 2025,
@@ -17,6 +19,10 @@ describe('facility helpers', () => {
     const card = facilityCard(f('聚龙殿', ['toilet', 'aid'], 40));
     assert.deepEqual(card.items.map((i) => i.label), ['医疗救助', '卫生间']);
     assert.match(card.sourceText, /官方图（2025）/);
+    assert.deepEqual(card.items.map((i) => i.icon), ['/packageTrails/facility-icons/aid.png', '/packageTrails/facility-icons/toilet.png']);
+  });
+  it('sizes the map icon by how many kinds it shows', () => {
+    assert.deepEqual(facilityIcon(['toilet', 'aid']), { path: '/packageTrails/facility-icons/aid-toilet.png', width: 42, height: 22 });
   });
   it('finds the nearest first-aid point', () => {
     const list = [f('山脚', ['aid'], 40.0), f('山顶', ['aid', 'food'], 40.02), f('餐厅', ['food'], 40.019)];
@@ -37,6 +43,9 @@ describe('facility data', () => {
         assert.ok(near(fac), `${resortId}/${fac.id} is far from every lift`);
         assert.match(fac.sourceUrl, /^https:\/\//);
         assert.ok(fac.kinds.length > 0);
+        // 图标由 scripts/gen-facility-icons.mts 预生成：数据改了要重新生成
+        const file = join(process.cwd(), 'miniprogram', facilityIcon(fac.kinds).path);
+        assert.ok(existsSync(file), `missing ${file}: run node scripts/gen-facility-icons.mts`);
       }
     }
     const covered = Object.keys(FACILITIES);
