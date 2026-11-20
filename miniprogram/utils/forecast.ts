@@ -34,7 +34,15 @@ function parseResult(raw: unknown, index: number): ForecastResult {
   if (!isRecord(raw) || typeof raw.id !== 'string') throw new ForecastResponseError(`${path}.id missing`);
   if (raw.ok === true) {
     if (!Array.isArray(raw.days)) throw new ForecastResponseError(`${path}.days not an array`);
-    return { id: raw.id, ok: true, days: raw.days.map((day: unknown, i: number) => parseDay(day, `${path}.days[${i}]`)) };
+    if (typeof raw.updatedAt !== 'string' || Number.isNaN(Date.parse(raw.updatedAt))) {
+      throw new ForecastResponseError(`${path}.updatedAt invalid`);
+    }
+    return {
+      id: raw.id,
+      ok: true,
+      days: raw.days.map((day: unknown, i: number) => parseDay(day, `${path}.days[${i}]`)),
+      updatedAt: raw.updatedAt,
+    };
   }
   return { id: raw.id, ok: false, error: typeof raw.error === 'string' ? raw.error : 'unknown error' };
 }
@@ -54,13 +62,32 @@ export function mergeForecasts(resorts: readonly Resort[], response: ForecastRes
   return resorts.map((resort): Resort => {
     const result = byId.get(resort.id);
     if (result && result.ok) {
-      return { ...resort, forecast: result.days, forecastSource: 'qweather', forecastAttribution: response.attribution };
+      return {
+        ...resort,
+        forecast: result.days,
+        forecastSource: 'qweather',
+        forecastAttribution: response.attribution,
+        forecastUpdatedAt: result.updatedAt,
+      };
     }
-    return { ...resort, forecast: [], forecastSource: 'unavailable', forecastAttribution: null };
+    return { ...resort, forecast: [], forecastSource: 'unavailable', forecastAttribution: null, forecastUpdatedAt: null };
   });
 }
 
 /** 整体调用失败（网络、云函数异常）时，所有雪场标记 unavailable。 */
 export function markForecastUnavailable(resorts: readonly Resort[]): Resort[] {
-  return resorts.map((resort) => ({ ...resort, forecast: [], forecastSource: 'unavailable', forecastAttribution: null }));
+  return resorts.map((resort) => ({
+    ...resort,
+    forecast: [],
+    forecastSource: 'unavailable',
+    forecastAttribution: null,
+    forecastUpdatedAt: null,
+  }));
+}
+
+/** 预报超过这么久没有成功更新，就提示可能已过期（定时任务约每小时刷新一次） */
+export const FORECAST_STALE_AFTER_MS = 3 * 60 * 60 * 1000;
+
+export function isForecastStale(updatedAt: string, now: Date): boolean {
+  return now.getTime() - Date.parse(updatedAt) > FORECAST_STALE_AFTER_MS;
 }

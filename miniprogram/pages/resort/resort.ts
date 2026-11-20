@@ -3,6 +3,7 @@ import { FacilityStatus, Resort } from '../../models/types';
 import { conditionsClient, resortRepository, ResortNotFoundError } from '../../services/resortRepository';
 import { visibleConditions } from '../../utils/conditions';
 import { CONDITIONS_SOURCE_LABEL, DIFFICULTY_LABEL, FORECAST_SOURCE_LABEL, POWDER_LABEL, STATUS_LABEL } from '../../utils/labels';
+import { isForecastStale } from '../../utils/forecast';
 import { formatUpdatedAt } from '../../utils/form';
 import { countOpen, dayLabel, powderLevel, sumSnowfall } from '../../utils/snow';
 
@@ -62,6 +63,14 @@ function buildBars(resort: Resort, today: Date): ForecastBar[] {
   }));
 }
 
+/** 「天气数据：和风天气 · 今天 14:05 更新」；超过 3 小时未更新时提示可能已过期 */
+function describeForecastSource(resort: Resort, now: Date): string {
+  const source = resort.forecastAttribution ?? FORECAST_SOURCE_LABEL[resort.forecastSource];
+  if (!resort.forecastUpdatedAt) return source;
+  const stale = isForecastStale(resort.forecastUpdatedAt, now) ? '（可能已过期）' : '';
+  return `${source} · ${formatUpdatedAt(resort.forecastUpdatedAt, now)} 更新${stale}`;
+}
+
 function buildView(resort: Resort): ResortView {
   const lifts = countOpen(resort.lifts);
   const trails = countOpen(resort.trails);
@@ -81,7 +90,7 @@ function buildView(resort: Resort): ResortView {
     latitude: resort.latitude,
     longitude: resort.longitude,
     forecastAvailable: resort.forecastSource !== 'unavailable',
-    forecastSourceText: resort.forecastAttribution ?? FORECAST_SOURCE_LABEL[resort.forecastSource],
+    forecastSourceText: describeForecastSource(resort, new Date()),
   };
 }
 

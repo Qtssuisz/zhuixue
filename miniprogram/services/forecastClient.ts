@@ -1,15 +1,16 @@
 import { FORECAST_FUNCTION_NAME } from '../config';
-import { ForecastLocation, ForecastResponse } from '../models/forecast';
+import { ForecastResponse } from '../models/forecast';
 import { parseForecastResponse } from '../utils/forecast';
 
 export interface ForecastClient {
-  fetchForecasts(locations: ForecastLocation[]): Promise<ForecastResponse>;
+  /** 读取云端预计算好的全部雪场预报（不会实时调用和风） */
+  fetchForecasts(): Promise<ForecastResponse>;
 }
 
 export function createCloudForecastClient(): ForecastClient {
   return {
-    async fetchForecasts(locations) {
-      const response = await wx.cloud.callFunction({ name: FORECAST_FUNCTION_NAME, data: { locations } });
+    async fetchForecasts() {
+      const response = await wx.cloud.callFunction({ name: FORECAST_FUNCTION_NAME, data: { action: 'list' } });
       return parseForecastResponse(response.result);
     },
   };

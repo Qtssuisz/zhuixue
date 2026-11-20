@@ -41,6 +41,18 @@ tests/          node:test 单元测试
 
 页面只依赖 `ResortRepository` 接口，接入真实后端时替换 `createMockRepository` 即可。
 
+## 预报预计算
+
+- 云函数 `forecast` 由定时触发器（`cloudfunctions/forecast/config.json`，每 10 分钟）调用，每次刷新最久未更新的 10 家雪场，写入集合 `forecasts`（权限：无权限 ADMINONLY）。
+- 小程序调用 `{ action: 'list' }` 只读库，不实时调用和风；和风调用量约 35 家 × 24 次/天，与用户数无关。
+- 拉取失败时保留上次成功的数据；页面显示「更新时间」，超过 3 小时提示可能已过期。
+- 手动刷新：`{ action: 'refresh' }`，受每家 50 分钟最短间隔限制。
+
+## 雪场目录
+
+- 唯一数据源 `catalog/resorts.json`（坐标来自 OpenStreetMap，WGS-84）；修改后运行 `npm run gen:catalog` 生成小程序端与云函数端代码，测试会校验三者一致。
+- 地图与导航使用 GCJ-02，由 `miniprogram/utils/coords.ts` 转换。
+
 ## 雪况与开放状态（运营录入）
 
 - 云函数 `conditions`（源码 `server/conditions/`）：`list` 公开读取；`update` 仅管理员；`whoami` 返回当前用户 openid 与是否管理员。
