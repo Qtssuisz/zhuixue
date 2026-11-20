@@ -56,3 +56,4 @@
 .fac-items { display: flex; flex-wrap: wrap; gap: 16rpx 28rpx; margin-top: 20rpx; padding-top: 20rpx; border-top: 1rpx solid var(--divider); }
 .fac-item { display: flex; align-items: center; font-size: 26rpx; }
 .fac-icon { width: 44rpx; height: 44rpx; flex: none; margin-right: 10rpx; }
+

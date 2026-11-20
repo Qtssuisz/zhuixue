@@ -18,6 +18,8 @@
     max-scale="{{satellite ? 15 : 20}}"
     show-compass
     bindtap="onMapTap"
+    bindtouchstart="onMapTouchStart"
+    bindpolylinetap="onPolylineTap"
     bindregionchange="onRegionChange"
   ></map>
 

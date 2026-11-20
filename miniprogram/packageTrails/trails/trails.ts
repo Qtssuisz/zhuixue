@@ -45,6 +45,11 @@ const ENDPOINT_ID_BASE = 100000;
 const FACILITY_ID_BASE = 200000;
 /** 放大到这一级才显示设施图标 */
 const FACILITY_MIN_SCALE = 14;
+/** 最近一次手指按下的位置（地图组件内坐标），路线点击事件没带经纬度时用它换算 */
+let lastTouch: { x: number; y: number } | null = null;
+/** 同一次点击可能同时触发 tap 和 polylinetap，短时间内只处理一次 */
+let lastPickAt = 0;
+const SAME_TAP_MS = 350;
 let facilityMarkers: MapMarker[] = [];
 /** 标签生成是异步的：每次重建换一个令牌，过期结果直接丢弃 */
 let labelToken = 0;
@@ -361,6 +366,37 @@ Page({
   onMapTap(event: WechatMiniprogram.MapTap) {
     const { latitude, longitude } = event.detail ?? {};
     if (typeof latitude !== 'number' || typeof longitude !== 'number') return;
+    this.pickOnce(latitude, longitude);
+  },
+
+  onMapTouchStart(event: WechatMiniprogram.TouchEvent) {
+    const touch = event.touches?.[0] ?? event.changedTouches?.[0];
+    // 地图铺满页面（导航栏是原生的），clientX/Y 就是地图组件内坐标
+    lastTouch = touch ? { x: touch.clientX, y: touch.clientY } : null;
+  },
+
+  /**
+   * 真机实测：手指正好点在线上时，地图只触发 polylinetap，不触发 tap。
+   * 以前只听 tap，于是点得越准越选不中。这里按点击位置照常挑最近的要素。
+   */
+  onPolylineTap(event: WechatMiniprogram.CustomEvent<{ latitude?: number; longitude?: number }>) {
+    const { latitude, longitude } = event.detail ?? {};
+    if (typeof latitude === 'number' && typeof longitude === 'number') {
+      this.pickOnce(latitude, longitude);
+      return;
+    }
+    const touch = lastTouch;
+    if (!touch) return;
+    wx.createMapContext('trailmap', this).fromScreenLocation({
+      x: touch.x, y: touch.y,
+      success: (res) => this.pickOnce(res.latitude, res.longitude),
+    });
+  },
+
+  pickOnce(latitude: number, longitude: number) {
+    const now = Date.now();
+    if (now - lastPickAt < SAME_TAP_MS) return;
+    lastPickAt = now;
     this.pickAt(latitude, longitude);
   },
 
@@ -372,6 +408,7 @@ Page({
     const point: [number, number] = [latitude, longitude];
     this.select(pickFeature(current, this.data.filter, point, tolerance) ?? pickFeature(current, this.data.filter, point, tolerance * 2));
   },
+
 
   onLayerTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { satellite: boolean }>) {
     const satellite = event.currentTarget.dataset.satellite === true;
