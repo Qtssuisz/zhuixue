@@ -55,6 +55,8 @@ export interface Resort {
   forecast: DailyForecast[];
   forecastSource: ForecastSource;
   forecastAttribution: string | null;
+  /** 预报最近一次成功拉取的时间（ISO）；演示或不可用时为 null */
+  forecastUpdatedAt: string | null;
   conditionsSource: ConditionsSource;
   /** 运营最近一次更新雪况的时间（ISO）；演示数据为 null */
   conditionsUpdatedAt: string | null;

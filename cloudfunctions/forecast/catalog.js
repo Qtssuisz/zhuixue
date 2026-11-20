@@ -1,0 +1,42 @@
+"use strict";
+// 自动生成，勿手改。来源：catalog/resorts.json，生成：node scripts/gen-catalog.mjs
+// 坐标取自 OpenStreetMap（landuse=winter_sports 区域中心点，WGS-84），2026-11-20 导出。© OpenStreetMap contributors，ODbL。
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.RESORT_LOCATIONS = void 0;
+exports.RESORT_LOCATIONS = [
+    { id: 'wanlong', lat: 40.9625, lng: 115.39 },
+    { id: 'genting', lat: 40.9479, lng: 115.4191 },
+    { id: 'thaiwoo', lat: 40.8833, lng: 115.4361 },
+    { id: 'fulong', lat: 40.9691, lng: 115.3041 },
+    { id: 'yinhe', lat: 40.9987, lng: 115.3055 },
+    { id: 'duolemeidi', lat: 40.8337, lng: 115.3725 },
+    { id: 'changchengling', lat: 41.0057, lng: 115.4534 },
+    { id: 'nanshan', lat: 40.33, lng: 116.8565 },
+    { id: 'jundushan', lat: 40.238, lng: 116.3256 },
+    { id: 'shijinglong', lat: 40.5265, lng: 115.9625 },
+    { id: 'yuyang', lat: 40.0783, lng: 117.1409 },
+    { id: 'huaibei', lat: 40.4465, lng: 116.6511 },
+    { id: 'jinshanling', lat: 40.7878, lng: 117.4941 },
+    { id: 'beidahu', lat: 43.4126, lng: 126.6179 },
+    { id: 'songhuahu', lat: 43.6735, lng: 126.6139 },
+    { id: 'wanfeng', lat: 41.6481, lng: 125.9539 },
+    { id: 'changbaishan', lat: 41.9608, lng: 127.5158 },
+    { id: 'lianhuashan', lat: 43.8586, lng: 125.7313 },
+    { id: 'tiandingshan', lat: 43.8798, lng: 125.5971 },
+    { id: 'yabuli', lat: 44.7741, lng: 128.436 },
+    { id: 'yabuli-xinti', lat: 44.7642, lng: 128.4505 },
+    { id: 'maoershan', lat: 45.2507, lng: 127.4444 },
+    { id: 'koktokay', lat: 47.1777, lng: 90.0486 },
+    { id: 'jiangjunshan', lat: 47.8242, lng: 88.1553 },
+    { id: 'hemu', lat: 48.6068, lng: 87.549 },
+    { id: 'silkroad', lat: 43.4313, lng: 87.416 },
+    { id: 'meilingu', lat: 41.6741, lng: 118.2489 },
+    { id: 'daqingshan', lat: 40.9495, lng: 111.8174 },
+    { id: 'aershan', lat: 47.1682, lng: 119.9281 },
+    { id: 'aoshan', lat: 34.0183, lng: 107.4002 },
+    { id: 'songmingyan', lat: 35.2619, lng: 103.403 },
+    { id: 'xiling', lat: 30.7003, lng: 103.1868 },
+    { id: 'jiudingshan', lat: 31.5209, lng: 103.7375 },
+    { id: 'shennongjia', lat: 31.5524, lng: 110.3818 },
+    { id: 'anji', lat: 30.473, lng: 119.5925 },
+];

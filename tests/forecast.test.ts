@@ -9,7 +9,7 @@ describe('parseForecastResponse', () => {
   it('accepts a well-formed cloud function result', () => {
     const parsed = parseForecastResponse({
       provider: 'qweather', attribution: '天气数据：和风天气',
-      results: [{ id: 'a', ok: true, days: [day] }, { id: 'b', ok: false, error: 'http 403' }],
+      results: [{ id: 'a', ok: true, days: [day], updatedAt: '2026-11-20T06:00:00.000Z' }, { id: 'b', ok: false, error: 'http 403' }],
     });
     assert.equal(parsed.results.length, 2);
   });
@@ -17,7 +17,7 @@ describe('parseForecastResponse', () => {
     assert.throws(() => parseForecastResponse(null));
     assert.throws(() => parseForecastResponse({ provider: 'other', attribution: '', results: [] }));
     assert.throws(() => parseForecastResponse({
-      provider: 'qweather', attribution: '', results: [{ id: 'a', ok: true, days: [{ ...day, snowfallCm: 'x' }] }],
+      provider: 'qweather', attribution: '', results: [{ id: 'a', ok: true, days: [{ ...day, snowfallCm: 'x' }], updatedAt: '2026-11-20T06:00:00.000Z' }],
     }), /snowfallCm/);
   });
 });
@@ -27,11 +27,13 @@ describe('mergeForecasts', () => {
     const [first, second] = buildMockResorts(new Date(2027, 0, 1));
     const merged = mergeForecasts([first, second], {
       provider: 'qweather', attribution: '天气数据：和风天气',
-      results: [{ id: first.id, ok: true, days: [day] }, { id: second.id, ok: false, error: 'x' }],
+      results: [{ id: first.id, ok: true, days: [day], updatedAt: '2026-11-20T06:00:00.000Z' }, { id: second.id, ok: false, error: 'x' }],
     });
     assert.equal(merged[0].forecastSource, 'qweather');
     assert.deepEqual(merged[0].forecast, [day]);
     assert.equal(merged[0].forecastAttribution, '天气数据：和风天气');
+    assert.equal(merged[0].forecastUpdatedAt, '2026-11-20T06:00:00.000Z');
+    assert.equal(merged[1].forecastUpdatedAt, null);
     assert.equal(merged[1].forecastSource, 'unavailable');
     assert.deepEqual(merged[1].forecast, []);
   });
@@ -43,5 +45,22 @@ describe('mergeForecasts', () => {
   it('markForecastUnavailable clears every forecast', () => {
     const merged = markForecastUnavailable(buildMockResorts(new Date(2027, 0, 1)));
     assert.ok(merged.every((r) => r.forecastSource === 'unavailable' && r.forecast.length === 0));
+  });
+});
+
+describe('parseForecastResponse updatedAt', () => {
+  it('rejects ok results without a valid updatedAt', () => {
+    assert.throws(() => parseForecastResponse({
+      provider: 'qweather', attribution: '', results: [{ id: 'a', ok: true, days: [day] }],
+    }), /updatedAt/);
+  });
+});
+
+describe('isForecastStale', () => {
+  it('flags forecasts older than 3 hours', async () => {
+    const { isForecastStale } = await import('../miniprogram/utils/forecast');
+    const now = new Date('2026-11-20T12:00:00Z');
+    assert.equal(isForecastStale('2026-11-20T09:30:00Z', now), false);
+    assert.equal(isForecastStale('2026-11-20T08:59:00Z', now), true);
   });
 });

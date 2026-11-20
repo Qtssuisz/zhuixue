@@ -9,7 +9,6 @@ import * as ServerConditions from '../server/conditions/contract';
 /** 编译期双向赋值检查：任一侧字段变更而另一侧未同步时，tsc 报错。 */
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 const dailySame: Same<ClientDaily, Server.DailyForecast> = true;
-const locationSame: Same<Client.ForecastLocation, Server.ForecastLocation> = true;
 const resultSame: Same<Client.ForecastResult, Server.ForecastResult> = true;
 const responseSame: Same<Client.ForecastResponse, Server.ForecastResponse> = true;
 const conditionsSame: Same<ClientConditions.ResortConditions, ServerConditions.ResortConditions> = true;
@@ -18,6 +17,6 @@ const requestSame: Same<ClientConditions.ConditionsRequest, ServerConditions.Con
 const condResponseSame: Same<ClientConditions.ConditionsResponse, ServerConditions.ConditionsResponse> = true;
 
 it('client and server forecast contracts match', () => {
-  assert.ok(dailySame && locationSame && resultSame && responseSame);
+  assert.ok(dailySame && resultSame && responseSame);
   assert.ok(conditionsSame && updateSame && requestSame && condResponseSame);
 });

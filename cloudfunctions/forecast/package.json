@@ -2,7 +2,9 @@
   "name": "forecast",
   "version": "1.0.0",
   "private": true,
-  "description": "调用和风天气返回雪场 7 天预报。由 server/forecast 编译生成 JS，勿直接修改 .js 文件。",
+  "description": "定时从和风天气拉取全部雪场预报写入数据库，并为小程序提供读取。由 server/forecast 编译生成 JS，勿直接修改 .js 文件。",
   "main": "index.js",
-  "engines": { "node": ">=16" }
+  "dependencies": {
+    "wx-server-sdk": "4.0.2"
+  }
 }

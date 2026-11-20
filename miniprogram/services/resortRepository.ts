@@ -47,9 +47,8 @@ export function createLiveRepository(
   now: () => Date = () => new Date(),
 ): ResortRepository {
   async function withForecast(resorts: Resort[]): Promise<Resort[]> {
-    const locations = resorts.map(({ id, latitude, longitude }) => ({ id, latitude, longitude }));
     try {
-      return mergeForecasts(resorts, await forecastClient.fetchForecasts(locations));
+      return mergeForecasts(resorts, await forecastClient.fetchForecasts());
     } catch (error) {
       console.error('[forecast] fetch failed', error);
       return markForecastUnavailable(resorts);
