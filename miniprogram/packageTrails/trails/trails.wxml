@@ -24,9 +24,13 @@
   <scroll-view class="filters" scroll-x enhanced show-scrollbar="{{false}}">
     <view
       wx:for="{{filters}}" wx:key="id"
-      class="chip floating {{item.id === filter ? 'chip-active' : ''}}"
+      class="chip floating filter-chip {{item.id === filter ? 'filter-on' : ''}}"
+      style="{{item.id === filter ? 'background:' + item.color + ';border-color:' + item.color : ''}}"
       data-id="{{item.id}}" bindtap="onFilterTap"
-    >{{item.label}}</view>
+    >
+      <view wx:if="{{item.shape !== 'none'}}" class="diff-icon diff-{{item.shape}}" style="background: {{item.id === filter ? '#FFFFFF' : item.color}}"></view>
+      <text>{{item.label}}</text>
+    </view>
   </scroll-view>
 
   <view class="layer-toggle" style="top: 120rpx">

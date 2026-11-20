@@ -14,12 +14,21 @@ export const GROUP_STYLE: Record<TrailGroup, { label: string; color: string; dot
   unknown: { label: '未标注', color: '#8A97AA', dotted: false },
 };
 
-export const FILTERS: { id: TrailFilter; label: string }[] = [
-  { id: 'all', label: '全部' },
-  { id: 'easy', label: '初级' },
-  { id: 'intermediate', label: '中级' },
-  { id: 'advanced', label: '高级' },
-  { id: 'other', label: '其他' },
+/** 筛选按钮：通用雪道难度标志（初级绿圆、中级蓝方、高级黑菱形），颜色与线条一致 */
+export interface FilterChip {
+  id: TrailFilter;
+  label: string;
+  /** 图标形状；全部不带图标 */
+  shape: 'none' | 'circle' | 'square' | 'diamond';
+  color: string;
+}
+
+export const FILTERS: FilterChip[] = [
+  { id: 'all', label: '全部', shape: 'none', color: '#0F1A2A' },
+  { id: 'easy', label: '初级', shape: 'circle', color: '#16A34A' },
+  { id: 'intermediate', label: '中级', shape: 'square', color: '#1F5FD1' },
+  { id: 'advanced', label: '高级', shape: 'diamond', color: '#111827' },
+  { id: 'other', label: '其他', shape: 'circle', color: '#8A97AA' },
 ];
 
 /** 缆车：红色虚线，与绿 / 蓝 / 黑雪道一眼区分 */
