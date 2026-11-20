@@ -42,8 +42,31 @@ export function metersPerPixel(scale: number, latitude: number): number {
 export function tapToleranceM(scale: number, latitude: number): number {
   return Math.max(TAP_TOLERANCE_M, metersPerPixel(scale, latitude) * FINGER_RADIUS_PX);
 }
-const PISTE_WIDTH = 4;
-const SELECTED_WIDTH = 8;
+/** 随缩放变化的线条样式：拉远时更细、更淡，放大到雪道级别才用粗线 */
+export interface LineStyle {
+  /** 缩放档位（13–16），档位变了才需要重画 */
+  bucket: number;
+  piste: number;
+  lift: number;
+  selected: number;
+  /** 颜色透明度后缀（两位十六进制），'' 表示不透明 */
+  alpha: string;
+}
+
+const LINE_STYLES: Record<number, Omit<LineStyle, 'bucket'>> = {
+  13: { piste: 2, lift: 1, selected: 4, alpha: 'BF' },
+  14: { piste: 2.5, lift: 1.5, selected: 5, alpha: 'D9' },
+  15: { piste: 3, lift: 1.5, selected: 6, alpha: 'F2' },
+  16: { piste: 4, lift: 2, selected: 8, alpha: '' },
+};
+
+export function lineStyleFor(scale: number): LineStyle {
+  const bucket = Math.max(13, Math.min(16, Math.floor(scale)));
+  return { bucket, ...LINE_STYLES[bucket] };
+}
+
+/** 卫星图底色深，线条一律不透明，否则会被吃掉 */
+const withAlpha = (color: string, style: LineStyle, satellite: boolean) => (satellite || !style.alpha ? color : `${color}${style.alpha}`);
 
 export function groupOf(difficulty: string): TrailGroup {
   if (difficulty === 'novice' || difficulty === 'easy') return 'easy';
@@ -73,21 +96,21 @@ export interface TrailOverlays {
  * 生成底图覆盖物（不含选中态）。两个数组末尾各留一个「高亮槽」，选中时只需 setData 这一个下标，
  * 不必把几十 KB 的全部线条重新传给渲染层（真机点击卡顿的主因）。卫星底图较暗，所有线条描 1px 白边。
  */
-export function buildOverlays(trails: ResortTrails, filter: TrailFilter, satellite = false): TrailOverlays {
+export function buildOverlays(trails: ResortTrails, filter: TrailFilter, satellite = false, line: LineStyle = lineStyleFor(16)): TrailOverlays {
   const visible = trails.pistes.filter((piste) => matchesFilter(piste, filter));
   const outline = satellite ? 1 : 0;
   const pisteLine = (piste: Piste): MapPolyline => {
     const style = GROUP_STYLE[groupOf(piste.difficulty)];
     return {
-      points: toPoints(piste.points), color: style.color, width: PISTE_WIDTH, dottedLine: style.dotted,
+      points: toPoints(piste.points), color: withAlpha(style.color, line, satellite), width: line.piste, dottedLine: style.dotted,
       borderColor: '#FFFFFF', borderWidth: outline, level: 'abovelabels',
     };
   };
   const liftLine = (lift: Lift): MapPolyline => ({
-    points: toPoints(lift.points), color: LIFT_COLOR, width: 2, dottedLine: true,
+    points: toPoints(lift.points), color: withAlpha(LIFT_COLOR, line, satellite), width: line.lift, dottedLine: true,
     borderColor: '#FFFFFF', borderWidth: outline, level: 'abovelabels',
   });
-  const slots = highlightSlots(trails, null);
+  const slots = highlightSlots(trails, null, line);
   return {
     polylines: [...trails.lifts.map(liftLine), ...visible.filter((p) => !p.area).map(pisteLine), slots.line],
     polygons: [
@@ -103,7 +126,7 @@ export function buildOverlays(trails: ResortTrails, filter: TrailFilter, satelli
 const TRANSPARENT = '#00000000';
 
 /** 高亮槽内容：选中的雪道 / 缆车加粗描白边；未用到的槽画成透明的退化图形占位 */
-export function highlightSlots(trails: ResortTrails, selection: Selection): { line: MapPolyline; polygon: MapPolygon } {
+export function highlightSlots(trails: ResortTrails, selection: Selection, lineStyle: LineStyle = lineStyleFor(16)): { line: MapPolyline; polygon: MapPolygon } {
   const anchor = [...trails.pistes, ...trails.lifts][0]?.points[0] ?? [0, 0];
   const dot = toPoints([anchor, anchor, anchor]);
   const hiddenLine: MapPolyline = {
@@ -115,7 +138,7 @@ export function highlightSlots(trails: ResortTrails, selection: Selection): { li
     const lift = trails.lifts.find((l) => l.id === selection.id);
     if (!lift) return { line: hiddenLine, polygon: hiddenPolygon };
     return {
-      line: { ...hiddenLine, points: toPoints(lift.points), color: LIFT_COLOR, width: 5, dottedLine: true, borderColor: '#FFFFFF', borderWidth: 2 },
+      line: { ...hiddenLine, points: toPoints(lift.points), color: LIFT_COLOR, width: Math.max(3, lineStyle.selected - 3), dottedLine: true, borderColor: '#FFFFFF', borderWidth: 2 },
       polygon: hiddenPolygon,
     };
   }
@@ -130,7 +153,7 @@ export function highlightSlots(trails: ResortTrails, selection: Selection): { li
   }
   return {
     line: {
-      ...hiddenLine, points: toPoints(piste.points), color: style.color, width: SELECTED_WIDTH, dottedLine: style.dotted,
+      ...hiddenLine, points: toPoints(piste.points), color: style.color, width: lineStyle.selected, dottedLine: style.dotted,
       borderColor: '#FFFFFF', borderWidth: 2,
     },
     polygon: hiddenPolygon,

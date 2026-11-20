@@ -2,7 +2,7 @@ import { RESORT_CATALOG } from '../../data/catalog';
 import { MapMarker, MapPoint, MapPolygon, MapPolyline } from '../../models/mapMarker';
 import { ResortTrails } from '../../models/trails';
 import {
-  boundsPoints, buildOverlays, labelSources, layoutLabels, isComfortablyVisible, sameSelection, slotOf, LABEL_MIN_SCALE, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, pickFeature, Selection, tapToleranceM,
+  boundsPoints, buildOverlays, labelSources, layoutLabels, isComfortablyVisible, sameSelection, slotOf, LABEL_MIN_SCALE, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, lineStyleFor, pickFeature, Selection, tapToleranceM,
   terrainBounds, TrailFilter,
 } from '../../utils/trailMap';
 import { loadSatellite, loadTerrain, saveSatellite, saveTerrain } from '../../services/mapLayer';
@@ -30,6 +30,8 @@ let labelToken = 0;
 /** 上次排版时的缩放；缩放变化够大才重排（字距按米算，随缩放变） */
 let labelScale = 0;
 const RELAYOUT_SCALE_STEP = 0.25;
+/** 当前线条样式档位（随缩放变细变淡） */
+let lineBucket = 0;
 /** 地形贴图加载令牌：快速切换开关 / 底图时只认最后一次 */
 let terrainToken = 0;
 const TERRAIN_OVERLAY_ID = 1;
@@ -86,7 +88,9 @@ Page({
 
   onReady() {
     if (!trails) return;
-    wx.createMapContext('trailmap', this).includePoints({ points: boundsPoints(trails), padding: FIT_PADDING });
+    wx.createMapContext('trailmap', this).includePoints({
+      points: boundsPoints(trails), padding: FIT_PADDING, complete: () => setTimeout(() => this.refreshScale(), SCALE_SETTLE_MS),
+    });
     if (this.data.terrain) this.showTerrain(true);
   },
 
@@ -122,8 +126,10 @@ Page({
   /** 全量重画：只在进入、切换筛选或底图时用 */
   render() {
     if (!trails) return;
-    const overlays = buildOverlays(trails, this.data.filter, this.data.satellite);
-    const slots = highlightSlots(trails, selection);
+    const line = lineStyleFor(currentScale);
+    lineBucket = line.bucket;
+    const overlays = buildOverlays(trails, this.data.filter, this.data.satellite, line);
+    const slots = highlightSlots(trails, selection, line);
     overlays.polylines[overlays.polylines.length - 1] = slots.line;
     overlays.polygons[overlays.polygons.length - 1] = slots.polygon;
     this.setData({ polylines: overlays.polylines, polygons: overlays.polygons, info: describeFeature(trails, selection) });
@@ -135,7 +141,7 @@ Page({
     if (!current || sameSelection(selection, next)) return;
     const used = new Set([slotOf(current, selection), slotOf(current, next)]);
     selection = next;
-    const slots = highlightSlots(current, next);
+    const slots = highlightSlots(current, next, lineStyleFor(currentScale));
     const patch: Record<string, unknown> = { info: describeFeature(current, next) };
     if (used.has('line')) patch[`polylines[${this.data.polylines.length - 1}]`] = slots.line;
     if (used.has('polygon')) patch[`polygons[${this.data.polygons.length - 1}]`] = slots.polygon;
@@ -173,6 +179,7 @@ Page({
       success: (res) => {
         const wasShown = currentScale >= LABEL_MIN_SCALE;
         currentScale = res.scale;
+        if (lineStyleFor(currentScale).bucket !== lineBucket) this.render();
         const shown = currentScale >= LABEL_MIN_SCALE;
         if (shown !== wasShown || (shown && Math.abs(currentScale - labelScale) >= RELAYOUT_SCALE_STEP)) this.renderLabels();
       },

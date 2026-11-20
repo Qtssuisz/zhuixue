@@ -237,3 +237,19 @@ describe('smooth selection helpers', () => {
     assert.ok(!isComfortablyVisible([{ latitude: 42, longitude: 115.5 }], region));
   });
 });
+
+describe('zoom-dependent line style', () => {
+  it('gets thinner and fainter as you zoom out, never below scale 13 styling', async () => {
+    const { lineStyleFor } = await import('../miniprogram/utils/trailMap');
+    const near = lineStyleFor(16.4); const mid = lineStyleFor(14.2); const far = lineStyleFor(11);
+    assert.equal(near.bucket, 16); assert.equal(far.bucket, 13);
+    assert.ok(far.piste < mid.piste && mid.piste < near.piste);
+    assert.equal(near.alpha, '');
+    assert.equal(buildOverlays(trails, 'all', false, far).polylines[1].color, '#16A34ABF');
+    assert.equal(buildOverlays(trails, 'all', false, far).polylines[1].width, far.piste);
+  });
+  it('keeps lines opaque on satellite imagery', async () => {
+    const { lineStyleFor } = await import('../miniprogram/utils/trailMap');
+    assert.equal(buildOverlays(trails, 'all', true, lineStyleFor(13)).polylines[1].color, '#16A34A');
+  });
+});
