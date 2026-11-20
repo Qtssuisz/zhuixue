@@ -34,6 +34,12 @@ const RELAYOUT_SCALE_STEP = 0.25;
 let lineBucket = 0;
 /** 地图当前旋转角（度，顺时针）；转动超过这个角度就重排名字 */
 let currentRotate = 0;
+/** 自己识别的轻点：起点与时间；以及最近一次由轻点完成的选择时间（用来忽略随后的 tap） */
+let touchStart: { x: number; y: number; at: number } | null = null;
+let lastQuickTapAt = 0;
+const QUICK_TAP_MS = 350;
+const QUICK_TAP_MOVE_PX = 10;
+const QUICK_TAP_DEDUPE_MS = 700;
 const RELAYOUT_ROTATE_DEG = 8;
 /** 地形贴图加载令牌：快速切换开关 / 底图时只认最后一次 */
 let terrainToken = 0;
@@ -266,13 +272,44 @@ Page({
     this.renderLabels();
   },
 
+  /**
+   * 地图自带的 tap 要等约 300ms 排除双击缩放才触发，真机上点雪道有明显的「卡」。
+   * 这里自己识别轻点（按下到抬起没怎么移动、时间短），抬手就把屏幕坐标换成经纬度并选中；
+   * 随后到来的 tap 视为同一次点击、不再重复处理。环境不支持触摸事件时仍走 tap。
+   */
+  onMapTouchStart(event: WechatMiniprogram.TouchEvent) {
+    const touch = event.touches[0];
+    touchStart = event.touches.length === 1 && touch ? { x: touch.clientX, y: touch.clientY, at: Date.now() } : null;
+  },
+
+  onMapTouchEnd(event: WechatMiniprogram.TouchEvent) {
+    const start = touchStart;
+    touchStart = null;
+    const touch = event.changedTouches[0];
+    if (!start || !touch || Date.now() - start.at > QUICK_TAP_MS) return;
+    if (Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > QUICK_TAP_MOVE_PX) return;
+    wx.createMapContext('trailmap', this).fromScreenLocation({
+      x: touch.clientX,
+      y: touch.clientY,
+      success: (res) => {
+        lastQuickTapAt = Date.now();
+        this.pickAt(res.latitude, res.longitude);
+      },
+    });
+  },
+
   onMapTap(event: WechatMiniprogram.MapTap) {
-    const current = trails;
+    if (Date.now() - lastQuickTapAt < QUICK_TAP_DEDUPE_MS) return;
     const { latitude, longitude } = event.detail ?? {};
-    if (!current || typeof latitude !== 'number' || typeof longitude !== 'number') return;
-    // 真机手指比模拟器鼠标粗得多：容差按当前缩放换算成约 24px
-    const next = pickFeature(current, this.data.filter, [latitude, longitude], tapToleranceM(currentScale, latitude));
-    this.select(next);
+    if (typeof latitude !== 'number' || typeof longitude !== 'number') return;
+    this.pickAt(latitude, longitude);
+  },
+
+  pickAt(latitude: number, longitude: number) {
+    const current = trails;
+    if (!current) return;
+    // 真机手指比模拟器鼠标粗得多：容差按当前缩放换算成约 32px
+    this.select(pickFeature(current, this.data.filter, [latitude, longitude], tapToleranceM(currentScale, latitude)));
   },
 
   onLayerTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { satellite: boolean }>) {

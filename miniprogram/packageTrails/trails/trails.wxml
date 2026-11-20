@@ -16,6 +16,8 @@
     enable-satellite="{{satellite}}"
     show-compass
     bindtap="onMapTap"
+    bindtouchstart="onMapTouchStart"
+    bindtouchend="onMapTouchEnd"
     bindregionchange="onRegionChange"
   ></map>
 
