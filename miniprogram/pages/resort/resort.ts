@@ -2,7 +2,7 @@ import { SHOW_FACILITY_STATUS } from '../../config';
 import { FacilityStatus, Resort } from '../../models/types';
 import { conditionsClient, resortRepository, ResortNotFoundError } from '../../services/resortRepository';
 import { visibleConditions } from '../../utils/conditions';
-import { CONDITIONS_SOURCE_LABEL, DIFFICULTY_LABEL, FORECAST_SOURCE_LABEL, POWDER_LABEL, STATUS_LABEL } from '../../utils/labels';
+import { CONDITIONS_SOURCE_LABEL, DIFFICULTY_LABEL, FORECAST_SOURCE_LABEL, locationLabel, POWDER_LABEL, STATUS_LABEL } from '../../utils/labels';
 import { isForecastStale } from '../../utils/forecast';
 import { formatUpdatedAt } from '../../utils/form';
 import { countOpen, dayLabel, powderLevel, sumSnowfall } from '../../utils/snow';
@@ -77,7 +77,7 @@ function buildView(resort: Resort): ResortView {
   const snow7d = sumSnowfall(resort.forecast, 7);
   return {
     name: resort.name,
-    subtitle: `${resort.province} · ${resort.region}`,
+    subtitle: locationLabel(resort.province, resort.region),
     conditions: visibleConditions(resort),
     snow3dCm: sumSnowfall(resort.forecast, 3),
     snow7dCm: snow7d,

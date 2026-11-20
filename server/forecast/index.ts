@@ -5,7 +5,8 @@ import { httpsFetch } from './httpsFetch';
 import { createDbStore } from './store';
 
 const FORECAST_DAYS = 7;
-const REFRESH_BATCH_SIZE = 10;
+/** 每次 5 家、每 5 分钟一次：约 1 小时刷新完 35 家，单次稳定在 3 秒超时内 */
+const REFRESH_BATCH_SIZE = 5;
 const MIN_REFRESH_INTERVAL_MS = 50 * 60 * 1000;
 
 /**

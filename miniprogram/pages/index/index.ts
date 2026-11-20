@@ -3,7 +3,7 @@ import { SHOW_FACILITY_STATUS } from '../../config';
 import { REGIONS } from '../../data/catalog';
 import { resortRepository } from '../../services/resortRepository';
 import { visibleConditions } from '../../utils/conditions';
-import { FORECAST_SOURCE_LABEL, POWDER_LABEL } from '../../utils/labels';
+import { FORECAST_SOURCE_LABEL, locationLabel, POWDER_LABEL } from '../../utils/labels';
 import { countOpen, powderLevel, PowderLevel, sumSnowfall } from '../../utils/snow';
 
 const FORECAST_WINDOW_DAYS = 5;
@@ -33,7 +33,7 @@ function toCard(resort: Resort): ResortCard {
     id: resort.id,
     name: resort.name,
     region: resort.region,
-    subtitle: `${resort.province} · ${resort.region}`,
+    subtitle: locationLabel(resort.province, resort.region),
     conditions: visibleConditions(resort),
     upcomingSnowCm: upcoming,
     liftsText: `${lifts.open}/${lifts.total}`,

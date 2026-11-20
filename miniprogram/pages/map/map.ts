@@ -2,7 +2,7 @@ import { REGIONS } from '../../data/catalog';
 import { MapMarker, MapPoint } from '../../models/mapMarker';
 import { Region, Resort } from '../../models/types';
 import { resortRepository } from '../../services/resortRepository';
-import { FORECAST_SOURCE_LABEL } from '../../utils/labels';
+import { FORECAST_SOURCE_LABEL, locationLabel } from '../../utils/labels';
 import { buildResortMarker, MAP_FORECAST_DAYS, regionPoints, SNOW_LEGEND } from '../../utils/mapView';
 import { sumSnowfall } from '../../utils/snow';
 
@@ -35,7 +35,7 @@ function toCard(resort: Resort): ResortCard {
   return {
     id: resort.id,
     name: resort.name,
-    subtitle: `${resort.province} · ${resort.region}`,
+    subtitle: locationLabel(resort.province, resort.region),
     forecastAvailable: available,
     snowWindowCm: available ? sumSnowfall(resort.forecast, MAP_FORECAST_DAYS) : 0,
     snowShortCm: available ? sumSnowfall(resort.forecast, SHORT_FORECAST_DAYS) : 0,

@@ -6,7 +6,7 @@ import { ForecastStore, StoredForecast } from './store';
 const ATTRIBUTION = '天气数据：和风天气';
 
 export interface RefreshOptions {
-  /** 每次最多刷新的雪场数：10 个并发请求 × 单个 2 秒超时，保证在云函数 3 秒内完成 */
+  /** 每次最多刷新的雪场数；与单请求超时一起保证在云函数 3 秒内完成 */
   batchSize: number;
   /** 同一雪场两次尝试的最短间隔，避免频繁调用和风 */
   minIntervalMs: number;
@@ -25,6 +25,8 @@ export interface RefreshSummary {
   attempted: string[];
   succeeded: string[];
   failed: { id: string; error: string }[];
+  /** 各阶段耗时，便于在 3 秒超时下排查瓶颈 */
+  timings: { readMs: number; totalMs: number };
 }
 
 /** 挑出最久未尝试、且超过最短间隔的雪场；从未拉取过的优先。 */
@@ -61,12 +63,19 @@ async function refreshOne(location: CatalogLocation, previous: StoredForecast | 
 }
 
 export async function refreshStale(deps: HandlerDeps): Promise<RefreshSummary> {
+  const startedAt = deps.now().getTime();
   const stored = await deps.store.all();
+  const readMs = deps.now().getTime() - startedAt;
   const previousById = new Map(stored.map((doc) => [doc.resortId, doc]));
   const batch = pickStale(deps.locations, stored, deps.now(), deps.refresh);
-  const docs = await Promise.all(batch.map((location) => refreshOne(location, previousById.get(location.id), deps)));
-  await Promise.all(docs.map((doc) => deps.store.save(doc)));
+  // 每个雪场拉到即写库：即使整体超时被中断，已完成的结果也已保存
+  const docs = await Promise.all(batch.map(async (location) => {
+    const doc = await refreshOne(location, previousById.get(location.id), deps);
+    await deps.store.save(doc);
+    return doc;
+  }));
   return {
+    timings: { readMs, totalMs: deps.now().getTime() - startedAt },
     attempted: docs.map((doc) => doc.resortId),
     succeeded: docs.filter((doc) => doc.lastError === null).map((doc) => doc.resortId),
     failed: docs.filter((doc) => doc.lastError !== null).map((doc) => ({ id: doc.resortId, error: doc.lastError ?? '' })),

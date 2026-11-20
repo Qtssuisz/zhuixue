@@ -35,12 +35,19 @@ async function refreshOne(location, previous, deps) {
     }
 }
 async function refreshStale(deps) {
+    const startedAt = deps.now().getTime();
     const stored = await deps.store.all();
+    const readMs = deps.now().getTime() - startedAt;
     const previousById = new Map(stored.map((doc) => [doc.resortId, doc]));
     const batch = pickStale(deps.locations, stored, deps.now(), deps.refresh);
-    const docs = await Promise.all(batch.map((location) => refreshOne(location, previousById.get(location.id), deps)));
-    await Promise.all(docs.map((doc) => deps.store.save(doc)));
+    // 每个雪场拉到即写库：即使整体超时被中断，已完成的结果也已保存
+    const docs = await Promise.all(batch.map(async (location) => {
+        const doc = await refreshOne(location, previousById.get(location.id), deps);
+        await deps.store.save(doc);
+        return doc;
+    }));
     return {
+        timings: { readMs, totalMs: deps.now().getTime() - startedAt },
         attempted: docs.map((doc) => doc.resortId),
         succeeded: docs.filter((doc) => doc.lastError === null).map((doc) => doc.resortId),
         failed: docs.filter((doc) => doc.lastError !== null).map((doc) => ({ id: doc.resortId, error: doc.lastError ?? '' })),

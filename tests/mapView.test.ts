@@ -55,3 +55,11 @@ describe('SNOW_LEGEND', () => {
     assert.deepEqual(SNOW_LEGEND.map((item) => item.level), ['deep', 'good', 'light', 'none']);
   });
 });
+
+describe('locationLabel', () => {
+  it('collapses identical province and region', async () => {
+    const { locationLabel } = await import('../miniprogram/utils/labels');
+    assert.equal(locationLabel('新疆', '新疆'), '新疆');
+    assert.equal(locationLabel('河北', '崇礼'), '河北 · 崇礼');
+  });
+});

@@ -3,7 +3,7 @@ import { gunzipSync } from 'zlib';
 import { FetchLike } from './qweather';
 
 /** 必须小于云函数 3 秒超时，单个雪场超时只影响自己，不拖垮整次调用。 */
-const REQUEST_TIMEOUT_MS = 2000;
+const REQUEST_TIMEOUT_MS = 1500;
 
 function decode(buffer: Buffer, encoding: string | undefined): string {
   // 和风 API 返回 gzip 压缩数据；请求头已声明 Accept-Encoding: gzip
