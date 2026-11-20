@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { TRAIL_INDEX } from '../miniprogram/data/trailIndex';
+import { RESORT_CATALOG } from '../miniprogram/data/catalog';
+import { ResortTrails } from '../miniprogram/models/trails';
+import { TRAILS } from '../miniprogram/packageTrails/data/trails';
+import {
+  boundsPoints, buildOverlays, describeFeature, distanceToLineM, groupOf, legendFor, lineLengthM, matchesFilter, pickFeature,
+} from '../miniprogram/utils/trailMap';
+
+// 约 111 米 / 0.001 纬度：一条南北向 222 米的初级道、一条东西向的高级道、一条缆车、一个中级雪道面
+const trails: ResortTrails = {
+  resortId: 'demo',
+  pistes: [
+    { id: 1, name: '初级道', difficulty: 'easy', area: false, points: [[40.000, 115.000], [40.002, 115.000]] },
+    { id: 2, name: '', difficulty: 'expert', area: false, points: [[40.001, 115.001], [40.001, 115.004]] },
+    { id: 3, name: '中级面', difficulty: 'intermediate', area: true, points: [[40.010, 115.010], [40.011, 115.010], [40.011, 115.011], [40.010, 115.010]] },
+  ],
+  lifts: [{ id: 9, name: 'A 索', kind: 'chair_lift', points: [[40.000, 115.010], [40.003, 115.010]] }],
+};
+
+describe('difficulty groups', () => {
+  it('maps OSM values to five groups', () => {
+    assert.deepEqual(['novice', 'easy', 'intermediate', 'advanced', 'expert', 'extreme', 'freeride', 'unknown', 'weird'].map(groupOf),
+      ['easy', 'easy', 'intermediate', 'advanced', 'advanced', 'advanced', 'freeride', 'unknown', 'unknown']);
+  });
+  it('filters by group, with 其他 covering freeride and unknown', () => {
+    assert.equal(matchesFilter(trails.pistes[0], 'easy'), true);
+    assert.equal(matchesFilter(trails.pistes[1], 'advanced'), true);
+    assert.equal(matchesFilter(trails.pistes[1], 'easy'), false);
+    assert.equal(matchesFilter({ ...trails.pistes[0], difficulty: 'freeride' }, 'other'), true);
+  });
+});
+
+describe('buildOverlays', () => {
+  it('draws lines, area polygons and lifts, honouring the filter', () => {
+    const all = buildOverlays(trails, 'all', null);
+    assert.equal(all.polylines.length, 3); // 2 条线 + 1 条缆车
+    assert.equal(all.polygons.length, 1);
+    assert.equal(all.polygons[0].fillColor, '#1F5FD133');
+    const easy = buildOverlays(trails, 'easy', null);
+    assert.equal(easy.polylines.length, 2); // 初级道 + 缆车（缆车始终显示）
+    assert.equal(easy.polygons.length, 0);
+  });
+  it('thickens the selected piste and draws it last', () => {
+    const { polylines } = buildOverlays(trails, 'all', { kind: 'piste', id: 1 });
+    const last = polylines[polylines.length - 1];
+    assert.equal(last.color, '#16A34A');
+    assert.equal(last.width, 8);
+    assert.equal(last.borderWidth, 2);
+  });
+});
+
+describe('pickFeature', () => {
+  it('picks the nearest feature within tolerance', () => {
+    assert.deepEqual(pickFeature(trails, 'all', [40.001, 115.0002]), { kind: 'piste', id: 1 }); // 距初级道约 17 米
+    assert.deepEqual(pickFeature(trails, 'all', [40.0015, 115.0101]), { kind: 'lift', id: 9 });
+  });
+  it('returns null when nothing is close and ignores filtered-out pistes', () => {
+    assert.equal(pickFeature(trails, 'all', [40.05, 115.05]), null);
+    assert.equal(pickFeature(trails, 'advanced', [40.001, 115.0002]), null);
+  });
+  it('measures distance to a line in metres', () => {
+    const d = distanceToLineM([40.001, 115.001], trails.pistes[0].points);
+    assert.ok(d > 80 && d < 90, `got ${d}`); // 0.001 经度 ≈ 85 米（纬度 40°）
+  });
+});
+
+describe('describeFeature', () => {
+  it('describes pistes, unnamed pistes, areas and lifts', () => {
+    assert.deepEqual(describeFeature(trails, { kind: 'piste', id: 1 }), { title: '初级道', subtitle: '初级 · 约 220 米', color: '#16A34A' });
+    assert.equal(describeFeature(trails, { kind: 'piste', id: 2 })?.title, '未命名雪道');
+    assert.equal(describeFeature(trails, { kind: 'piste', id: 3 })?.subtitle, '中级 · 雪道面');
+    assert.equal(describeFeature(trails, { kind: 'lift', id: 9 })?.subtitle, '吊椅 · 约 330 米');
+    assert.equal(describeFeature(trails, null), null);
+    assert.equal(describeFeature(trails, { kind: 'piste', id: 404 }), null);
+  });
+  it('measures polyline length', () => {
+    assert.ok(Math.abs(lineLengthM(trails.pistes[0].points) - 222) < 2);
+  });
+});
+
+describe('legend and bounds', () => {
+  it('lists only difficulties present, plus lifts', () => {
+    assert.deepEqual(legendFor(trails).map((l) => l.label), ['初级', '中级', '高级', '缆车']);
+    assert.equal(boundsPoints(trails).length, 8);
+  });
+});
+
+describe('exported trail data', () => {
+  it('index and data agree and only reference catalog resorts', () => {
+    const ids = Object.keys(TRAILS).sort();
+    assert.deepEqual(ids, Object.keys(TRAIL_INDEX).sort());
+    for (const id of ids) {
+      assert.ok(RESORT_CATALOG.some((r) => r.id === id), `${id} not in catalog`);
+      assert.equal(TRAILS[id].pistes.length, TRAIL_INDEX[id].pistes);
+      assert.equal(TRAILS[id].lifts.length, TRAIL_INDEX[id].lifts);
+    }
+  });
+  it('has valid geometry near each resort', () => {
+    for (const [id, data] of Object.entries(TRAILS)) {
+      const resort = RESORT_CATALOG.find((r) => r.id === id);
+      if (!resort) throw new Error(id);
+      for (const feature of [...data.pistes, ...data.lifts]) {
+        assert.ok(feature.points.length >= 2, `${id}/${feature.id} too few points`);
+        const [lat, lng] = feature.points[0];
+        // 导出半径 5km，加上 GCJ 偏移，取 8km 宽松上限
+        assert.ok(Math.hypot((lat - resort.lat) * 111, (lng - resort.lng) * 85) < 8, `${id}/${feature.id} far from resort`);
+      }
+    }
+  });
+});

@@ -33,3 +33,23 @@ export interface MapPoint {
   latitude: number;
   longitude: number;
 }
+
+/** map 组件 polylines 属性的子集类型 */
+export interface MapPolyline {
+  points: MapPoint[];
+  color: string;
+  width: number;
+  dottedLine: boolean;
+  borderColor: string;
+  borderWidth: number;
+  level: 'abovelabels' | 'abovebuildings' | 'aboveroads';
+}
+
+/** map 组件 polygons 属性的子集类型 */
+export interface MapPolygon {
+  points: MapPoint[];
+  strokeWidth: number;
+  strokeColor: string;
+  fillColor: string;
+  zIndex: number;
+}
