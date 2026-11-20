@@ -48,7 +48,7 @@ function pointAt(path: Path, s: number): [number, number] {
 export interface PlacedGlyph {
   latitude: number;
   longitude: number;
-  /** marker 的 rotate（度，顺时针，相对地图）：加上地图旋转后在屏幕上是正的 */
+  /** marker 的 rotate（度，顺时针）：按 markerRotatesWithMap 换算，保证在屏幕上是正的 */
   rotate: number;
   /** 局部平面坐标，用于避让 */
   x: number;
@@ -58,6 +58,11 @@ export interface PlacedGlyph {
 export interface PathLabelOptions {
   /** 地图当前旋转角（度，顺时针）：字要相对屏幕摆正，阅读方向也按屏幕判断 */
   mapRotateDeg?: number;
+  /**
+   * marker 的 rotate 是否跟着地图一起转。实测：开发者工具模拟器里是（相对地图），
+   * 真机上不是（相对屏幕）。相对地图时要先扣掉地图旋转。
+   */
+  markerRotatesWithMap?: boolean;
   /** 名字两端各留出的线长比例：太贴端点不好看 */
   endMarginRatio?: number;
   /** 相邻两字的最大转角（度）：拐得太急就不标，免得字挤成一团 */
@@ -68,7 +73,7 @@ export interface PathLabelOptions {
  * 把一串字（advances 为每个字的宽度，px）居中排在折线上。
  * 返回每个字的位置和角度；线太短或拐得太急时返回 null。
  * 文字总是从屏幕左往右读：如果线在名字所在那段（按地图当前旋转后的屏幕方向）是往左走的，就反过来排；
- * 角度先按屏幕算（保证字是正的），再减去地图旋转：marker 的 rotate 是相对地图的，会跟着地图一起转（模拟器实测）。
+ * 角度按屏幕算（保证字是正的）；如果 marker 的 rotate 会跟着地图转（模拟器），再扣掉地图旋转。
  */
 export function placeAlongPath(
   points: readonly LatLngTuple[],
@@ -112,7 +117,8 @@ export function placeAlongPath(
     prevAngle = angle;
     const [x, y] = pointAt(path, center);
     const [latitude, longitude] = frame.toLatLng(x, y);
-    const markerRotate = (((angle - (options.mapRotateDeg ?? 0)) % 360) + 540) % 360 - 180;
+    const rotateOffset = options.markerRotatesWithMap ? options.mapRotateDeg ?? 0 : 0;
+    const markerRotate = (((angle - rotateOffset) % 360) + 540) % 360 - 180;
     glyphs.push({ latitude, longitude, rotate: Math.round(markerRotate * 10) / 10 || 0, x, y });
     offset += w;
   }

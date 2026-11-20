@@ -40,7 +40,7 @@ describe('map rotation', () => {
   it('keeps text reading left to right on screen when the map is turned upside down', () => {
     const east = [at(0, 0), at(100, 0)];
     const normal = placeAlongPath(east, [10, 10, 10], 1, frame);
-    const flipped = placeAlongPath(east, [10, 10, 10], 1, frame, { mapRotateDeg: 180 });
+    const flipped = placeAlongPath(east, [10, 10, 10], 1, frame, { mapRotateDeg: 180, markerRotatesWithMap: true });
     assert.ok(normal && flipped);
     // 地图转 180° 后，向东的线在屏幕上朝左：应从东端开始排
     assert.deepEqual(flipped.map((g) => Math.round(g.x)), [60, 50, 40]);
@@ -48,9 +48,24 @@ describe('map rotation', () => {
     assert.ok(flipped.every((g) => Math.abs(Math.abs(g.rotate) - 180) < 0.2), `${flipped.map((g) => g.rotate)}`);
   });
   it('keeps glyphs along the line for small rotations (marker rotate is map-relative)', () => {
-    const glyphs = placeAlongPath([at(0, 0), at(100, 0)], [10, 10, 10], 1, frame, { mapRotateDeg: 30 });
+    const glyphs = placeAlongPath([at(0, 0), at(100, 0)], [10, 10, 10], 1, frame, { mapRotateDeg: 30, markerRotatesWithMap: true });
     assert.ok(glyphs);
     assert.ok(glyphs.every((g) => Math.abs(g.rotate) < 0.2), `${glyphs.map((g) => g.rotate)}`);
+  });
+});
+
+describe('device markers (rotate is screen-relative)', () => {
+  it('uses the screen angle directly when the map is upside down', () => {
+    const glyphs = placeAlongPath([at(0, 0), at(100, 0)], [10, 10, 10], 1, frame, { mapRotateDeg: 180 });
+    assert.ok(glyphs);
+    // 地图转 180° 后向东的线在屏幕上是水平朝左的：反向排、字不旋转，读起来仍是正的
+    assert.deepEqual(glyphs.map((g) => Math.round(g.x)), [60, 50, 40]);
+    assert.ok(glyphs.every((g) => g.rotate === 0), `${glyphs.map((g) => g.rotate)}`);
+  });
+  it('tilts glyphs by the map rotation on screen', () => {
+    const glyphs = placeAlongPath([at(0, 0), at(100, 0)], [10, 10, 10], 1, frame, { mapRotateDeg: 30 });
+    assert.ok(glyphs);
+    assert.ok(glyphs.every((g) => Math.abs(g.rotate - 30) < 0.2), `${glyphs.map((g) => g.rotate)}`);
   });
 });
 

@@ -36,6 +36,14 @@ let lineBucket = 0;
 /** 地图当前旋转角（度，顺时针）；转动超过这个角度就重排名字 */
 let currentRotate = 0;
 const RELAYOUT_ROTATE_DEG = 8;
+/** 标记旋转角是否跟着地图转：只有开发者工具模拟器是这样，真机相对屏幕（两边都实测过） */
+const MARKER_ROTATES_WITH_MAP = (() => {
+  try {
+    return wx.getDeviceInfo().platform === 'devtools';
+  } catch {
+    return false;
+  }
+})();
 /** 地形贴图加载令牌：快速切换开关 / 底图时只认最后一次 */
 let terrainToken = 0;
 const TERRAIN_OVERLAY_ID = 1;
@@ -221,7 +229,7 @@ Page({
     const scale = currentScale;
     const sources = labelSources(current, this.data.filter);
     // 排版只要字宽（同步量），排好后按方向合并成直段，每段一张图：标记数比逐字少得多
-    const laid = layoutLabels(sources, scale, (text) => measureText(text), currentRotate);
+    const laid = layoutLabels(sources, scale, (text) => measureText(text), currentRotate, MARKER_ROTATES_WITH_MAP);
     const pieces = laid.flatMap((label) => {
       const isArea = label.glyphs.length === 1 && Array.from(label.glyphs[0].text).length > 1;
       const runs = isArea

@@ -333,6 +333,7 @@ export function layoutLabels(
   scale: number,
   advance: (text: string, color: string) => number,
   mapRotateDeg = 0,
+  markerRotatesWithMap = false,
   glyphHeightPx = 14,
 ): LaidOutLabel[] {
   if (sources.length === 0) return [];
@@ -343,7 +344,7 @@ export function layoutLabels(
   for (const source of sources) {
     if (source.path) {
       const chars = Array.from(source.text);
-      const placed = placeAlongPath(source.path, chars.map((c) => advance(c, source.color) + LETTER_SPACING_PX), mpp, frame, { mapRotateDeg });
+      const placed = placeAlongPath(source.path, chars.map((c) => advance(c, source.color) + LETTER_SPACING_PX), mpp, frame, { mapRotateDeg, markerRotatesWithMap });
       if (!placed || !occupancy.tryClaim(placed)) continue;
       out.push({
         target: source.target,
