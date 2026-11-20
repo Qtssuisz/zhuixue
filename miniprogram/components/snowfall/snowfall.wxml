@@ -1,0 +1,1 @@
+<canvas wx:if="{{active}}" type="2d" id="snow" class="snow-canvas" aria-hidden="true"></canvas>

@@ -17,50 +17,6 @@ function loadPow(): boolean {
   }
 }
 
-interface Flake { left: number; size: number; opacity: number; duration: number; delay: number; near: boolean }
-
-/**
- * 飘雪：柔和的圆形雪点，远处小而慢、近处大而快（略带虚化），营造景深。
- * delay 取负值让雪一打开就铺满屏幕。
- */
-function makeFlakes(): Flake[] {
-  return Array.from({ length: 36 }, (_, i) => {
-    const near = i % 6 === 0;
-    const size = near ? 14 + Math.random() * 8 : 5 + Math.random() * 7;
-    return {
-      left: Math.round(Math.random() * 1000) / 10,
-      size: Math.round(size),
-      opacity: Math.round((near ? 0.35 + Math.random() * 0.2 : 0.55 + Math.random() * 0.35) * 100) / 100,
-      duration: Math.round((near ? 6 + Math.random() * 3 : 10 + Math.random() * 8) * 10) / 10,
-      delay: Math.round(Math.random() * 18 * 10) / 10,
-      near,
-    };
-  });
-}
-
-interface Lump { left: number; width: number; height: number; delay: number }
-
-/**
- * 积雪的雪包：沿宽度排开、互相重叠，宽高和出现时间各不相同，长出来的顶边就是起伏的。
- * span 为整条的高度基准（rpx）。
- */
-function makeLumps(count: number, span: number, maxDelay: number): Lump[] {
-  return Array.from({ length: count }, (_, i) => {
-    const width = Math.round(span * (2.4 + Math.random() * 2.2));
-    return {
-      left: Math.round(((i + 0.5) / count) * 1000) / 10 - (width / 7.5) / 2,
-      width,
-      height: Math.round(span * (0.6 + Math.random() * 0.8)),
-      delay: Math.round(Math.random() * maxDelay * 10) / 10,
-    };
-  });
-}
-
-/** 一次打开追 POW 的雪景：飘雪 + 底部雪包 + 卡片顶上的积雪 */
-function snowScene(): { flakes: Flake[]; mounds: Lump[]; caps: Lump[] } {
-  return { flakes: makeFlakes(), mounds: makeLumps(11, 40, 6), caps: makeLumps(14, 16, 10) };
-}
-
 /** 导航栏跟着天空变色；关掉时恢复 app.json 里的默认样式 */
 function paintNavBar(pow: boolean): void {
   wx.setNavigationBarColor({
@@ -84,9 +40,6 @@ Page({
     pow: loadPow(),
     powRows: [] as PowRow[],
     powHeadline: '',
-    flakes: [] as Flake[],
-    mounds: [] as Lump[],
-    caps: [] as Lump[],
     days: [] as string[],
     totalCount: 0,
     dateText: '',
@@ -96,10 +49,7 @@ Page({
   },
 
   onLoad() {
-    if (this.data.pow) {
-      this.setData(snowScene());
-      paintNavBar(true);
-    }
+    if (this.data.pow) paintNavBar(true);
     this.load(false);
   },
 
@@ -111,7 +61,7 @@ Page({
       console.warn('[pow] save failed', error);
     }
     wx.vibrateShort({ type: 'light' });
-    this.setData({ pow, ...(pow ? snowScene() : { flakes: [], mounds: [], caps: [] }) });
+    this.setData({ pow });
     paintNavBar(pow);
     if (pow) wx.pageScrollTo({ scrollTop: 0, duration: 200 });
   },

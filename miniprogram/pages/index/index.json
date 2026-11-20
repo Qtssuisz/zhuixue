@@ -1,1 +1,7 @@
-{ "navigationBarTitleText": "追雪", "enablePullDownRefresh": true }
+{
+  "navigationBarTitleText": "追雪",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "snowfall": "/components/snowfall/snowfall"
+  }
+}
