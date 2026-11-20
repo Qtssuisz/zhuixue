@@ -22,3 +22,21 @@ describe('emergency options', () => {
     assert.match(locationHint('北大湖滑雪度假区', null), /雪道或缆车名/);
   });
 });
+
+describe('contact data', () => {
+  it('only has well-formed numbers with an http(s) source and a check date', async () => {
+    const { RESORT_CONTACTS } = await import('../miniprogram/data/contacts');
+    const { RESORT_CATALOG } = await import('../miniprogram/data/catalog');
+    const entries = Object.entries(RESORT_CONTACTS);
+    assert.ok(entries.length >= 13);
+    for (const [id, c] of entries) {
+      assert.ok(RESORT_CATALOG.some((r) => r.id === id), id);
+      for (const p of [c.service, c.rescue]) {
+        if (!p) continue;
+        assert.match(p.phone, /^(0\d{2,3}-\d{7,8}|400-\d{3,4}-\d{3,4})$/, `${id} ${p.phone}`);
+        assert.match(p.source, /^https?:\/\//);
+        assert.match(p.checkedAt, /^\d{4}-\d{2}-\d{2}$/);
+      }
+    }
+  });
+});
