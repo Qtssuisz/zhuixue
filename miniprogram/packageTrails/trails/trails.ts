@@ -2,12 +2,13 @@ import { RESORT_CATALOG } from '../../data/catalog';
 import { MapMarker, MapPoint, MapPolygon, MapPolyline } from '../../models/mapMarker';
 import { ResortTrails } from '../../models/trails';
 import {
-  boundsPoints, buildOverlays, labelSources, layoutLabels, isComfortablyVisible, sameSelection, slotOf, LABEL_MIN_SCALE, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, lineStyleFor, pickFeature, Selection, tapToleranceM,
+  boundsPoints, buildOverlays, labelSources, layoutLabels, isComfortablyVisible, sameSelection, slotOf, LABEL_MIN_SCALE, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, LETTER_SPACING_PX, lineStyleFor, pickFeature, Selection, tapToleranceM,
   terrainBounds, TrailFilter,
 } from '../../utils/trailMap';
 import { loadSatellite, loadTerrain, saveSatellite, saveTerrain } from '../../services/mapLayer';
 import { TERRAIN } from '../data/terrain';
-import { labelImage } from '../../services/labelImages';
+import { labelImage, measureText } from '../../services/labelImages';
+import { mergeRuns } from '../../utils/curvedLabels';
 import { cloudImageUrl } from '../../services/cloudImages';
 import { TRAILS } from '../data/trails';
 
@@ -34,12 +35,6 @@ const RELAYOUT_SCALE_STEP = 0.25;
 let lineBucket = 0;
 /** 地图当前旋转角（度，顺时针）；转动超过这个角度就重排名字 */
 let currentRotate = 0;
-/** 自己识别的轻点：起点与时间；以及最近一次由轻点完成的选择时间（用来忽略随后的 tap） */
-let touchStart: { x: number; y: number; at: number } | null = null;
-let lastQuickTapAt = 0;
-const QUICK_TAP_MS = 350;
-const QUICK_TAP_MOVE_PX = 10;
-const QUICK_TAP_DEDUPE_MS = 700;
 const RELAYOUT_ROTATE_DEG = 8;
 /** 地形贴图加载令牌：快速切换开关 / 底图时只认最后一次 */
 let terrainToken = 0;
@@ -210,8 +205,8 @@ Page({
   },
 
   /**
-   * 放大后显示名称：线状要素逐字沿线排（跟着拐弯），雪道面水平居中；缩小时清空。
-   * 字图异步生成并缓存，排版本身是同步纯计算。
+   * 放大后显示名称：线状要素逐字沿线排（跟着拐弯）后合并成方向一致的直段，雪道面水平居中；缩小时清空。
+   * 排版是同步纯计算，段图异步生成并缓存。
    */
   renderLabels() {
     labelToken += 1;
@@ -225,40 +220,33 @@ Page({
     }
     const scale = currentScale;
     const sources = labelSources(current, this.data.filter);
-    const pieces = new Map<string, { text: string; color: string }>();
-    for (const source of sources) {
-      const texts = source.path ? Array.from(source.text) : [source.text];
-      texts.forEach((text) => pieces.set(`${source.color}|${text}`, { text, color: source.color }));
-    }
-    const keys = [...pieces.keys()];
-    Promise.all(keys.map((key) => {
-      const piece = pieces.get(key);
-      return piece ? labelImage(piece.text, piece.color).catch(() => null) : Promise.resolve(null);
-    })).then((list) => {
+    // 排版只要字宽（同步量），排好后按方向合并成直段，每段一张图：标记数比逐字少得多
+    const laid = layoutLabels(sources, scale, (text) => measureText(text), currentRotate);
+    const pieces = laid.flatMap((label) => {
+      const isArea = label.glyphs.length === 1 && Array.from(label.glyphs[0].text).length > 1;
+      const runs = isArea
+        ? [{ chars: Array.from(label.glyphs[0].text), color: label.glyphs[0].color, latitude: label.glyphs[0].latitude, longitude: label.glyphs[0].longitude, rotate: 0 }]
+        : mergeRuns(label.glyphs);
+      return runs.map((run) => ({ run, target: label.target, spacing: isArea ? 0 : LETTER_SPACING_PX }));
+    });
+    Promise.all(pieces.map((p) => labelImage(p.run.chars, p.run.color, p.spacing).catch(() => null))).then((images) => {
       if (token !== labelToken) return;
-      const images = new Map(keys.map((key, i) => [key, list[i]]));
-      // 量不到（生成失败）的字给一个很大的宽度，让这个名字放不下而被跳过
-      const advance = (text: string, color: string) => images.get(`${color}|${text}`)?.textWidth ?? 1e6;
       const markers: MapMarker[] = [];
       const targets: Selection[] = [];
-      for (const label of layoutLabels(sources, scale, advance, currentRotate)) {
-        for (const glyph of label.glyphs) {
-          const image = images.get(`${glyph.color}|${glyph.text}`);
-          if (!image) continue;
-          markers.push({
-            id: markers.length, latitude: glyph.latitude, longitude: glyph.longitude, iconPath: image.path,
-            width: image.width, height: image.height, rotate: glyph.rotate, anchor: { x: 0.5, y: 0.5 }, joinCluster: false,
-          });
-          targets.push(label.target);
-        }
-      }
+      pieces.forEach((piece, i) => {
+        const image = images[i];
+        if (!image) return;
+        markers.push({
+          id: markers.length, latitude: piece.run.latitude, longitude: piece.run.longitude, iconPath: image.path,
+          width: image.width, height: image.height, rotate: piece.run.rotate, anchor: { x: image.anchorX, y: 0.5 }, joinCluster: false,
+        });
+        targets.push(piece.target);
+      });
       labelTargets = targets;
       labelScale = scale;
       this.setData({ markers });
     });
   },
-
-
 
   onLabelTap(event: WechatMiniprogram.MarkerTap) {
     const target = labelTargets[Number(event.detail.markerId)];
@@ -272,60 +260,19 @@ Page({
     this.renderLabels();
   },
 
-  /**
-   * 地图自带的 tap 要等约 300ms 排除双击缩放才触发，真机上点雪道有明显的「卡」。
-   * 这里自己识别轻点（按下到抬起没怎么移动、时间短），抬手就把屏幕坐标换成经纬度并选中；
-   * 随后到来的 tap 视为同一次点击、不再重复处理。环境不支持触摸事件时仍走 tap。
-   */
-  onMapTouchStart(event: WechatMiniprogram.TouchEvent) {
-    const touch = event.touches[0];
-    touchStart = event.touches.length === 1 && touch ? { x: touch.clientX, y: touch.clientY, at: Date.now() } : null;
-  },
-
-  onMapTouchEnd(event: WechatMiniprogram.TouchEvent) {
-    const start = touchStart;
-    touchStart = null;
-    const touch = event.changedTouches[0];
-    if (!start || !touch || Date.now() - start.at > QUICK_TAP_MS) return;
-    if (Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > QUICK_TAP_MOVE_PX) return;
-    wx.createMapContext('trailmap', this).fromScreenLocation({
-      x: touch.clientX,
-      y: touch.clientY,
-      success: (res) => {
-        lastQuickTapAt = Date.now();
-        this.pickAt(res.latitude, res.longitude);
-      },
-    });
-  },
-
   onMapTap(event: WechatMiniprogram.MapTap) {
-    if (Date.now() - lastQuickTapAt < QUICK_TAP_DEDUPE_MS) return;
     const { latitude, longitude } = event.detail ?? {};
     if (typeof latitude !== 'number' || typeof longitude !== 'number') return;
     this.pickAt(latitude, longitude);
   },
 
-  /**
-   * 点击位置 → 选中最近的要素。容差按「此刻」的缩放换算成约 32px：
-   * 缓存的缩放在镜头程序移动后可能是旧值（真机上选中后再点另一条，第一下会因容差算错而落空、
-   * 变成取消选中，第二下才选中），所以每次点击都现读一次缩放，读不到才用缓存。
-   */
+  /** 点击位置 → 选中最近的要素；容差按缓存的缩放（视野变化后即时更新）换算成约 32px，没点中再放宽一倍 */
   pickAt(latitude: number, longitude: number) {
     const current = trails;
     if (!current) return;
-    const pick = (scale: number) => {
-      const tolerance = tapToleranceM(scale, latitude);
-      const point: [number, number] = [latitude, longitude];
-      // 正常半径没点中时放宽到两倍再找一次，都没有才算点空白（取消选中）
-      this.select(pickFeature(current, this.data.filter, point, tolerance) ?? pickFeature(current, this.data.filter, point, tolerance * 2));
-    };
-    wx.createMapContext('trailmap', this).getScale({
-      success: (res) => {
-        currentScale = res.scale;
-        pick(res.scale);
-      },
-      fail: () => pick(currentScale),
-    });
+    const tolerance = tapToleranceM(currentScale, latitude);
+    const point: [number, number] = [latitude, longitude];
+    this.select(pickFeature(current, this.data.filter, point, tolerance) ?? pickFeature(current, this.data.filter, point, tolerance * 2));
   },
 
   onLayerTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { satellite: boolean }>) {

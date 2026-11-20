@@ -14,10 +14,9 @@
     enable-rotate
     rotate="{{mapRotate}}"
     enable-satellite="{{satellite}}"
+    max-scale="{{satellite ? 16 : 20}}"
     show-compass
     bindtap="onMapTap"
-    bindtouchstart="onMapTouchStart"
-    bindtouchend="onMapTouchEnd"
     bindregionchange="onRegionChange"
   ></map>
 

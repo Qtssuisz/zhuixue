@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { LatLngTuple } from '../miniprogram/models/trails';
-import { localFrame, Occupancy, placeAlongPath } from '../miniprogram/utils/curvedLabels';
+import { localFrame, mergeRuns, Occupancy, placeAlongPath } from '../miniprogram/utils/curvedLabels';
 
 const origin: LatLngTuple = [40, 115];
 const frame = localFrame(origin);
@@ -60,5 +60,25 @@ describe('Occupancy', () => {
     assert.ok(occ.tryClaim([{ x: 1, y: 1 }, { x: 15, y: 1 }]));
     assert.ok(!occ.tryClaim([{ x: 12, y: 5 }]));
     assert.ok(occ.tryClaim([{ x: 35, y: 1 }]));
+  });
+});
+
+describe('mergeRuns', () => {
+  const g = (text: string, rotate: number, x: number) => ({ text, color: '#000', latitude: 40, longitude: 115 + x, rotate });
+  it('merges a straight name into a single run anchored between the first and last glyph', () => {
+    const runs = mergeRuns([g('雪', 10, 0), g('道', 12, 0.001), g('名', 11, 0.002)]);
+    assert.equal(runs.length, 1);
+    assert.deepEqual(runs[0].chars, ['雪', '道', '名']);
+    assert.ok(Math.abs(runs[0].longitude - 115.001) < 1e-9);
+    assert.equal(runs[0].rotate, 11);
+  });
+  it('splits where the line bends more than the threshold', () => {
+    const runs = mergeRuns([g('A', 0, 0), g('B', 5, 1), g('C', 30, 2), g('D', 33, 3)]);
+    assert.deepEqual(runs.map((r) => r.chars.join('')), ['AB', 'CD']);
+  });
+  it('averages angles correctly across the ±180° seam', () => {
+    const runs = mergeRuns([g('A', 178, 0), g('B', -178, 1)]);
+    assert.equal(runs.length, 1);
+    assert.equal(Math.abs(runs[0].rotate), 180);
   });
 });

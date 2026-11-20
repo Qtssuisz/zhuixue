@@ -137,3 +137,58 @@ export class Occupancy {
     return true;
   }
 }
+
+/** 一段方向几乎一致的连续字：合成一个标记（字间距画进图里），整段按平均角度旋转 */
+export interface GlyphRun {
+  chars: string[];
+  color: string;
+  /** 首字中心与末字中心的中点（图上的锚点放在这里） */
+  latitude: number;
+  longitude: number;
+  rotate: number;
+}
+
+export interface RunInput {
+  text: string;
+  color: string;
+  latitude: number;
+  longitude: number;
+  rotate: number;
+}
+
+const angleDelta = (a: number, b: number) => {
+  const d = Math.abs(a - b) % 360;
+  return d > 180 ? 360 - d : d;
+};
+
+/**
+ * 把逐字排好的一个名字合并成尽量少的直段：相邻字与本段首字的角度差都不超过 maxDeltaDeg 就并入同一段。
+ * 直线上的名字只剩一个标记，急弯处才拆开，最坏退回一字一个。
+ */
+export function mergeRuns(glyphs: readonly RunInput[], maxDeltaDeg = 8): GlyphRun[] {
+  const runs: GlyphRun[] = [];
+  let group: RunInput[] = [];
+  const flush = () => {
+    if (group.length === 0) return;
+    const first = group[0];
+    const last = group[group.length - 1];
+    // 角度取段内所有字的圆周平均，避免在 ±180° 附近算错
+    const rad = (d: number) => (d * Math.PI) / 180;
+    const sx = group.reduce((acc, g) => acc + Math.cos(rad(g.rotate)), 0);
+    const sy = group.reduce((acc, g) => acc + Math.sin(rad(g.rotate)), 0);
+    runs.push({
+      chars: group.map((g) => g.text),
+      color: first.color,
+      latitude: (first.latitude + last.latitude) / 2,
+      longitude: (first.longitude + last.longitude) / 2,
+      rotate: Math.round(((Math.atan2(sy, sx) * 180) / Math.PI) * 10) / 10 || 0,
+    });
+    group = [];
+  };
+  for (const glyph of glyphs) {
+    if (group.length > 0 && (angleDelta(glyph.rotate, group[0].rotate) > maxDeltaDeg || glyph.color !== group[0].color)) flush();
+    group.push(glyph);
+  }
+  flush();
+  return runs;
+}
