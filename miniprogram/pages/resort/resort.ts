@@ -165,6 +165,14 @@ Page({
     wx.navigateTo({ url: `/packageTrails/trails/trails?id=${encodeURIComponent(this.data.resortId)}` });
   },
 
+  /** 展开 / 收起某个开放分组 */
+  onOpenGroupTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { index: number }>) {
+    const index = Number(event.currentTarget.dataset.index);
+    const group = this.data.openStatus?.groups[index];
+    if (!group) return;
+    this.setData({ [`openStatus.groups[${index}].expanded`]: !group.expanded });
+  },
+
   onCallTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { phone: string }>) {
     callNumber(event.currentTarget.dataset.phone);
   },

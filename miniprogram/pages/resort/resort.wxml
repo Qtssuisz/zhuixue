@@ -79,13 +79,21 @@
 
   <view wx:if="{{openStatus}}" class="card open-status">
     <text class="section-title">今日开放</text>
-    <view wx:for="{{openStatus.lifts}}" wx:key="name" class="open-row">
-      <text>{{item.name}}</text>
-      <text class="muted">{{item.hours}}</text>
-    </view>
-    <view wx:for="{{openStatus.trails}}" wx:key="category" class="open-row">
-      <text class="muted open-cat">{{item.category}}</text>
-      <text class="open-names">{{item.names}}</text>
+    <view wx:for="{{openStatus.groups}}" wx:key="key" class="open-group">
+      <view class="open-head" hover-class="row-hover" data-index="{{index}}" bindtap="onOpenGroupTap">
+        <view class="open-swatch" style="background: {{item.color}}"></view>
+        <text class="open-label">{{item.label}}</text>
+        <text class="open-count">{{item.count}}</text>
+        <text class="open-chevron {{item.expanded ? 'open-chevron-up' : ''}}">›</text>
+      </view>
+      <text wx:if="{{!item.expanded}}" class="open-preview">{{item.preview}}</text>
+      <view wx:else class="open-items">
+        <view wx:for="{{item.items}}" wx:for-item="row" wx:key="name" class="open-item">
+          <view class="open-bar" style="background: {{item.color}}"></view>
+          <text class="open-name">{{row.name}}</text>
+          <text wx:if="{{row.hours}}" class="open-hours">{{row.hours}}</text>
+        </view>
+      </view>
     </view>
     <text class="section-note open-note">{{openStatus.note}}</text>
   </view>
