@@ -45,6 +45,36 @@ ${serverRows}
 ];
 `;
 
+const { contacts } = JSON.parse(readFileSync('catalog/contacts.json', 'utf8'));
+const unknown = Object.keys(contacts).filter((id) => !resorts.some((r) => r.id === id));
+if (unknown.length > 0) throw new Error(`contacts.json 里有不存在的雪场：${unknown.join(', ')}`);
+const phone = (entry) => (entry ? `{ phone: '${entry.phone}', source: '${entry.source}', checkedAt: '${entry.checkedAt}' }` : 'null');
+const contactRows = Object.entries(contacts)
+  .map(([id, c]) => `  '${id}': { service: ${phone(c.service)}, rescue: ${phone(c.rescue)} },`)
+  .join('\n');
+const contactsTs = `// 自动生成，勿手改。来源：catalog/contacts.json，生成：node scripts/gen-catalog.mjs
+// 只收录官方渠道核实过的号码，宁缺勿错。
+
+export interface ContactPhone {
+  phone: string;
+  /** 号码出处（网址） */
+  source: string;
+  /** 核实日期 YYYY-MM-DD */
+  checkedAt: string;
+}
+
+export interface ResortContacts {
+  /** 游客服务 / 咨询热线 */
+  service: ContactPhone | null;
+  /** 雪场救援 / 巡逻 */
+  rescue: ContactPhone | null;
+}
+
+export const RESORT_CONTACTS: Readonly<Record<string, ResortContacts>> = {
+${contactRows}
+};
+`;
+writeFileSync('miniprogram/data/contacts.ts', contactsTs);
 writeFileSync('miniprogram/data/catalog.ts', client);
 writeFileSync('server/forecast/catalog.ts', server);
 console.log(`generated ${resorts.length} resorts, ${regions.length} regions`);

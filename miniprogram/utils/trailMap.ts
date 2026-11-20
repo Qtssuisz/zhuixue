@@ -1,4 +1,4 @@
-import { MapPoint, MapPolygon, MapPolyline } from '../models/mapMarker';
+import { MapCircle, MapPoint, MapPolygon, MapPolyline } from '../models/mapMarker';
 import { LatLngTuple, Lift, Piste, ResortTrails, TerrainOverlay } from '../models/trails';
 import { localFrame, Occupancy, placeAlongPath } from './curvedLabels';
 
@@ -392,4 +392,17 @@ export function isComfortablyVisible(points: readonly MapPoint[], region: MapReg
   const west = region.southwest.longitude + lngSpan * marginRatio;
   const east = region.northeast.longitude - lngSpan * marginRatio;
   return points.every((p) => p.latitude >= south && p.latitude <= north && p.longitude >= west && p.longitude <= east);
+}
+
+/** 缆车站点在屏幕上的半径（px）：随缩放换算成米，任何缩放下看起来都一样大 */
+const STATION_RADIUS_PX = 3.5;
+
+/** 每条缆车两端画一个站点圆点（白底红边），像 Slopes 那样标出上下站 */
+export function liftStations(trails: ResortTrails, scale: number): MapCircle[] {
+  const anchor = trails.lifts[0]?.points[0];
+  if (!anchor) return [];
+  const radius = STATION_RADIUS_PX * metersPerPixel(Math.floor(scale), anchor[0]);
+  return trails.lifts.flatMap((lift) => [lift.points[0], lift.points[lift.points.length - 1]]).map(([latitude, longitude]) => ({
+    latitude, longitude, radius, color: LIFT_COLOR, fillColor: '#FFFFFFFF', strokeWidth: 2,
+  }));
 }

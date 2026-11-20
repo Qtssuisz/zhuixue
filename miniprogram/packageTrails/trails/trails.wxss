@@ -24,3 +24,9 @@
   background: var(--card); color: var(--text-2); border: 1rpx solid var(--border); box-shadow: 0 4rpx 16rpx rgba(15, 26, 42, 0.12);
 }
 .terrain-on { background: var(--text); color: #FFFFFF; border-color: var(--text); font-weight: 600; }
+.sos {
+  position: fixed; right: 32rpx; bottom: 260rpx; width: 96rpx; height: 96rpx; border-radius: 50%;
+  background: #C62828; color: #FFFFFF; font-size: 26rpx; font-weight: 700; letter-spacing: 1rpx;
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 6rpx 20rpx rgba(198, 40, 40, 0.35);
+}
+.sos-hover { opacity: 0.85; }

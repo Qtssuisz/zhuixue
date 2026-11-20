@@ -61,3 +61,13 @@ export interface MapPolygon {
   fillColor: string;
   zIndex: number;
 }
+
+/** map 组件 circles 属性的子集类型；半径单位为米 */
+export interface MapCircle {
+  latitude: number;
+  longitude: number;
+  radius: number;
+  color: string;
+  fillColor: string;
+  strokeWidth: number;
+}

@@ -39,3 +39,9 @@ page { padding-bottom: 200rpx; }
 .trail-text .section-note { margin-top: 6rpx; }
 .chevron { font-size: 40rpx; color: var(--faint); }
 .fullname { font-size: 26rpx; color: var(--text-2); margin-top: 4rpx; }
+.contact .section-title { display: block; margin-bottom: 8rpx; }
+.contact-row { display: flex; justify-content: space-between; align-items: center; padding: 22rpx 0; border-bottom: 1rpx solid var(--divider); }
+.contact-label { font-size: 28rpx; }
+.contact-phone { font-size: 28rpx; color: var(--accent); font-weight: 600; }
+.contact-empty { display: block; padding: 16rpx 0 4rpx; }
+.sos { margin-top: 24rpx; height: 84rpx; border-radius: 999rpx; background: #C62828; color: #FFFFFF; font-size: 28rpx; font-weight: 600; display: flex; align-items: center; justify-content: center; }

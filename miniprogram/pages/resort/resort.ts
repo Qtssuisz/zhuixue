@@ -1,5 +1,8 @@
 import { SHOW_FACILITY_STATUS } from '../../config';
+import { RESORT_CONTACTS } from '../../data/contacts';
 import { TRAIL_INDEX } from '../../data/trailIndex';
+import { callNumber, showEmergencySheet } from '../../services/emergency';
+import { CallOption, contactRows, emergencyOptions, locationHint } from '../../utils/emergency';
 import { FacilityStatus, Resort } from '../../models/types';
 import { followStore } from '../../services/followStore';
 import { conditionsClient, resortRepository, ResortNotFoundError } from '../../services/resortRepository';
@@ -76,6 +79,8 @@ Page({
     followed: false,
     resortId: '',
     trailText: '',
+    /** 核实过的雪场电话（救援、服务热线） */
+    contacts: [] as CallOption[],
   },
 
   onLoad(query: Record<string, string | undefined>) {
@@ -90,6 +95,7 @@ Page({
       resortId,
       followed: followStore.current().includes(resortId),
       trailText: trailInfo ? `${trailInfo.pistes} 条雪道 · ${trailInfo.lifts} 条缆车` : '',
+      contacts: contactRows(RESORT_CONTACTS[resortId]),
     });
     followStore.load().then((ids) => this.setData({ followed: ids.includes(resortId) }));
     this.loadResort();
@@ -150,6 +156,16 @@ Page({
 
   onTrailsTap() {
     wx.navigateTo({ url: `/packageTrails/trails/trails?id=${encodeURIComponent(this.data.resortId)}` });
+  },
+
+  onCallTap(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { phone: string }>) {
+    callNumber(event.currentTarget.dataset.phone);
+  },
+
+  /** 紧急求助：雪场救援（如有）、120、110 */
+  onSosTap() {
+    const name = this.data.view?.name ?? '滑雪场';
+    showEmergencySheet(emergencyOptions(RESORT_CONTACTS[this.data.resortId]), locationHint(name, null));
   },
 
   onNavigateTap() {

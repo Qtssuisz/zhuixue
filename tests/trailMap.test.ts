@@ -267,3 +267,15 @@ describe('letter spacing', () => {
     assert.ok(Math.abs(gapM - expected) < 0.05, `gap ${gapM} vs ${expected}`);
   });
 });
+
+describe('lift stations', () => {
+  it('puts a station at both ends of every lift, sized to a few pixels at the current zoom', async () => {
+    const { liftStations, metersPerPixel } = await import('../miniprogram/utils/trailMap');
+    const stations = liftStations(trails, 16.7);
+    assert.equal(stations.length, 2);
+    assert.deepEqual([stations[0].latitude, stations[1].latitude], [40.0, 40.003]);
+    assert.ok(Math.abs(stations[0].radius - 3.5 * metersPerPixel(16, 40)) < 1e-9);
+    assert.ok(liftStations(trails, 13)[0].radius > stations[0].radius);
+    assert.deepEqual(liftStations({ ...trails, lifts: [] }, 15), []);
+  });
+});

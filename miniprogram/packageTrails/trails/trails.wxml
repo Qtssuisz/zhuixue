@@ -9,6 +9,7 @@
     polyline="{{polylines}}"
     polygons="{{polygons}}"
     markers="{{markers}}"
+    circles="{{circles}}"
     bindmarkertap="onLabelTap"
     enable-overlooking="{{false}}"
     enable-rotate
@@ -51,6 +52,8 @@
     </view>
     <view class="close" bindtap="onCloseInfo">×</view>
   </view>
+
+  <view class="sos" hover-class="sos-hover" bindtap="onSosTap">SOS</view>
 
   <text class="attribution">© OpenStreetMap contributors{{terrainAvailable && terrain ? " · 地形 © Copernicus DEM" : ""}}</text>
 </block>

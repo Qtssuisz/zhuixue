@@ -85,6 +85,16 @@
     <text class="chevron">›</text>
   </view>
 
+  <view class="card contact">
+    <text class="section-title">联系与救援</text>
+    <view wx:for="{{contacts}}" wx:key="kind" class="contact-row" hover-class="row-hover" data-phone="{{item.phone}}" bindtap="onCallTap">
+      <text class="contact-label">{{item.label}}</text>
+      <text class="contact-phone">{{item.phone}}</text>
+    </view>
+    <text wx:if="{{!contacts.length}}" class="section-note contact-empty">暂未收录核实过的雪场电话</text>
+    <view class="sos" hover-class="btn-hover" bindtap="onSosTap">紧急求助 · 120 / 110</view>
+  </view>
+
   <text class="source">降雪由降水量估算（约 1mm ≈ 1cm）· {{view.sourceText}}</text>
 
   <view class="actions">

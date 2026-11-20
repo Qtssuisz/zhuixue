@@ -1,14 +1,17 @@
 import { RESORT_CATALOG } from '../../data/catalog';
-import { MapMarker, MapPoint, MapPolygon, MapPolyline } from '../../models/mapMarker';
+import { MapCircle, MapMarker, MapPoint, MapPolygon, MapPolyline } from '../../models/mapMarker';
 import { ResortTrails } from '../../models/trails';
 import {
-  boundsPoints, buildOverlays, labelSources, layoutLabels, isComfortablyVisible, sameSelection, slotOf, LABEL_MIN_SCALE, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, LETTER_SPACING_PX, lineStyleFor, pickFeature, Selection, tapToleranceM,
+  boundsPoints, buildOverlays, labelSources, layoutLabels, isComfortablyVisible, sameSelection, slotOf, LABEL_MIN_SCALE, describeFeature, featurePoints, FeatureInfo, FILTERS, highlightSlots, legendFor, LETTER_SPACING_PX, lineStyleFor, liftStations, pickFeature, Selection, tapToleranceM,
   terrainBounds, TrailFilter,
 } from '../../utils/trailMap';
 import { loadSatellite, loadTerrain, saveSatellite, saveTerrain } from '../../services/mapLayer';
 import { TERRAIN } from '../data/terrain';
 import { labelImage, measureText } from '../../services/labelImages';
 import { mergeRuns } from '../../utils/curvedLabels';
+import { RESORT_CONTACTS } from '../../data/contacts';
+import { showEmergencySheet } from '../../services/emergency';
+import { emergencyOptions, locationHint } from '../../utils/emergency';
 import { cloudImageUrl } from '../../services/cloudImages';
 import { TRAILS } from '../data/trails';
 
@@ -66,6 +69,8 @@ Page({
     filter: 'all' as TrailFilter,
     polylines: [] as MapPolyline[],
     polygons: [] as MapPolygon[],
+    /** 缆车站点 */
+    circles: [] as MapCircle[],
     /** 雪道 / 缆车名称标签，放大到 LABEL_MIN_SCALE 才有 */
     markers: [] as MapMarker[],
     legend: [] as { label: string; color: string; dotted: boolean }[],
@@ -147,7 +152,9 @@ Page({
     const slots = highlightSlots(trails, selection, line);
     overlays.polylines[overlays.polylines.length - 1] = slots.line;
     overlays.polygons[overlays.polygons.length - 1] = slots.polygon;
-    this.setData({ polylines: overlays.polylines, polygons: overlays.polygons, info: describeFeature(trails, selection) });
+    this.setData({
+      polylines: overlays.polylines, polygons: overlays.polygons, circles: liftStations(trails, currentScale), info: describeFeature(trails, selection),
+    });
   },
 
   /** 选中变化：只更新受影响的高亮槽（线或面）和信息卡；选中没变就什么都不做 */
@@ -290,6 +297,14 @@ Page({
     this.setData({ satellite });
     this.render();
     if (this.data.terrain) this.showTerrain(true);
+  },
+
+  /** 紧急求助：选中了雪道 / 缆车时，把它的名字放进提示里，方便告诉接线员位置 */
+  onSosTap() {
+    const resort = RESORT_CATALOG.find((r) => r.id === resortId);
+    const info = trails ? describeFeature(trails, selection) : null;
+    const near = info ? `${info.title}（${info.subtitle.split(' · ')[0]}）` : null;
+    showEmergencySheet(emergencyOptions(RESORT_CONTACTS[resortId]), locationHint(resort?.name ?? '滑雪场', near));
   },
 
   onCloseInfo() {
