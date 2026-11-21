@@ -47,5 +47,6 @@ export const RESORT_CLIMATE: Readonly<Record<string, ResortClimate>> = {
   'xiling': { baseM: 2162, topM: 3205, avgSeasonSnowCm: 286 },
   'jiudingshan': { baseM: 2721, topM: 2967, avgSeasonSnowCm: 110 },
   'shennongjia': { baseM: 2242, topM: 2354, avgSeasonSnowCm: 112 },
+  'funiushan': { baseM: 1560, topM: 1939, avgSeasonSnowCm: 57 },
   'anji': { baseM: 859, topM: 903, avgSeasonSnowCm: 45 },
 };

@@ -36,5 +36,6 @@ export const FORECAST_ELEVATION_M: Readonly<Record<string, number | null>> = {
   'xiling': 2684,
   'jiudingshan': 2844,
   'shennongjia': 2298,
+  'funiushan': 1750,
   'anji': 881,
 };

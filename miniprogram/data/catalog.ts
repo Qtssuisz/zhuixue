@@ -54,5 +54,6 @@ export const RESORT_CATALOG: readonly CatalogResort[] = [
   { id: 'xiling', name: '西岭雪山滑雪场', shortName: '西岭雪山', region: '西南', province: '四川', pinyin: 'xi ling xue shan', lat: 30.7003, lng: 103.1868 },
   { id: 'jiudingshan', name: '九鼎山太子岭滑雪场', shortName: '九鼎山', region: '西南', province: '四川', pinyin: 'jiu ding shan', lat: 31.5209, lng: 103.7375 },
   { id: 'shennongjia', name: '神农架国际滑雪场', shortName: '神农架', region: '华中', province: '湖北', pinyin: 'shen nong jia', lat: 31.5524, lng: 110.3818 },
+  { id: 'funiushan', name: '伏牛山滑雪度假乐园', shortName: '伏牛山', region: '华中', province: '河南', pinyin: 'fu niu shan', lat: 33.7384, lng: 111.4759 },
   { id: 'anji', name: '安吉江南天池滑雪场', shortName: '江南天池', region: '华东', province: '浙江', pinyin: 'jiang nan tian chi', lat: 30.473, lng: 119.5925 },
 ];

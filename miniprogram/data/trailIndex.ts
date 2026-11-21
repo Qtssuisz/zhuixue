@@ -1,4 +1,4 @@
-// 自动生成，勿手改。生成：npm run export:trails（2026-11-20T08:38:24.675Z）
+// 自动生成，勿手改。生成：npm run export:trails（2026-11-21T01:37:19.447Z）
 // 数据 © OpenStreetMap contributors，ODbL。坐标已转为 GCJ-02。
 // 有 OSM 雪道数据的雪场及其雪道 / 缆车数量（主包内，供详情页判断是否显示雪道图入口）。
 export const TRAIL_INDEX: Readonly<Record<string, { pistes: number; lifts: number }>> = {
@@ -37,6 +37,10 @@ export const TRAIL_INDEX: Readonly<Record<string, { pistes: number; lifts: numbe
   "fulong": {
     "pistes": 49,
     "lifts": 13
+  },
+  "funiushan": {
+    "pistes": 5,
+    "lifts": 1
   },
   "genting": {
     "pistes": 34,

@@ -342,6 +342,16 @@
       "pinyin": "shen nong jia"
     },
     {
+      "id": "funiushan",
+      "name": "伏牛山滑雪度假乐园",
+      "shortName": "伏牛山",
+      "region": "华中",
+      "province": "河南",
+      "lat": 33.7384,
+      "lng": 111.4759,
+      "pinyin": "fu niu shan"
+    },
+    {
       "id": "anji",
       "name": "安吉江南天池滑雪场",
       "shortName": "江南天池",

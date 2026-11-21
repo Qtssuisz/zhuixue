@@ -206,6 +206,12 @@
       "forecastElevationM": 2298,
       "avgSeasonSnowCm": 112
     },
+    "funiushan": {
+      "baseM": 1560,
+      "topM": 1939,
+      "forecastElevationM": 1750,
+      "avgSeasonSnowCm": 57
+    },
     "anji": {
       "baseM": 859,
       "topM": 903,
