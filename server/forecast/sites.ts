@@ -38,12 +38,6 @@ export const FORECAST_ELEVATION_M: Readonly<Record<string, number | null>> = {
   'shennongjia': 2298,
   'funiushan': 1750,
   'laojieling': 1327,
-  'tianlongchi': 1001,
-  'yuanrenshan': 1100,
-  'longfengshan': 543,
   'songding': 1123,
-  'songshanshaolin': 450,
-  'wangwushan': null,
-  'longan': 144,
   'anji': 881,
 };

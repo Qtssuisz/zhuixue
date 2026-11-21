@@ -40,12 +40,6 @@ exports.RESORT_LOCATIONS = [
     { id: 'shennongjia', lat: 31.5524, lng: 110.3818 },
     { id: 'funiushan', lat: 33.7384, lng: 111.4759 },
     { id: 'laojieling', lat: 33.6282, lng: 111.6852 },
-    { id: 'tianlongchi', lat: 33.7479, lng: 112.3064 },
-    { id: 'yuanrenshan', lat: 33.6939, lng: 112.2937 },
-    { id: 'longfengshan', lat: 34.2642, lng: 112.9309 },
     { id: 'songding', lat: 34.5331, lng: 112.9993 },
-    { id: 'songshanshaolin', lat: 34.4809, lng: 113.073 },
-    { id: 'wangwushan', lat: 35.1598, lng: 112.3122 },
-    { id: 'longan', lat: 36.0243, lng: 114.2528 },
     { id: 'anji', lat: 30.473, lng: 119.5925 },
 ];

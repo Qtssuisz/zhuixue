@@ -362,36 +362,6 @@
       "pinyin": "lao jie ling"
     },
     {
-      "id": "tianlongchi",
-      "name": "天龙池滑雪场",
-      "shortName": "天龙池",
-      "region": "华中",
-      "province": "河南",
-      "lat": 33.7479,
-      "lng": 112.3064,
-      "pinyin": "tian long chi"
-    },
-    {
-      "id": "yuanrenshan",
-      "name": "南召猿人山滑雪场",
-      "shortName": "猿人山",
-      "region": "华中",
-      "province": "河南",
-      "lat": 33.6939,
-      "lng": 112.2937,
-      "pinyin": "yuan ren shan"
-    },
-    {
-      "id": "longfengshan",
-      "name": "汝州龙凤山滑雪场",
-      "shortName": "龙凤山",
-      "region": "华中",
-      "province": "河南",
-      "lat": 34.2642,
-      "lng": 112.9309,
-      "pinyin": "long feng shan"
-    },
-    {
       "id": "songding",
       "name": "嵩顶滑雪场",
       "shortName": "嵩顶",
@@ -400,36 +370,6 @@
       "lat": 34.5331,
       "lng": 112.9993,
       "pinyin": "song ding"
-    },
-    {
-      "id": "songshanshaolin",
-      "name": "嵩山少林滑雪场",
-      "shortName": "嵩山少林",
-      "region": "华中",
-      "province": "河南",
-      "lat": 34.4809,
-      "lng": 113.073,
-      "pinyin": "song shan shao lin"
-    },
-    {
-      "id": "wangwushan",
-      "name": "王屋山滑雪场",
-      "shortName": "王屋山",
-      "region": "华中",
-      "province": "河南",
-      "lat": 35.1598,
-      "lng": 112.3122,
-      "pinyin": "wang wu shan"
-    },
-    {
-      "id": "longan",
-      "name": "安阳土生园龙安滑雪场",
-      "shortName": "龙安",
-      "region": "华中",
-      "province": "河南",
-      "lat": 36.0243,
-      "lng": 114.2528,
-      "pinyin": "long an"
     },
     {
       "id": "anji",

@@ -49,12 +49,6 @@ export const RESORT_CLIMATE: Readonly<Record<string, ResortClimate>> = {
   'shennongjia': { baseM: 2242, topM: 2354, avgSeasonSnowCm: 112 },
   'funiushan': { baseM: 1560, topM: 1939, avgSeasonSnowCm: 57 },
   'laojieling': { baseM: 1284, topM: 1369, avgSeasonSnowCm: 41 },
-  'tianlongchi': { baseM: 948, topM: 1053, avgSeasonSnowCm: 57 },
-  'yuanrenshan': { baseM: 1041, topM: 1159, avgSeasonSnowCm: 52 },
-  'longfengshan': { baseM: 535, topM: 550, avgSeasonSnowCm: 19 },
   'songding': { baseM: 994, topM: 1251, avgSeasonSnowCm: 33 },
-  'songshanshaolin': { baseM: 435, topM: 465, avgSeasonSnowCm: 29 },
-  'wangwushan': { baseM: null, topM: null, avgSeasonSnowCm: 27 },
-  'longan': { baseM: 135, topM: 153, avgSeasonSnowCm: 13 },
   'anji': { baseM: 859, topM: 903, avgSeasonSnowCm: 45 },
 };
