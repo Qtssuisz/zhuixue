@@ -91,6 +91,28 @@
     <text class="chevron">›</text>
   </view>
 
+  <view wx:if="{{transit.length}}" class="card transit">
+    <text class="section-title">公共交通</text>
+    <view wx:for="{{transit}}" wx:key="key" class="transit-route">
+      <view class="transit-head">
+        <text class="transit-mode">{{item.modeLabel}}</text>
+        <text class="transit-title">{{item.title}}</text>
+      </view>
+      <text wx:if="{{item.facts}}" class="transit-facts">{{item.facts}}</text>
+      <view wx:for="{{item.schedule}}" wx:for-item="s" wx:key="label" class="transit-schedule">
+        <text class="transit-period">{{s.label}}</text>
+        <text class="transit-times"><text class="transit-dir">去</text>{{s.go}}</text>
+        <text class="transit-times"><text class="transit-dir">回</text>{{s.back}}</text>
+      </view>
+      <text wx:for="{{item.notes}}" wx:for-item="n" wx:key="*this" class="transit-note">{{n}}</text>
+      <text wx:if="{{item.booking}}" class="transit-note">{{item.booking}}</text>
+      <view class="transit-source" hover-class="row-hover" data-url="{{item.sourceUrl}}" bindtap="onCopyTransitSource">
+        <text class="{{item.previousSeason ? 'transit-season-old' : ''}}">{{item.sourceText}}</text>
+        <text class="partner-copy">来源</text>
+      </view>
+    </view>
+  </view>
+
   <view class="card info-card">
     <text class="section-title">官方雪道图</text>
     <view wx:if="{{officialMap}}" class="map-link" hover-class="row-hover" bindtap="onCopyMapLink">

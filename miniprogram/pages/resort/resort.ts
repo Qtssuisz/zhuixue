@@ -12,6 +12,8 @@ import { conditionsClient, resortRepository, ResortNotFoundError } from '../../s
 import { toastFollowResult } from '../../utils/followUi';
 import { visibleConditions } from '../../utils/conditions';
 import { RESORT_CLIMATE } from '../../data/climate';
+import { RESORT_TRANSIT } from '../../data/transit';
+import { transitRows, TransitRouteView } from '../../utils/transitView';
 import { chinaToday } from '../../utils/snow';
 import { buildOutlook, OutlookGroup, snowSummary, SnowSummaryView } from '../../utils/snowSummary';
 import { isForecastStale } from '../../utils/forecast';
@@ -81,6 +83,8 @@ Page({
     trailText: '',
     /** 核实过的雪场电话（救援、服务热线） */
     contacts: [] as CallOption[],
+    /** 公共交通（只有核实过来源的雪场才有） */
+    transit: [] as TransitRouteView[],
     /** 官网公布的今日开放（目前仅北大湖，且只显示今天抓到的） */
     openStatus: null as OpenStatusView | null,
     /** 官方雪道图链接（官网或 skimap.org 收录页）；没有的雪场为 null，显示通用说明 */
@@ -101,6 +105,7 @@ Page({
       followed: followStore.current().includes(resortId),
       trailText: trailInfo ? `${trailInfo.pistes} 条雪道 · ${trailInfo.lifts} 条缆车` : '',
       contacts: contactRows(RESORT_CONTACTS[resortId]),
+      transit: transitRows(RESORT_TRANSIT[resortId], chinaToday()),
       officialMap: OFFICIAL_MAPS[resortId] ?? null,
     });
     followStore.load().then((ids) => this.setData({ followed: ids.includes(resortId) }));
@@ -186,6 +191,12 @@ Page({
     const link = this.data.officialMap;
     if (!link) return;
     wx.setClipboardData({ data: link.url, success: () => wx.showToast({ title: '链接已复制，请在浏览器打开', icon: 'none' }) });
+  },
+
+  onCopyTransitSource(event: WechatMiniprogram.BaseEvent<WechatMiniprogram.IAnyObject, { url: string }>) {
+    const url = event.currentTarget.dataset.url;
+    if (!url) return;
+    wx.setClipboardData({ data: url, success: () => wx.showToast({ title: '来源链接已复制，请在浏览器打开', icon: 'none' }) });
   },
 
   /** 雪场合作：复制微信号（剪切板用途已在隐私指引中声明） */

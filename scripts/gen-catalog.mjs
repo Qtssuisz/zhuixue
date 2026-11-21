@@ -98,6 +98,52 @@ ${Object.entries(officialMaps).map(([id, m]) => {
 /** 雪场官方联系我们（提供或更正资料）的微信号，与隐私政策中的联系方式一致 */
 export const PARTNER_WECHAT = 'HarrySui_SZ';
 `;
+// 公共交通：只收有来源、标明雪季的事实，查不到的雪场不出现
+const { transit } = JSON.parse(readFileSync('catalog/transit.json', 'utf8'));
+const MODES = ['rail', 'airport', 'city', 'bus'];
+const ROUTE_KEYS = ['mode', 'title', 'fare', 'duration', 'schedule', 'notes', 'booking', 'season', 'source'];
+for (const [id, routes] of Object.entries(transit)) {
+  if (!resorts.some((r) => r.id === id)) throw new Error(`transit.json 里有不存在的雪场：${id}`);
+  for (const route of routes) {
+    const where = `transit.json ${id} / ${route.title}`;
+    const extra = Object.keys(route).filter((k) => !ROUTE_KEYS.includes(k));
+    if (extra.length > 0) throw new Error(`${where}: 未知字段 ${extra.join(', ')}`);
+    if (!MODES.includes(route.mode)) throw new Error(`${where}: mode 必须是 ${MODES.join(' / ')}`);
+    if (!/^\d{4}-\d{2}$/.test(route.season ?? '')) throw new Error(`${where}: season 必须形如 2025-26`);
+    if (!/^https:\/\//.test(route.source?.url ?? '') || !route.source?.name || !route.source?.date) throw new Error(`${where}: source 需要 name、https url、date`);
+  }
+}
+const transitTs = `// 自动生成，勿手改。来源：catalog/transit.json，生成：node scripts/gen-catalog.mjs
+// 只收有来源、标明雪季的事实；不写建议，查不到的雪场没有条目。
+
+export type TransitMode = 'rail' | 'airport' | 'city' | 'bus';
+
+export interface TransitSchedule {
+  /** 时段，如「12/6–3/9」「周末加开」 */
+  label: string;
+  /** 前往雪场的班次 */
+  go: readonly string[];
+  /** 离开雪场的班次 */
+  back: readonly string[];
+}
+
+export interface TransitRoute {
+  /** rail 高铁站接驳 / airport 机场 / city 城市直通车 / bus 公交专线 */
+  mode: TransitMode;
+  title: string;
+  fare?: string;
+  duration?: string;
+  schedule?: readonly TransitSchedule[];
+  notes?: readonly string[];
+  booking?: string;
+  /** 信息所属雪季，如 2025-26 */
+  season: string;
+  source: { name: string; url: string; date: string };
+}
+
+export const RESORT_TRANSIT: Readonly<Record<string, readonly TransitRoute[]>> = ${JSON.stringify(transit, null, 2)};
+`;
+writeFileSync('miniprogram/data/transit.ts', transitTs);
 writeFileSync('miniprogram/data/contacts.ts', contactsTs);
 writeFileSync('miniprogram/data/catalog.ts', client);
 writeFileSync('server/forecast/catalog.ts', server);
