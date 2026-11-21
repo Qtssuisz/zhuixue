@@ -38,5 +38,6 @@ exports.FORECAST_ELEVATION_M = {
     'xiling': 2684,
     'jiudingshan': 2844,
     'shennongjia': 2298,
+    'funiushan': 1750,
     'anji': 881,
 };

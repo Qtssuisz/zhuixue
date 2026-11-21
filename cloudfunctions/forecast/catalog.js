@@ -38,5 +38,6 @@ exports.RESORT_LOCATIONS = [
     { id: 'xiling', lat: 30.7003, lng: 103.1868 },
     { id: 'jiudingshan', lat: 31.5209, lng: 103.7375 },
     { id: 'shennongjia', lat: 31.5524, lng: 110.3818 },
+    { id: 'funiushan', lat: 33.7384, lng: 111.4759 },
     { id: 'anji', lat: 30.473, lng: 119.5925 },
 ];
