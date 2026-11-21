@@ -1,4 +1,4 @@
-// 自动生成，勿手改。生成：npm run export:trails（2026-11-21T01:37:19.447Z）
+// 自动生成，勿手改。生成：npm run export:trails（2026-11-21T02:01:42.467Z）
 // 数据 © OpenStreetMap contributors，ODbL。坐标已转为 GCJ-02。
 // 有 OSM 雪道数据的雪场及其雪道 / 缆车数量（主包内，供详情页判断是否显示雪道图入口）。
 export const TRAIL_INDEX: Readonly<Record<string, { pistes: number; lifts: number }>> = {
@@ -8,7 +8,7 @@ export const TRAIL_INDEX: Readonly<Record<string, { pistes: number; lifts: numbe
   },
   "anji": {
     "pistes": 1,
-    "lifts": 3
+    "lifts": 0
   },
   "aoshan": {
     "pistes": 20,
@@ -52,7 +52,7 @@ export const TRAIL_INDEX: Readonly<Record<string, { pistes: number; lifts: numbe
   },
   "huaibei": {
     "pistes": 13,
-    "lifts": 9
+    "lifts": 8
   },
   "jiangjunshan": {
     "pistes": 27,
@@ -74,9 +74,21 @@ export const TRAIL_INDEX: Readonly<Record<string, { pistes: number; lifts: numbe
     "pistes": 33,
     "lifts": 9
   },
+  "laojieling": {
+    "pistes": 6,
+    "lifts": 0
+  },
   "lianhuashan": {
     "pistes": 13,
     "lifts": 6
+  },
+  "longan": {
+    "pistes": 2,
+    "lifts": 1
+  },
+  "longfengshan": {
+    "pistes": 1,
+    "lifts": 1
   },
   "maoershan": {
     "pistes": 4,
@@ -96,11 +108,15 @@ export const TRAIL_INDEX: Readonly<Record<string, { pistes: number; lifts: numbe
   },
   "shijinglong": {
     "pistes": 10,
-    "lifts": 8
+    "lifts": 7
   },
   "silkroad": {
     "pistes": 17,
     "lifts": 8
+  },
+  "songding": {
+    "pistes": 11,
+    "lifts": 4
   },
   "songhuahu": {
     "pistes": 50,
@@ -110,6 +126,10 @@ export const TRAIL_INDEX: Readonly<Record<string, { pistes: number; lifts: numbe
     "pistes": 6,
     "lifts": 1
   },
+  "songshanshaolin": {
+    "pistes": 2,
+    "lifts": 0
+  },
   "thaiwoo": {
     "pistes": 27,
     "lifts": 12
@@ -117,6 +137,10 @@ export const TRAIL_INDEX: Readonly<Record<string, { pistes: number; lifts: numbe
   "tiandingshan": {
     "pistes": 13,
     "lifts": 5
+  },
+  "tianlongchi": {
+    "pistes": 2,
+    "lifts": 0
   },
   "wanfeng": {
     "pistes": 28,
@@ -128,7 +152,7 @@ export const TRAIL_INDEX: Readonly<Record<string, { pistes: number; lifts: numbe
   },
   "xiling": {
     "pistes": 11,
-    "lifts": 5
+    "lifts": 4
   },
   "yabuli": {
     "pistes": 19,
@@ -141,6 +165,10 @@ export const TRAIL_INDEX: Readonly<Record<string, { pistes: number; lifts: numbe
   "yinhe": {
     "pistes": 11,
     "lifts": 5
+  },
+  "yuanrenshan": {
+    "pistes": 3,
+    "lifts": 0
   },
   "yuyang": {
     "pistes": 9,

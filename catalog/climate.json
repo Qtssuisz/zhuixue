@@ -212,6 +212,54 @@
       "forecastElevationM": 1750,
       "avgSeasonSnowCm": 57
     },
+    "laojieling": {
+      "baseM": 1284,
+      "topM": 1369,
+      "forecastElevationM": 1327,
+      "avgSeasonSnowCm": 41
+    },
+    "tianlongchi": {
+      "baseM": 948,
+      "topM": 1053,
+      "forecastElevationM": 1001,
+      "avgSeasonSnowCm": 57
+    },
+    "yuanrenshan": {
+      "baseM": 1041,
+      "topM": 1159,
+      "forecastElevationM": 1100,
+      "avgSeasonSnowCm": 52
+    },
+    "longfengshan": {
+      "baseM": 535,
+      "topM": 550,
+      "forecastElevationM": 543,
+      "avgSeasonSnowCm": 19
+    },
+    "songding": {
+      "baseM": 994,
+      "topM": 1251,
+      "forecastElevationM": 1123,
+      "avgSeasonSnowCm": 33
+    },
+    "songshanshaolin": {
+      "baseM": 435,
+      "topM": 465,
+      "forecastElevationM": 450,
+      "avgSeasonSnowCm": 29
+    },
+    "wangwushan": {
+      "baseM": null,
+      "topM": null,
+      "forecastElevationM": null,
+      "avgSeasonSnowCm": 27
+    },
+    "longan": {
+      "baseM": 135,
+      "topM": 153,
+      "forecastElevationM": 144,
+      "avgSeasonSnowCm": 13
+    },
     "anji": {
       "baseM": 859,
       "topM": 903,

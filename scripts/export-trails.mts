@@ -10,6 +10,8 @@ interface OsmWay { type: 'way'; id: number; tags?: Record<string, string>; geome
 
 const RADIUS_M = 5000;
 const SIMPLIFY_TOLERANCE_M = 4;
+/** 缆车两端离本雪场每条雪道都超过这个距离，就当成附近景区的观光索道（如尧山索道），不收 */
+const LIFT_MAX_GAP_M = 1000;
 const DATA_FILE = 'miniprogram/packageTrails/data/trails.ts';
 const INDEX_FILE = 'miniprogram/data/trailIndex.ts';
 const LIFT_TYPES = 'cable_car|gondola|chair_lift|mixed_lift|drag_lift|t-bar|j-bar|platter|rope_tow|magic_carpet';
@@ -86,6 +88,8 @@ async function main(): Promise<void> {
   const query = `[out:json][timeout:180];(${around.map((a) => `way["piste:type"="downhill"](${a});way["aerialway"~"^(${LIFT_TYPES})$"](${a});`).join('')});out tags geom;`;
   const ways = await overpass(query);
   const byResort = new Map<string, { pistes: unknown[]; lifts: unknown[] }>();
+  const rawPistes = new Map<string, [number, number][]>();
+  const rawLifts = new Map<string, { lift: unknown; ends: [number, number][] }[]>();
   for (const way of ways) {
     const raw = (way.geometry ?? []).map((g) => [g.lat, g.lon] as [number, number]);
     const mid = raw[Math.floor(raw.length / 2)];
@@ -98,10 +102,21 @@ async function main(): Promise<void> {
     if (tags['piste:type'] === 'downhill') {
       const closed = raw.length > 3 && metres(raw[0], raw[raw.length - 1]) < 1 && tags.area !== 'no';
       entry.pistes.push({ id: way.id, name, difficulty: tags['piste:difficulty'] ?? 'unknown', area: closed, points });
+      rawPistes.set(resort.id, [...(rawPistes.get(resort.id) ?? []), ...raw]);
     } else {
-      entry.lifts.push({ id: way.id, name, kind: tags.aerialway, points });
+      const list = rawLifts.get(resort.id) ?? [];
+      list.push({ lift: { id: way.id, name, kind: tags.aerialway, points }, ends: [raw[0], raw[raw.length - 1]] });
+      rawLifts.set(resort.id, list);
     }
     byResort.set(resort.id, entry);
+  }
+  for (const [id, entry] of byResort) {
+    const pts = rawPistes.get(id) ?? [];
+    const nearPiste = (p: [number, number]) => pts.some((q) => metres(p, q) <= LIFT_MAX_GAP_M);
+    for (const { lift, ends } of rawLifts.get(id) ?? []) {
+      if (ends.some(nearPiste)) entry.lifts.push(lift);
+      else console.log(`skip lift far from ${id}'s pistes: ${(lift as { id: number; name: string }).id} ${(lift as { name: string }).name}`);
+    }
   }
   const index: Record<string, { pistes: number; lifts: number }> = {};
   const data: Record<string, unknown> = {};

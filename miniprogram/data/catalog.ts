@@ -55,5 +55,13 @@ export const RESORT_CATALOG: readonly CatalogResort[] = [
   { id: 'jiudingshan', name: '九鼎山太子岭滑雪场', shortName: '九鼎山', region: '西南', province: '四川', pinyin: 'jiu ding shan', lat: 31.5209, lng: 103.7375 },
   { id: 'shennongjia', name: '神农架国际滑雪场', shortName: '神农架', region: '华中', province: '湖北', pinyin: 'shen nong jia', lat: 31.5524, lng: 110.3818 },
   { id: 'funiushan', name: '伏牛山滑雪度假乐园', shortName: '伏牛山', region: '华中', province: '河南', pinyin: 'fu niu shan', lat: 33.7384, lng: 111.4759 },
+  { id: 'laojieling', name: '老界岭滑雪场', shortName: '老界岭', region: '华中', province: '河南', pinyin: 'lao jie ling', lat: 33.6282, lng: 111.6852 },
+  { id: 'tianlongchi', name: '天龙池滑雪场', shortName: '天龙池', region: '华中', province: '河南', pinyin: 'tian long chi', lat: 33.7479, lng: 112.3064 },
+  { id: 'yuanrenshan', name: '南召猿人山滑雪场', shortName: '猿人山', region: '华中', province: '河南', pinyin: 'yuan ren shan', lat: 33.6939, lng: 112.2937 },
+  { id: 'longfengshan', name: '汝州龙凤山滑雪场', shortName: '龙凤山', region: '华中', province: '河南', pinyin: 'long feng shan', lat: 34.2642, lng: 112.9309 },
+  { id: 'songding', name: '嵩顶滑雪场', shortName: '嵩顶', region: '华中', province: '河南', pinyin: 'song ding', lat: 34.5331, lng: 112.9993 },
+  { id: 'songshanshaolin', name: '嵩山少林滑雪场', shortName: '嵩山少林', region: '华中', province: '河南', pinyin: 'song shan shao lin', lat: 34.4809, lng: 113.073 },
+  { id: 'wangwushan', name: '王屋山滑雪场', shortName: '王屋山', region: '华中', province: '河南', pinyin: 'wang wu shan', lat: 35.1598, lng: 112.3122 },
+  { id: 'longan', name: '安阳土生园龙安滑雪场', shortName: '龙安', region: '华中', province: '河南', pinyin: 'long an', lat: 36.0243, lng: 114.2528 },
   { id: 'anji', name: '安吉江南天池滑雪场', shortName: '江南天池', region: '华东', province: '浙江', pinyin: 'jiang nan tian chi', lat: 30.473, lng: 119.5925 },
 ];

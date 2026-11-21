@@ -4,7 +4,7 @@
 export const TERRAIN_BUCKET = 'cloud://cloud1-d4ggi2q8g371c1487.636c-cloud1-d4ggi2q8g371c1487-1537137376';
 
 /** 有等高线贴图的雪场 */
-export const TERRAIN_RESORT_IDS: readonly string[] = ['aershan', 'anji', 'aoshan', 'beidahu', 'changbaishan', 'changchengling', 'daqingshan', 'duolemeidi', 'fulong', 'funiushan', 'genting', 'hemu', 'huaibei', 'jiangjunshan', 'jinshanling', 'jiudingshan', 'jundushan', 'koktokay', 'lianhuashan', 'maoershan', 'meilingu', 'nanshan', 'shennongjia', 'shijinglong', 'silkroad', 'songhuahu', 'songmingyan', 'thaiwoo', 'tiandingshan', 'wanfeng', 'wanlong', 'xiling', 'yabuli', 'yabuli-xinti', 'yinhe', 'yuyang'];
+export const TERRAIN_RESORT_IDS: readonly string[] = ['aershan', 'anji', 'aoshan', 'beidahu', 'changbaishan', 'changchengling', 'daqingshan', 'duolemeidi', 'fulong', 'funiushan', 'genting', 'hemu', 'huaibei', 'jiangjunshan', 'jinshanling', 'jiudingshan', 'jundushan', 'koktokay', 'laojieling', 'lianhuashan', 'longan', 'longfengshan', 'maoershan', 'meilingu', 'nanshan', 'shennongjia', 'shijinglong', 'silkroad', 'songding', 'songhuahu', 'songmingyan', 'songshanshaolin', 'thaiwoo', 'tiandingshan', 'tianlongchi', 'wanfeng', 'wanlong', 'xiling', 'yabuli', 'yabuli-xinti', 'yinhe', 'yuanrenshan', 'yuyang'];
 
 /** 雪场的等高线贴图 fileID（普通版 / 卫星版） */
 export const terrainFileIds = (id: string): { map: string; satellite: string } => ({
