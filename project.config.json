@@ -2,7 +2,7 @@
   "description": "追雪 - 国内滑雪雪况与预报小程序",
   "compileType": "miniprogram",
   "miniprogramRoot": "miniprogram/",
-  "appid": "wx09088b0920da3e14",
+  "appid": "touristappid",
   "projectname": "zhuixue",
   "libVersion": "3.6.0",
   "setting": {
